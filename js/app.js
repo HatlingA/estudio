@@ -5,14 +5,14 @@
   const KEY = "estudio.v1";
   const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
   const NEW_PER_DAY = 8;
-  const MAX_CHUNKS = 5;
-  const BLOCKS = [
-    { id: "cards", min: 20 },
-    { id: "reading", min: 25 },
-    { id: "verbs", min: 10 },
-    { id: "focus", min: 35 },
-  ];
+  const MIN_WORDS = 5;
+  const STEPS = ["cards", "reading", "verbs", "focus"];
+  const DEFAULT_MINS = { cards: 20, reading: 25, verbs: 10, focus: 35 };
+  const PRESETS = { 30: { cards: 10, reading: 10, verbs: 5, focus: 5 }, 60: { cards: 15, reading: 15, verbs: 10, focus: 20 }, 90: DEFAULT_MINS, 120: { cards: 25, reading: 35, verbs: 15, focus: 45 } };
+  const CAL_START = "2026-12";
+  const BREAK_MS = 60 * 1000;
   const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pad = (n) => String(n).padStart(2, "0");
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -21,19 +21,28 @@
   const endOfDay = (d = new Date()) => startOfDay(d) + DAY - 1;
   const isWeekend = (d) => d.getDay() === 0 || d.getDay() === 6;
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const fmtTime = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+  const fmtTime = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
   const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const hashStr = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rng = (seed) => { let s = seed || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296; };
 
   // ---------- state ----------
   let S = load();
 
   function blankState() {
-    return { v: 1, created: dayKey(), lang: "en", cards: {}, log: [], days: {}, updated: Date.now() };
+    return { v: 2, created: dayKey(), lang: "en", cards: {}, log: [], days: {}, updated: Date.now() };
   }
   function load() {
     let s;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { s = null; }
     if (!s || !s.cards) { s = blankState(); seed(s); }
+    return upgrade(s);
+  }
+  function upgrade(s) {
+    s.settings = s.settings || { mins: { ...DEFAULT_MINS }, sound: "rain", at: 0 };
+    s.garden = s.garden || {};
+    s.struggles = s.struggles || [];
+    s.v = 2;
     return s;
   }
   function save() {
@@ -61,10 +70,27 @@
       updated: starter ? 0 : Date.now(),
     };
   }
-  function setBlock(id, on) { const d = getDay(); d.blocks[id] = on; d.bupd = Date.now(); }
   function getDay(k = dayKey()) {
     if (!S.days[k]) S.days[k] = { blocks: {}, timers: {}, newSeen: 0, chunks: 0 };
-    return S.days[k];
+    const d = S.days[k];
+    d.upd = d.upd || {};
+    return d;
+  }
+  // A day field that syncs by "last change wins".
+  function setField(k, field, val) { const d = getDay(k); d[field] = val; d.upd[field] = Date.now(); }
+  function setBlock(id, on) {
+    const d = getDay(); d.blocks[id] = on; d.bupd = Date.now();
+    if (on) {
+      const v = dayPlants()[STEPS.indexOf(id)];
+      if (v && !S.garden[v.id]) { S.garden[v.id] = dayKey(); toast(t("new_plant", { name: plantName(v) })); }
+    }
+  }
+  const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || S.settings.mins)[id] ?? DEFAULT_MINS[id];
+  const totalMins = (k) => STEPS.reduce((n, id) => n + minsOf(id, k), 0);
+  function setMins(id, m) {
+    const d = getDay(), cur = { ...(d.mins || S.settings.mins) };
+    cur[id] = Math.max(5, Math.min(120, m));
+    setField(dayKey(), "mins", cur);
   }
 
   // ---------- i18n ----------
@@ -75,6 +101,10 @@
     return s;
   }
   const topicName = (tag) => T().topics[tag] || tag;
+  const stepName = (id) => t("step_" + id);
+  const tenseName = (tn) => T().tenses[tn];
+  const plantName = (v) => (S.lang === "es" ? v.es : v.en);
+  const fmtDate = (d, opts) => d.toLocaleDateString(S.lang === "es" ? "es-MX" : "en-US", opts);
 
   // ---------- spaced repetition ----------
   // Anki-style: new -> learning steps (minutes) -> review (days). Reviews never land on a weekend.
@@ -90,14 +120,11 @@
     return skipWeekend(base.getTime());
   }
   function fuzz(ivl) { return ivl < 3 ? ivl : Math.round(ivl * (0.95 + Math.random() * 0.1)); }
-
-  // Returns what would happen for each grade: { state, ivl, ease, due, label }
   function schedule(c, g) {
     const now = Date.now();
     let { state, ivl, ease } = c;
-    const learn = (mins) => ({ state: "learning", ivl, ease, due: now + mins * MIN, label: mins < 1 ? "<1m" : `${mins}m` });
-    const review = (days) => { const d = Math.max(1, Math.round(days)); return { state: "review", ivl: d, ease, due: dueInDays(fuzz(d)), label: dayLabel(d) }; };
-
+    const learn = (mins) => ({ state: "learning", ivl, ease, due: now + mins * MIN });
+    const review = (days) => { const d = Math.max(1, Math.round(days)); return { state: "review", ivl: d, ease, due: dueInDays(fuzz(d)) }; };
     if (state === "new" || state === "learning") {
       const relearning = c.lapses > 0 && ivl > 0;
       if (g === 1) return learn(1);
@@ -105,33 +132,24 @@
       if (g === 3) return state === "new" ? learn(10) : review(relearning ? ivl : 1);
       return review(relearning ? Math.max(ivl + 1, 4) : 4);
     }
-    // review
     if (g === 1) { ease = Math.max(1.3, ease - 0.2); ivl = Math.max(1, Math.round(ivl * 0.5)); return { ...learn(10), ivl, ease }; }
     if (g === 2) { ease = Math.max(1.3, ease - 0.15); return review(Math.max(ivl + 1, ivl * 1.2)); }
     if (g === 3) return review(Math.max(ivl + 1, ivl * ease));
     ease = ease + 0.15; return review(Math.max(ivl + 2, ivl * ease * 1.3));
   }
-  function dayLabel(d) {
-    if (d < 30) return `${d}d`;
-    if (d < 365) return `${Math.round(d / 30)}mo`;
-    return `${(d / 365).toFixed(1)}y`;
-  }
   function grade(c, g) {
     const r = schedule(c, g);
-    const wasNew = c.state === "new";
-    const wasReview = c.state === "review";
+    const wasNew = c.state === "new", wasReview = c.state === "review";
     c.state = r.state; c.ivl = r.ivl; c.ease = r.ease;
     if (wasReview && g === 1) c.lapses++;
     c.due = r.due; c.reps++; c.updated = Date.now();
     if (wasNew) getDay().newSeen++;
-    S.log.push({ t: Date.now(), id: c.id, g, rev: wasReview, ivl: c.state === "review" ? c.ivl : 0 });
+    S.log.push({ t: Date.now(), id: c.id, g, rev: wasReview, nw: wasNew || undefined, ivl: c.state === "review" ? c.ivl : 0 });
     save();
   }
-
   function newQueue() {
-    // Your own cards (added or from reading) come before the starter deck.
-    return Object.values(S.cards).filter((c) => c.state === "new")
-      .sort((a, b) => (a.starter - b.starter) || (a.order - b.order));
+    // Your own cards (from reading, struggles or added) come before the starter deck.
+    return Object.values(S.cards).filter((c) => c.state === "new").sort((a, b) => (a.starter - b.starter) || (a.order - b.order));
   }
   function queueCounts() {
     const now = Date.now(), eod = endOfDay();
@@ -147,17 +165,45 @@
     const learning = cards.filter((c) => c.state === "learning" && c.due <= now).sort((a, b) => a.due - b.due);
     if (learning.length) return learning[0];
     const reviews = cards.filter((c) => c.state === "review" && c.due <= eod).sort((a, b) => a.due - b.due);
-    const newOk = getDay().newSeen < NEW_PER_DAY;
-    const fresh = newOk ? newQueue().filter((c) => c.id !== excludeId) : [];
-    // Mix: one new card after every 3 reviews.
+    const fresh = getDay().newSeen < NEW_PER_DAY ? newQueue().filter((c) => c.id !== excludeId) : [];
     sessionCount++;
     if (fresh.length && (!reviews.length || sessionCount % 4 === 0)) return fresh[0];
     if (reviews.length) return reviews[0];
-    // Learn ahead: learning cards due within 20 minutes.
     const soon = cards.filter((c) => c.state === "learning" && c.due <= now + 20 * MIN).sort((a, b) => a.due - b.due);
     if (soon.length) return soon[0];
     if (excludeId && S.cards[excludeId] && S.cards[excludeId].state === "learning" && S.cards[excludeId].due <= now + 20 * MIN) return S.cards[excludeId];
     return null;
+  }
+
+  // ---------- plants ----------
+  function dayPlants(k = dayKey()) {
+    const d = getDay(k), V = window.PLANT_VARIETIES;
+    if (!d.plants || d.plants.length !== 4) {
+      // New varieties first, always at least two that flower.
+      const r = rng(hashStr(k)), mix = V.map((v) => [r(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      const order = [...mix.filter((v) => !S.garden[v.id]), ...mix.filter((v) => S.garden[v.id])];
+      const pick = [], kinds = new Set();
+      const take = (v) => { if (pick.length < 4 && !pick.includes(v) && !kinds.has(v.type)) { pick.push(v); kinds.add(v.type); } };
+      order.filter((v) => v.flower).forEach((v) => { if (pick.filter((x) => x.flower).length < 2) take(v); });
+      order.filter((v) => !v.flower).forEach((v) => { if (pick.filter((x) => !x.flower).length < 2) take(v); });
+      order.forEach(take);
+      d.plants = pick.map((v) => [r(), v.id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    }
+    return d.plants.map((id) => V.find((v) => v.id === id) || V[0]);
+  }
+  function growth(id, k = dayKey()) {
+    const d = S.days[k]; if (!d) return 0;
+    if (d.blocks[id]) return 1;
+    const tm = d.timers[id]; if (!tm) return 0;
+    return Math.min(1, elapsedOf(tm) / blockDur(id, k));
+  }
+  function plantSvg(step, k, g = growth(step, k)) { return window.drawVariety(dayPlants(k)[STEPS.indexOf(step)], g); }
+  function updatePlants() {
+    $$("[data-plant]").forEach((el) => {
+      const id = el.dataset.plant, g = Math.max(growth(id), 0.1); // a small sprout before the timer starts
+      if (el.innerHTML && Math.abs(g - Number(el.dataset.g || -1)) < 0.004) return;
+      el.dataset.g = g; el.innerHTML = plantSvg(id, dayKey(), g);
+    });
   }
 
   // ---------- timers ----------
@@ -167,263 +213,464 @@
     if (!d.timers[id]) d.timers[id] = { elapsed: 0, since: null };
     return d.timers[id];
   }
-  const blockDur = (id) => BLOCKS.find((b) => b.id === id).min * MIN;
+  const blockDur = (id, k) => minsOf(id, k) * MIN;
   const elapsedOf = (tm) => tm.elapsed + (tm.since ? Date.now() - tm.since : 0);
+  const remaining = (id) => blockDur(id) - elapsedOf(timer(id));
   function startTimer(id) {
-    for (const b of BLOCKS) { const o = timer(b.id); if (o.since && b.id !== id) { o.elapsed = elapsedOf(o); o.since = null; } }
+    for (const b of STEPS) { const o = timer(b); if (o.since && b !== id) { o.elapsed = elapsedOf(o); o.since = null; } }
     const tm = timer(id); if (!tm.since) tm.since = Date.now();
-    unlockAudio(); save(); ensureTick();
+    window.Sound.unlock(); window.Sound.start();
+    save(); ensureTick();
   }
   function pauseTimer(id) { const tm = timer(id); tm.elapsed = elapsedOf(tm); tm.since = null; save(); }
-  function resetTimer(id) { const tm = timer(id); tm.elapsed = 0; tm.since = null; save(); }
+  function runningStep() { return STEPS.find((b) => timer(b).since) || null; }
   function checkTimers(silent) {
-    let changed = false;
-    for (const b of BLOCKS) {
-      const tm = timer(b.id);
-      if (tm.since && elapsedOf(tm) >= blockDur(b.id)) {
-        tm.elapsed = blockDur(b.id); tm.since = null; changed = true;
-        setBlock(b.id, true);
-        if (!silent) { chime(); toast(`${t("times_up")}: ${t("block_" + b.id)} ✓`); }
+    let finished = null;
+    for (const b of STEPS) {
+      const tm = timer(b);
+      if (tm.since && elapsedOf(tm) >= blockDur(b)) {
+        tm.elapsed = blockDur(b); tm.since = null; finished = b;
+        // Reading also needs five saved words; the step waits until they're in.
+        if (b !== "reading" || getDay().chunks >= MIN_WORDS) setBlock(b, true);
       }
     }
-    if (changed) save();
-    return changed;
+    if (finished) {
+      save();
+      if (!silent) { window.Sound.end(); window.Sound.stopBg(); onFinished(finished); }
+    }
+    return finished;
   }
-  function anyRunning() { return BLOCKS.some((b) => timer(b.id).since); }
   function ensureTick() {
     if (tickHandle) return;
-    tickHandle = setInterval(() => {
-      const changed = checkTimers(false);
-      if (changed) render(); else updateTimerDisplays();
-      if (!anyRunning()) { clearInterval(tickHandle); tickHandle = null; }
-    }, 1000);
+    tickHandle = setInterval(tick, 1000);
   }
-  function updateTimerDisplays() {
-    document.querySelectorAll("[data-timer]").forEach((el) => {
-      const id = el.dataset.timer, tm = timer(id);
-      el.textContent = fmtTime(blockDur(id) - elapsedOf(tm));
-    });
-    document.querySelectorAll("[data-bar]").forEach((el) => {
-      const id = el.dataset.bar; el.style.width = Math.min(100, (elapsedOf(timer(id)) / blockDur(id)) * 100) + "%";
-    });
+  function tick() {
+    const fin = checkTimers(false);
+    if (fin) render(); else updateLive();
+    if (!runningStep() && !breakState && !roundState) { clearInterval(tickHandle); tickHandle = null; }
+  }
+  function updateLive() {
+    $$("[data-timer]").forEach((el) => { el.textContent = fmtTime(remaining(el.dataset.timer)); });
+    $$("[data-round]").forEach((el) => { el.textContent = roundState ? fmtTime(roundState.len - (Date.now() - roundState.since)) : ""; });
+    if (roundState && Date.now() - roundState.since >= roundState.len) {
+      const d = getDay(), done = [...(d.rounds || [])]; done.push(roundState.n); setField(dayKey(), "rounds", done);
+      roundState = null; window.Sound.end(); save(); render();
+    }
+    if (breakState) {
+      const left = breakState.until - Date.now();
+      const el = $("[data-break]"); if (el) el.textContent = fmtTime(left);
+      if (left <= 0) { breakState = null; window.Sound.tick(); renderOverlays(); }
+    }
+    updatePlants();
   }
 
-  let audioCtx = null;
-  function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {} }
-  function chime() {
-    try {
-      unlockAudio();
-      [659.25, 880].forEach((f, i) => {
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.35;
-        o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 1.2);
-        o.start(t0); o.stop(t0 + 1.3);
-      });
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    } catch (e) {}
+  // ---------- focus mode, breaks ----------
+  let focusOn = false, breakState = null, roundState = null, showTask = false;
+  function onFinished(id) {
+    focusOn = false;
+    const next = STEPS.find((s) => !getDay().blocks[s]);
+    if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
+    if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, dato: Math.floor(Math.random() * window.DATOS.length) }; ensureTick(); }
+    if (route().page !== "today" && route().page !== "review") location.hash = "#today";
+  }
+  function beginStep(id) {
+    breakState = null;
+    if (id === "cards") { startTimer("cards"); location.hash = "#review"; return; }
+    if (route().page !== "today") location.hash = "#today";
+    startTimer(id); focusOn = true;
+    if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound);
+    render();
   }
 
   // ---------- habit tracking ----------
   function dayStatus(k) {
     const d = fromKey(k);
     if (isWeekend(d)) return "off";
-    if (k < S.created) return "off";
     const rec = S.days[k];
-    if (rec && BLOCKS.every((b) => rec.blocks[b.id])) return "full";
+    if (rec && STEPS.every((b) => rec.blocks[b])) return "full";
     if (rec && rec.blocks.cards) return "cards";
     if (k === dayKey()) return "today";
     if (k > dayKey()) return "future";
+    if (k < S.created) return "before";
     return "missed";
   }
   function streaks() {
-    // Walk weekdays from the start date to today.
     let cur = 0, best = 0;
     const d = fromKey(S.created), today = dayKey();
     while (dayKey(d) <= today) {
-      const k = dayKey(d), st = dayStatus(k);
+      const st = dayStatus(dayKey(d));
       if (st === "full" || st === "cards") { cur++; best = Math.max(best, cur); }
       else if (st === "missed") cur = 0;
       d.setDate(d.getDate() + 1);
     }
     return { cur, best };
   }
-  function studiedCounts() {
-    let studied = 0, full = 0;
-    for (const k in S.days) { const st = dayStatus(k); if (st === "full") { full++; studied++; } else if (st === "cards") studied++; }
-    return { studied, full };
-  }
-  function weekStrip() {
-    const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-    let html = "";
-    for (let i = 0; i < 5; i++) {
-      const d = new Date(mon); d.setDate(mon.getDate() + i);
-      const k = dayKey(d), st = dayStatus(k);
-      html += `<div class="wk ${st}${k === dayKey() ? " is-today" : ""}" title="${k}"><span>${T().wd_short[d.getDay()]}</span><i></i></div>`;
-    }
-    return html;
-  }
-  function calendarGrid(weeks = 20) {
-    const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7) - (weeks - 1) * 7);
-    let cols = "";
-    for (let w = 0; w < weeks; w++) {
-      let cells = "";
-      for (let i = 0; i < 5; i++) {
-        const d = new Date(mon); d.setDate(mon.getDate() + w * 7 + i);
-        const k = dayKey(d);
-        cells += `<i class="cal ${dayStatus(k)}" title="${k}"></i>`;
-      }
-      const first = new Date(mon); first.setDate(mon.getDate() + w * 7);
-      const label = first.getDate() <= 7 ? T().months[first.getMonth()].slice(0, 3) : "";
-      cols += `<div class="calcol"><small>${label}</small>${cells}</div>`;
-    }
-    const rows = [1, 2, 3, 4, 5].map((i) => `<small>${T().wd_short[i]}</small>`).join("");
-    return `<div class="calwrap"><div class="calrows"><small>&nbsp;</small>${rows}</div><div class="calgrid">${cols}</div></div>`;
+  function weekDays(base = new Date()) {
+    const mon = new Date(base); mon.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+    if (isWeekend(base) && base.getDay() === 6) mon.setDate(mon.getDate() + 7); // Saturday: show next week
+    if (base.getDay() === 0) mon.setDate(base.getDate() + 1);
+    return [0, 1, 2, 3, 4].map((i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
   }
 
-  // ---------- rendering ----------
-  const app = () => $("#app");
-  function route() { return (location.hash.replace("#", "") || "today").split("?")[0]; }
-  function render() {
-    document.documentElement.lang = S.lang;
-    const r = route();
-    document.querySelectorAll("nav a").forEach((a) => a.classList.toggle("active", a.dataset.r === r));
-    $("#nav-today").textContent = t("nav_today");
-    $("#nav-review").textContent = t("nav_review");
-    $("#nav-cards").textContent = t("nav_cards");
-    $("#nav-progress").textContent = t("nav_progress");
-    $("#lang").textContent = t("lang_toggle");
-    if (r === "review") renderReview();
-    else if (r === "cards") renderCards();
-    else if (r === "progress") renderProgress();
-    else renderToday();
-  }
-
+  // ---------- the focus block of each weekday ----------
+  const SHEET_FOR_TOPIC = ["pretimp", "subj", "serestar", "porpara", "pron", "gustar", "se", "subj", null, null, null, "subj"];
   function weekNumber(d = new Date()) {
     const start = fromKey(S.created); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
     return Math.max(0, Math.floor((startOfDay(d) - start.getTime()) / (7 * DAY)));
   }
-  function focusText(dow) {
-    const wk = weekNumber(), C = window.CONTENT;
-    const topic = C.grammar[wk % C.grammar.length];
-    const prompt = dow === 2 ? C.stories[wk % C.stories.length] : C.writing[wk % C.writing.length];
-    return { title: t("focus_" + dow), desc: t("focus_desc_" + dow, { topic: esc(topic), prompt: esc(prompt) }), paper: t("focus_paper_" + dow) };
+  function focusInfo(dow, d = new Date()) {
+    const wk = weekNumber(d), C = window.CONTENT;
+    const ti = wk % C.grammar.length;
+    const topic = C.grammar[ti];
+    const prompt = dow === 2 ? C.stories[(wk + (d.getMonth() * 3)) % C.stories.length] : C.writing[wk % C.writing.length];
+    return { dow, title: t("focus_" + dow), desc: t("focus_desc_" + dow, { topic: esc(topic), prompt: esc(prompt) }), paper: t("focus_paper_" + dow), sheet: (dow === 1 || dow === 4) ? SHEET_FOR_TOPIC[ti] : dow === 2 ? "connectors" : null };
+  }
+  const todaysFocusDow = (k = dayKey()) => (S.days[k] && S.days[k].focusDay) || fromKey(k).getDay();
+
+  // ---------- verbs ----------
+  function verbHistory(inf, beforeKey = dayKey()) {
+    const days = Object.keys(S.days).filter((k) => k < beforeKey && (S.days[k].verbs || []).some((v) => norm(v) === norm(inf))).sort();
+    const struggles = S.struggles.filter((s) => s.inf === inf && s.t < fromKey(beforeKey).getTime());
+    return { times: days.length, last: days[days.length - 1], struggles };
+  }
+  function pickVerbs() {
+    const r = rng(Date.now() % 100000), today = dayKey(), list = window.VERBS.list;
+    const recent = new Set(Object.keys(S.days).filter((k) => k < today && k >= dayKey(new Date(Date.now() - 3 * DAY))).flatMap((k) => S.days[k].verbs || []).map(norm));
+    const scored = list.filter((v) => !recent.has(norm(v.inf))).map((v) => {
+      const h = verbHistory(v.inf); const recentStruggle = h.struggles.filter((s) => s.t > Date.now() - 30 * DAY).length;
+      return [recentStruggle * 3 + (h.times ? 0 : 2) + (h.last ? Math.min(2, (Date.now() - fromKey(h.last)) / (14 * DAY)) : 0) + r() * 2.5, v.inf];
+    }).sort((a, b) => b[0] - a[0]);
+    return scored.slice(0, 3).map((x) => x[1]);
   }
 
-  function timerControls(id) {
-    const tm = timer(id), el = elapsedOf(tm), dur = blockDur(id);
-    const finished = el >= dur;
-    let btns;
-    if (finished) btns = `<span class="muted small">${t("times_up")}</span><button class="ghost" data-act="reset" data-id="${id}">${t("reset")}</button>`;
-    else if (tm.since) btns = `<button data-act="pause" data-id="${id}">${t("pause")}</button>`;
-    else btns = `<button class="primary" data-act="start" data-id="${id}">${el > 0 ? t("resume") : t("start")}</button>${el > 0 ? `<button class="ghost" data-act="reset" data-id="${id}">${t("reset")}</button>` : ""}`;
-    return `<div class="timer"><span class="clock${tm.since ? " running" : ""}" data-timer="${id}">${fmtTime(dur - el)}</span>${btns}</div>
-            <div class="bar"><div data-bar="${id}" style="width:${Math.min(100, (el / dur) * 100)}%"></div></div>`;
+  // ---------- struggles → flashcards ----------
+  function addStruggle(text, meaning) {
+    text = String(text || "").trim(); if (!text) return { ok: false };
+    const chosen = (getDay().verbs || []).map(norm);
+    const hits = window.VERBS.lookup(text);
+    const hit = hits.find((h) => chosen.includes(norm(h.inf))) || hits[0];
+    if (hit) {
+      const en = `${hit.inf} · ${window.VERBS.PERSONS[hit.person]} · ${tenseName(hit.tense)}`;
+      const res = addCard({ en, es: hit.form, ex: "", tag: "verbos" });
+      S.struggles.push({ t: Date.now(), kind: "verb", inf: hit.inf, tense: hit.tense, person: hit.person, form: hit.form });
+      save();
+      return { ok: true, msg: t("struggle_verb", { form: esc(hit.form), inf: esc(hit.inf), tense: esc(tenseName(hit.tense)), person: esc(window.VERBS.PERSONS[hit.person]) }) + (res === "exists" ? " " + t("already_card") : " " + t("made_card")) };
+    }
+    if (!meaning) return { ok: false, needMeaning: true };
+    const res = addCard({ en: meaning, es: text, ex: "", tag: "mine" });
+    S.struggles.push({ t: Date.now(), kind: "word", text, en: meaning });
+    save();
+    return { ok: true, msg: res === "exists" ? t("already_card") : t("made_card") };
+  }
+  function struggleBox() {
+    const today = S.struggles.filter((s) => s.t >= startOfDay());
+    return `<div class="struggle">
+      <label class="lbl">${t("struggle_label")}</label>
+      <form class="inline" data-form="struggle"><input name="text" placeholder="${t("struggle_ph")}" autocomplete="off" required>
+        <input name="meaning" placeholder="${t("struggle_meaning")}" autocomplete="off" hidden><button class="btn">${t("add")}</button></form>
+      <p class="hint" data-struggle-msg>${t("struggle_hint")}</p>
+      ${today.length ? `<div class="chips">${today.map((s) => `<span class="chip">${esc(s.form || s.text)}${s.inf ? `<em>${esc(s.inf)}</em>` : ""}</span>`).join("")}</div>` : ""}
+    </div>`;
   }
 
-  function renderToday() {
-    const now = new Date(), dow = now.getDay(), day = getDay();
-    const date = S.lang === "es" ? `${T().weekday[dow]} ${now.getDate()} de ${T().months[now.getMonth()]}` : `${T().weekday[dow]}, ${T().months[now.getMonth()]} ${now.getDate()}`;
+  // ---------- cards ----------
+  function addCard({ en, es, ex, tag }) {
+    en = String(en || "").trim(); es = String(es || "").trim(); ex = String(ex || "").trim();
+    if (!en || !es) return "need_fields";
+    const dup = Object.values(S.cards).find((c) => norm(c.es) === norm(es));
+    if (dup) {
+      if (ex && !dup.examples.some((e) => norm(e) === norm(ex))) { dup.examples.push(ex); dup.updated = Date.now(); save(); return "merged"; }
+      return "exists";
+    }
+    const c = newCard({ en, es, ex, tag: tag || "mine" });
+    S.cards[c.id] = c; save();
+    return "ok";
+  }
+
+  // =====================================================================
+  // rendering
+  // =====================================================================
+  const app = () => $("#app");
+  function route() {
+    const [page, a, b] = (location.hash.replace("#", "") || "today").split("/");
+    return { page: page || "today", a, b };
+  }
+  function setTheme() {
+    const h = new Date().getHours();
+    const night = h < 7 || h >= 19;
+    document.body.classList.toggle("night", night); document.body.classList.toggle("day", !night);
+    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#141210" : "#faf8f5";
+  }
+  function render() {
+    document.documentElement.lang = S.lang;
+    setTheme();
+    const r = route();
+    const nav = { today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", garden: "nav_garden" };
+    $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today")); });
     const { cur } = streaks();
-    const head = `<header class="page-head">
-        <div><p class="eyebrow">${esc(date)}</p><h1>${t("today_title")}</h1></div>
-        <div class="streak"><b>${cur}</b><span>${t("streak")}</span></div>
-      </header>
-      <div class="week">${weekStrip()}</div>`;
+    $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
+    $("#lang").textContent = t("lang_toggle");
+    if (r.page === "review") renderReview();
+    else if (r.page === "cards") renderCards();
+    else if (r.page === "sheets") renderSheets(r.a, r.b);
+    else if (r.page === "progress") renderProgress(r.a);
+    else if (r.page === "garden") renderGarden();
+    else if (r.page === "week") renderWeek();
+    else renderToday(r.a);
+    renderOverlays();
+    updatePlants();
+    if (runningStep() || breakState || roundState) ensureTick();
+  }
 
+  // ----- Today -----
+  function renderToday(sel) {
+    const now = new Date(), day = getDay();
+    const dateTxt = fmtDate(now, { weekday: "long", month: "long", day: "numeric" });
     if (isWeekend(now)) {
-      app().innerHTML = `${head}<section class="card calm"><h2>${t("weekend_title")}</h2><p>${t("weekend_body")}</p>
-        <p><a href="#review" class="link">${t("weekend_review")} →</a></p></section>`;
+      app().innerHTML = `<section class="page center">
+        <div class="eyebrow">${esc(dateTxt)}</div><h1>${t("weekend_title")}</h1><p class="lede">${t("weekend_body")}</p>
+        <div class="controls"><a class="cta" href="#review">${t("weekend_review")}</a><a class="ghostbtn" href="#week">${t("see_week")}</a></div></section>`;
       return;
     }
+    const plants = dayPlants();
+    const allDone = STEPS.every((s) => day.blocks[s]);
+    const first = STEPS.findIndex((s) => !day.blocks[s]);
+    let idx = sel ? Math.max(0, Math.min(3, Number(sel) - 1)) : first;
+    const stepsRow = `<div class="steps">${STEPS.map((s, i) => {
+      const done = day.blocks[s], cls = done ? "done" : i === idx ? "now" : "";
+      const label = s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s);
+      return `<a class="step ${cls}${i === idx && done ? " sel" : ""}" href="#today/${i + 1}"><small><span>${i + 1} · ${minsOf(s)} ${t("min")}</span>${done ? `<span class="chk">✓</span>` : i === first && !sel ? `<span>${t("now")}</span>` : ""}</small><b>${esc(label)}</b></a>`;
+    }).join("")}</div>
+      <div class="today-meta"><a data-act="times"><b>${t("minutes_today", { n: totalMins() })}</b> · ${t("change")}</a> · <a href="#week">${t("see_week")}</a></div>`;
 
-    const counts = queueCounts();
-    const allDone = BLOCKS.every((b) => day.blocks[b.id]);
-    let banner = `<p class="muted">${t("today_intro")} <br><span class="small">${t("bad_day")}</span></p>`;
-    if (allDone) banner = `<div class="banner good">${t("all_done")}</div>`;
-    else if (day.blocks.cards) banner = `<div class="banner soft">${t("cards_done_only")}</div>`;
+    if (idx < 0 && allDone) {
+      // end of the day: recall, then done
+      if (!day.recallDone) {
+        const saved = todaysWords();
+        app().innerHTML = `<section class="page center">
+          <div class="eyebrow">${esc(dateTxt)}</div><h1>${t("recall_title")} <span class="dim">${t("recall_title2")}</span></h1>
+          <p class="lede">${t("recall_lede")}</p>
+          <form class="recall" data-form="recall"><textarea name="recall" rows="6" placeholder="${t("recall_ph")}">${esc(day.recall || "")}</textarea>
+          <div class="controls"><button class="cta">${t("recall_check")}</button></div></form>
+          <p class="hint">${t("recall_count", { n: saved.length })}</p>
+          ${stepsRow}</section>`;
+        return;
+      }
+      app().innerHTML = `<section class="page center">
+        <div class="eyebrow">${esc(dateTxt)}</div><h1>${t("done_title")} <span class="dim">${t("done_title2")}</span></h1>
+        <p class="lede">${t("done_lede")}</p>
+        <div class="mini-shelf">${plants.map((v, i) => `<div><div class="pot">${window.drawVariety(v, 1)}</div><small>${esc(plantName(v))}</small></div>`).join("")}</div>
+        ${recallReview()}
+        <div class="controls"><a class="cta" href="#garden">${t("see_garden")}</a><a class="ghostbtn" href="#progress">${t("see_progress")}</a></div>
+        ${stepsRow}</section>`;
+      return;
+    }
+    if (idx < 0) idx = 0;
+    const id = STEPS[idx], tm = timer(id), el = elapsedOf(tm), done = !!day.blocks[id];
+    const running = !!tm.since, fi = focusInfo(todaysFocusDow());
+    const heading = id === "focus" ? fi.title : stepName(id);
+    const lede = id === "focus" ? t("lede_focus") : t("lede_" + id);
+    let cta;
+    if (done) {
+      const nxt = STEPS.findIndex((s) => !day.blocks[s]);
+      cta = nxt >= 0 ? `<a class="cta" href="#today/${nxt + 1}">${t("next_step", { name: esc(nxt === 3 ? fi.title : stepName(STEPS[nxt])) })} →</a>` : `<a class="cta" href="#today">${t("finish_day")} →</a>`;
+    } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta" data-act="enter-focus">${t("back_focus")}</button>`;
+    else if (el >= blockDur(id)) cta = `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
+    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? t("resume") : t("start_focus")}</button>`;
 
-    const block = (b, idx, body, paper) => {
-      const done = !!day.blocks[b.id];
-      return `<section class="card block${done ? " done" : ""}">
-        <div class="block-head">
-          <button class="check${done ? " on" : ""}" data-act="toggle" data-id="${b.id}" aria-label="${done ? t("undo") : t("mark_done")}">${done ? "✓" : ""}</button>
-          <div class="grow"><h2>${idx}. ${body.title} <span class="mins">${b.min} ${t("min")}</span></h2></div>
-        </div>
-        ${done ? "" : `<div class="block-body">${body.html}${paper ? `<p class="paper">✎ <b>${t("paper")}:</b> ${paper}</p>` : ""}${timerControls(b.id)}</div>`}
-      </section>`;
-    };
-
-    const cardsHtml = `<p>${t("cards_desc")}</p>
-      <p class="muted">${counts.due + counts.new > 0 ? t("cards_counts", counts) : t("cards_none")}</p>
-      <p><a class="btn" href="#review">${t("cards_open")} →</a></p>`;
-
-    const chunksLeft = MAX_CHUNKS - day.chunks;
-    const readingHtml = `<p>${t("reading_desc")}</p>
-      ${chunksLeft > 0 ? `<form id="chunk-form" class="stack">
-        <input name="es" placeholder="${t("f_es")}" autocomplete="off" required>
-        <input name="en" placeholder="${t("f_en")}" autocomplete="off" required>
-        <input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
-        <div class="row"><button class="primary" type="submit">${t("add")}</button><span class="muted small">${t("reading_left", { n: day.chunks })}</span></div>
-      </form>` : `<p class="muted">${t("reading_full")}</p>`}`;
-
-    const f = focusText(dow);
-    const focusHtml = `<p>${f.desc}</p>${dow === 2 ? `<p class="small"><b>${t("connectors")}:</b> ${window.CONTENT.connectors.map(esc).join(" · ")}</p>` : ""}`;
-
-    const syncNote = window.EstudioSync && window.EstudioSync.needsSignIn() ? `<div class="banner soft"><a href="#cards">${t("sync_prompt")}</a></div>` : "";
-    app().innerHTML = `${head}${syncNote}${banner}
-      ${block(BLOCKS[0], 1, { title: t("block_cards"), html: cardsHtml })}
-      ${block(BLOCKS[1], 2, { title: t("block_reading"), html: readingHtml }, t("reading_paper"))}
-      ${block(BLOCKS[2], 3, { title: t("block_verbs"), html: `<p>${t("verbs_desc")}</p>` }, t("verbs_paper"))}
-      ${block(BLOCKS[3], 4, { title: `${t("block_focus")}: ${f.title}`, html: focusHtml }, f.paper)}`;
-
-    const form = $("#chunk-form");
-    if (form) form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(form);
-      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
-      if (res === "ok" || res === "merged") { getDay().chunks++; save(); toast(t("added")); render(); }
-      else toast(t(res));
-    });
-    if (anyRunning()) ensureTick();
+    app().innerHTML = `<section class="page center today">
+      <div class="eyebrow">${esc(dateTxt)}</div>
+      <h1>${t("step_n", { n: idx + 1 })} <span class="dim">${esc(heading)}.</span></h1>
+      <p class="lede">${lede}</p>
+      <div class="stage" data-plant="${id}" title="${esc(plantName(plants[idx]))}"></div>
+      <div class="timer" ${done ? "" : `data-timer="${id}"`}>${done ? "✓" : fmtTime(blockDur(id) - el)}</div>
+      <div class="of">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : t("of_minutes", { n: minsOf(id) })}</div>
+      <div class="controls">${done ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
+      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : el > 0 && !running ? `<p class="hint"><a data-act="done" data-id="${id}">${t("mark_done")}</a></p>` : ""}
+      <div class="panel">${stepPanel(id, fi)}</div>
+      ${stepsRow}
+    </section>`;
+  }
+  function todaysWords() {
+    const s0 = startOfDay(), ids = new Set(getDay().words || []);
+    return Object.values(S.cards).filter((c) => ids.has(c.id) || (!c.starter && c.created >= s0));
+  }
+  function recallReview() {
+    const d = getDay(), words = todaysWords();
+    if (!words.length) return d.recall ? `<div class="card recall-out"><h3>${t("you_wrote")}</h3><p class="pre">${esc(d.recall)}</p></div>` : "";
+    const typed = norm(d.recall || "");
+    return `<div class="card recall-out"><h3>${t("recall_compare")}</h3><ul class="plain">${words.map((c) => {
+      const got = typed && (typed.includes(norm(c.es)) || norm(c.es).split(" ").filter((w) => w.length > 3).some((w) => typed.includes(w)));
+      return `<li class="${got ? "got" : ""}"><span>${got ? "✓" : "·"}</span><b>${esc(c.es)}</b> <em>${esc(c.en)}</em></li>`; }).join("")}</ul>
+      <p class="hint">${t("recall_note")}</p></div>`;
   }
 
-  // ----- flashcards -----
+  function paperNote(txt) { return txt ? `<p class="paper"><span>✎</span> <b>${t("by_hand")}</b> ${txt}</p>` : ""; }
+  function stepPanel(id, fi) {
+    const day = getDay();
+    if (id === "cards") {
+      const c = queueCounts();
+      return `<p class="big">${c.due + c.new > 0 ? t("cards_counts", c) : t("cards_none")}</p>${paperNote(t("paper_cards"))}
+        <p class="hint"><a href="#cards">${t("my_cards_link")}</a></p>`;
+    }
+    if (id === "reading") return readingBits() + paperNote(t("paper_reading"));
+    if (id === "verbs") {
+      const vs = day.verbs || [];
+      return `<p>${t("verbs_how")}</p>
+        <form class="verbs3" data-form="verbs">${[0, 1, 2].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
+        <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
+        <p class="hint"><a data-act="choose-verbs">${t("choose_for_me")}</a> · <a href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></p>
+        ${struggleBox()}${paperNote(t("paper_verbs"))}`;
+    }
+    // focus
+    const dow = fi.dow;
+    let tool = "";
+    if (dow === 2) {
+      const done = day.rounds || [];
+      tool = `<div class="rounds">${[4, 3, 2].map((m, i) => `<button class="roundbtn ${done.includes(i) ? "done" : ""} ${roundState && roundState.n === i ? "on" : ""}" data-act="round" data-n="${i}" data-m="${m}"><b>${m}:00</b><small>${roundState && roundState.n === i ? `<span data-round></span>` : done.includes(i) ? "✓" : t("round_n", { n: i + 1 })}</small></button>`).join("")}</div>
+        <p class="hint">${t("rounds_hint")}</p>
+        <div class="chips">${window.CONTENT.connectors.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
+    } else if (dow === 3) {
+      const words = (day.writing || "").trim().split(/\s+/).filter(Boolean).length;
+      tool = `<textarea class="write" data-field="writing" rows="9" placeholder="${t("write_ph")}">${esc(day.writing || "")}</textarea><p class="hint"><span data-wc>${t("word_count", { n: words })}</span></p>`;
+    } else if (dow === 4) {
+      const n = day.count || 0;
+      tool = `<button class="counter" data-act="count"><b>${n}</b><small>${t("count_of", { n: 15 })}</small></button><p class="hint">${t("count_hint")} · <a data-act="count-reset">${t("reset")}</a></p>`;
+    } else if (dow === 5) {
+      tool = `<textarea class="write" data-field="notes" rows="4" placeholder="${t("fri_ph")}">${esc(day.notes || "")}</textarea>` + struggleBox();
+    }
+    const swapped = day.focusDay && day.focusDay !== new Date().getDay();
+    return `<p class="assign">${fi.desc}</p>${tool}${paperNote(fi.paper)}
+      <p class="hint">${fi.sheet ? `<a href="#sheets/${fi.sheet}">${t("open_sheet")}</a> · ` : ""}${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
+  }
+  function readingBits() {
+    const day = getDay(), n = day.chunks || 0;
+    const ids = new Set(day.words || []), words = todaysWords().filter((c) => c.tag === "lectura" || ids.has(c.id));
+    return `<div class="saved">${Array.from({ length: Math.max(MIN_WORDS, n) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}<span>${n >= MIN_WORDS ? t("saved_enough", { n }) : t("saved_n", { n, m: MIN_WORDS })}</span></div>
+      <div class="controls"><button class="ghostbtn" data-act="save-word">+ ${t("save_word")}</button></div>
+      ${words.length ? `<div class="chips">${words.map((c) => `<span class="chip">${esc(c.es)}</span>`).join("")}</div>` : ""}`;
+  }
+  function verbNote(inf) {
+    if (!inf) return "";
+    const v = window.VERBS.find(inf);
+    if (!v) return `<small class="vnote">${t("verb_unknown")}</small>`;
+    const h = verbHistory(v.inf);
+    const bits = [esc(v.en)];
+    if (h.times) bits.push(t("verb_times", { n: h.times, last: esc(fmtDate(fromKey(h.last), { month: "short", day: "numeric" })) }));
+    else bits.push(t("verb_first"));
+    if (h.struggles.length) bits.push(t("verb_struggled", { forms: esc([...new Set(h.struggles.map((s) => s.form))].slice(0, 3).join(", ")) }));
+    return `<small class="vnote ${h.struggles.length ? "warn" : ""}">${bits.join(" · ")}</small>`;
+  }
+
+  // ----- overlays: focus mode, break, modal -----
+  function renderOverlays() {
+    const f = $("#focus"), b = $("#break");
+    const run = runningStep();
+    const showFocus = focusOn && run && run !== "cards" && !breakState;
+    f.classList.toggle("on", !!showFocus);
+    document.body.classList.toggle("locked", !!showFocus || !!breakState);
+    if (showFocus) {
+      const id = run, fi = focusInfo(todaysFocusDow());
+      const label = id === "focus" ? fi.title : stepName(id);
+      let action = "";
+      if (id === "reading") action = `<button class="cta" data-act="save-word">+ ${t("save_word")}</button>`;
+      if (id === "verbs") action = `<button class="cta" data-act="struggle-modal">+ ${t("struggled_btn")}</button>`;
+      if (id === "focus") action = `<button class="cta" data-act="toggle-task">${showTask ? t("hide_task") : t("show_task")}</button>`;
+      const sub = id === "reading" ? t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS }) : id === "verbs" ? esc((getDay().verbs || []).filter(Boolean).join(" · ")) : "";
+      f.innerHTML = `<button class="corner l" data-act="exit-focus">← ${t("exit_focus")}</button>
+        <button class="corner r" data-act="sound">${t("sound")}: <b>${t("snd_" + S.settings.sound)}</b></button>
+        <div class="what">${esc(label)}${sub ? ` · <span>${sub}</span>` : ""}</div>
+        <div class="stage" data-plant="${id}"></div>
+        <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
+        <div class="controls"><button class="round" data-act="pause" data-id="${id}" aria-label="${t("pause")}">❚❚</button>${action}</div>
+        ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}`;
+    } else if (f.innerHTML && !showFocus) f.innerHTML = "";
+
+    b.classList.toggle("on", !!breakState);
+    if (breakState) {
+      const D = window.DATOS[breakState.dato], fi = focusInfo(todaysFocusDow());
+      const nextName = breakState.next === "focus" ? fi.title : stepName(breakState.next);
+      b.innerHTML = `<div class="what">${t("break_title")}</div>
+        <div class="timer small" data-break>${fmtTime(breakState.until - Date.now())}</div>
+        <p class="lede">${t("break_lede")}</p>
+        <div class="dato"><small>${t("dato")}</small><b>${esc(D.es)}</b><p>${esc(S.lang === "es" ? D.esx : D.en)}</p></div>
+        <div class="controls"><button class="cta" data-act="begin" data-id="${breakState.next}">${t("start_next", { name: esc(nextName) })}</button><button class="ghostbtn" data-act="skip-break">${t("later")}</button></div>`;
+    } else b.innerHTML = "";
+  }
+
+  function openModal(html, mount) {
+    const m = $("#modal");
+    m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="x" data-close aria-label="${t("close")}">×</button>${html}</div>`;
+    m.classList.add("on");
+    if (mount) mount(m);
+    const first = m.querySelector("input, textarea"); if (first) setTimeout(() => first.focus(), 50);
+  }
+  function closeModal() { const m = $("#modal"); m.classList.remove("on"); m.innerHTML = ""; }
+  function saveWordModal() {
+    openModal(`<h3>${t("save_word")}</h3><p class="sub">${t("save_word_help")}</p>
+      <form class="stack" data-form="word"><input name="es" placeholder="${t("f_es")}" autocomplete="off" required><input name="en" placeholder="${t("f_en")}" autocomplete="off" required>
+      <input name="ex" placeholder="${t("f_ex")}" autocomplete="off"><div class="row"><button class="cta">${t("save")}</button><span class="hint">${t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS })}</span></div></form>`);
+  }
+  function timesModal() {
+    const cur = { ...(getDay().mins || S.settings.mins) };
+    const body = () => `<h3>${t("times_title")}</h3><p class="sub">${t("times_help")}</p>
+      <div class="presets">${Object.keys(PRESETS).map((p) => `<button class="pill ${STEPS.every((s) => PRESETS[p][s] === cur[s]) ? "on" : ""}" data-preset="${p}">${p} ${t("min")}</button>`).join("")}</div>
+      <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s))}</span><span class="stepper"><button data-adj="${s}" data-d="-5">−</button><b>${cur[s]}</b><button data-adj="${s}" data-d="5">+</button></span></div>`).join("")}</div>
+      <p class="total">${t("minutes_today", { n: STEPS.reduce((n, s) => n + cur[s], 0) })}</p>
+      <label class="check"><input type="checkbox" id="make-usual"> ${t("make_usual")}</label>
+      <div class="row"><button class="cta" data-save-times>${t("save")}</button></div>`;
+    openModal(body(), function mount(m) {
+      m.onclick = (e) => {
+        const p = e.target.closest("[data-preset]"), a = e.target.closest("[data-adj]"), sv = e.target.closest("[data-save-times]");
+        if (p) Object.assign(cur, PRESETS[p.dataset.preset]);
+        if (a) cur[a.dataset.adj] = Math.max(5, Math.min(120, cur[a.dataset.adj] + Number(a.dataset.d)));
+        if (sv) {
+          setField(dayKey(), "mins", { ...cur });
+          if ($("#make-usual").checked) { S.settings.mins = { ...cur }; S.settings.at = Date.now(); }
+          save(); closeModal(); render(); return;
+        }
+        if (p || a) { const usual = $("#make-usual").checked; m.querySelector(".sheet").innerHTML = `<button class="x" data-close>×</button>` + body(); $("#make-usual").checked = usual; }
+        if (e.target.closest("[data-close]") || e.target === m) closeModal();
+      };
+    });
+  }
+  function struggleModal() {
+    openModal(`<h3>${t("struggled_btn")}</h3>${struggleBox()}`);
+  }
+  function chartModal(inf) {
+    const v = window.VERBS.find(inf); if (!v) return;
+    openModal(verbChart(v));
+  }
+
+  // ----- Flashcards -----
   let current = null, flipped = false, lastId = null, shownExample = "";
   function renderReview() {
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
-    const counts = queueCounts();
-    const tm = timer("cards"), timeUp = elapsedOf(tm) >= blockDur("cards");
-    const timerBit = isWeekend(new Date()) ? "" : timerControls("cards");
-
+    const counts = queueCounts(), weekday = !isWeekend(new Date());
+    const tm = timer("cards"), timeUp = weekday && elapsedOf(tm) >= blockDur("cards");
+    const head = weekday ? `<div class="cardbar">
+        <div class="mini" data-plant="cards"></div>
+        <div class="grow"><b>${getDay().blocks.cards ? t("cards_done_today") : tm.since ? `<span data-timer="cards">${fmtTime(remaining("cards"))}</span> ${t("left_word")}` : t("cards_timer_hint")}</b><small>${t("left", { n: counts.due + counts.new })}</small></div>
+        ${tm.since ? `<button class="round" data-act="pause" data-id="cards">❚❚</button>` : !getDay().blocks.cards && elapsedOf(tm) > 0 && !timeUp ? `<button class="round" data-act="resume-cards">▶</button>` : ""}
+        </div>` : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
     if (!current) {
-      if (!isWeekend(new Date()) && !getDay().blocks.cards) { setBlock("cards", true); save(); }
-      app().innerHTML = `<header class="page-head"><h1>${t("review_title")}</h1></header>
-        <section class="card calm center"><h2>${t("review_done_title")}</h2><p>${t("review_done_body")}</p>
-        <p><a class="btn" href="#today">${t("back_today")}</a></p></section>`;
+      if (weekday && !getDay().blocks.cards) { setBlock("cards", true); pauseTimer("cards"); save(); window.Sound.end(); }
+      app().innerHTML = `<section class="page center narrow">${head}<h1>${t("review_done_title")}</h1><p class="lede">${t("review_done_body")}</p>
+        <div class="controls"><a class="cta" href="#today">${t("back_today")}</a></div></section>`;
       return;
     }
     const c = current;
-    const prev = flipped ? [1, 2, 3, 4].map((g) => schedule(c, g).label) : [];
-    app().innerHTML = `<header class="page-head"><h1>${t("review_title")}</h1><span class="muted">${t("left", { n: counts.due + counts.new })}</span></header>
-      ${timerBit ? `<div class="card slim">${timerBit}</div>` : ""}
-      ${timeUp ? `<div class="banner soft">${t("review_timer_up")}</div>` : ""}
-      <section class="card flash" id="flash">
+    app().innerHTML = `<section class="page narrow">${head}
+      ${timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : ""}
+      <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
         <p class="tag">${esc(topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
-        ${flipped ? `<hr><p class="back">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}`
-                  : `<p class="muted small">${t("say_it")}</p>`}
-      </section>
-      ${flipped
-        ? `<div class="grades">
-            ${["again", "hard", "good", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}"><b>${t(k)}</b><small>${prev[i]}</small></button>`).join("")}
-          </div>`
-        : `<button class="primary big" data-act="flip">${t("show_answer")}</button>`}
-      <div class="row between small muted foot">
-        <span class="hide-mobile">${t("keys_hint")}</span>
-        <span><button class="link" data-act="edit-current">${t("edit")}</button></span>
+        ${flipped ? `<div class="back"><p class="es">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}</div>` : `<p class="hint">${t("say_it")}</p>`}
       </div>
-      <div id="editor"></div>`;
-    if (anyRunning()) ensureTick();
+      ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}</button>`).join("")}</div>`
+                : `<div class="controls"><button class="cta wide" data-act="flip">${t("show_answer")}</button></div>`}
+      <div class="row between foot"><span class="hint hide-mobile">${t("keys_hint")}</span><span class="hint"><a data-act="edit-current">${t("edit")}</a> · <a href="#cards">${t("my_cards_link")}</a></span></div>
+    </section>`;
   }
   function pickExample() {
     if (!current) { shownExample = ""; return; }
@@ -431,9 +678,8 @@
     shownExample = ex.length ? ex[Math.floor(Math.random() * ex.length)] : "";
   }
   function flip() {
-    // On weekdays, turning the first card starts the 20-minute flashcard timer.
     const tm = timer("cards");
-    if (!isWeekend(new Date()) && !tm.since && tm.elapsed === 0 && !getDay().blocks.cards) startTimer("cards");
+    if (!isWeekend(new Date()) && !tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
     flipped = true; render();
   }
   function doGrade(g) {
@@ -443,21 +689,7 @@
     render();
   }
 
-  // ----- cards management -----
-  function addCard({ en, es, ex, tag }) {
-    en = String(en || "").trim(); es = String(es || "").trim(); ex = String(ex || "").trim();
-    if (!en || !es) return "need_fields";
-    const dup = Object.values(S.cards).find((c) => norm(c.es) === norm(es));
-    if (dup) {
-      // Same chunk seen in a new context: keep the extra example sentence.
-      if (ex && !dup.examples.some((e) => norm(e) === norm(ex))) { dup.examples.push(ex); dup.updated = Date.now(); save(); return "merged"; }
-      return "exists";
-    }
-    const c = newCard({ en, es, ex, tag: tag || "mine" });
-    S.cards[c.id] = c; save();
-    return "ok";
-  }
-
+  // ----- My cards & settings -----
   let cardSearch = "";
   function renderCards() {
     const all = Object.values(S.cards);
@@ -465,232 +697,341 @@
     const list = all.filter((c) => !q || norm(c.en + " " + c.es + " " + c.examples.join(" ")).includes(q))
       .sort((a, b) => (b.starter ? 0 : b.created) - (a.starter ? 0 : a.created) || a.order - b.order);
     const shown = list.slice(0, 200);
-    const status = (c) => c.state === "new" ? t("st_new") : c.state === "learning" ? t("st_learning") : t("due_in", { d: new Date(c.due).toLocaleDateString(S.lang === "es" ? "es-MX" : "en-US", { month: "short", day: "numeric" }) });
-    app().innerHTML = `<header class="page-head"><h1>${t("cards_title")}</h1><span class="muted">${t("total_cards", { n: all.length })}</span></header>
-      <section class="card" id="sync-box"></section>
-      <section class="card">
-        <h2>${t("add_card")}</h2>
-        <form id="add-form" class="stack">
-          <input name="en" placeholder="${t("f_en")}" required autocomplete="off">
-          <input name="es" placeholder="${t("f_es")}" required autocomplete="off">
-          <input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
-          <select name="tag">${["mine", "casa", "familia", "opiniones", "historias", "diario"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
-          <div><button class="primary" type="submit">${t("add")}</button></div>
-        </form>
-      </section>
-      <section class="card">
-        <h2>${t("import_title")}</h2>
-        <p class="small muted">${t("import_help")}</p>
-        <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv">
-        <textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>
-        <div><button data-act="import-csv">${t("import_btn")}</button></div>
-      </section>
-      <section class="card">
-        <input id="search" type="search" placeholder="${t("search")}" value="${esc(cardSearch)}">
-        <ul class="cardlist">
-          ${shown.map((c) => `<li data-id="${c.id}">
-            <div class="grow"><b>${esc(c.es)}</b><span>${esc(c.en)}</span>${c.examples[0] ? `<em>${esc(c.examples[0])}</em>` : ""}</div>
-            <div class="meta"><small>${esc(topicName(c.tag))}</small><small>${status(c)}</small><button class="link" data-act="edit" data-id="${c.id}">${t("edit")}</button></div>
-          </li>`).join("")}
-        </ul>
-        ${list.length > shown.length ? `<p class="muted small">+ ${list.length - shown.length}…</p>` : ""}
-      </section>
-      <section class="card">
-        <h2>${t("backup_title")}</h2>
-        <p class="small muted">${t("backup_help")}</p>
-        <div class="row wrap">
-          <button data-act="export-csv">${t("export_csv")}</button>
-          <button data-act="export-json">${t("export_json")}</button>
-          <label class="btnlike">${t("import_json")}<input type="file" id="json-file" accept=".json,application/json" hidden></label>
-        </div>
-      </section>
-      <div id="editor"></div>`;
-
+    const status = (c) => c.state === "new" ? t("st_new") : c.state === "learning" ? t("st_learning") : t("due_in", { d: fmtDate(new Date(c.due), { month: "short", day: "numeric" }) });
+    app().innerHTML = `<section class="page narrow">
+      <div class="center"><h1>${t("cards_title")}</h1><p class="lede">${t("total_cards", { n: all.length })}</p></div>
+      <div class="card"><h3>${t("add_card")}</h3>
+        <form class="stack" data-form="add">
+          <input name="en" placeholder="${t("f_en")}" required autocomplete="off"><input name="es" placeholder="${t("f_es")}" required autocomplete="off"><input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
+          <select name="tag">${["mine", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
+          <div><button class="cta">${t("add")}</button></div></form></div>
+      <div class="card"><h3>${t("import_title")}</h3><p class="sub">${t("import_help")}</p>
+        <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv"><textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>
+        <div><button class="btn" data-act="import-csv">${t("import_btn")}</button></div></div>
+      <div class="card"><input id="search" type="search" placeholder="${t("search")}" value="${esc(cardSearch)}">
+        <ul class="cardlist">${shown.map((c) => `<li><div class="grow"><b>${esc(c.es)}</b><span>${esc(c.en)}</span>${c.examples[0] ? `<em>${esc(c.examples[0])}</em>` : ""}</div>
+          <div class="meta"><small>${esc(topicName(c.tag))}</small><small>${status(c)}</small><a data-act="edit" data-id="${c.id}">${t("edit")}</a></div></li>`).join("")}</ul>
+        ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
+      <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
+        <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
+        <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
+        <p class="hint">${t("binaural_note")}</p></div>
+      <div class="card" id="sync-box"></div>
+      <div class="card"><h3>${t("backup_title")}</h3><p class="sub">${t("backup_help")}</p>
+        <div class="row wrap"><button class="btn" data-act="export-csv">${t("export_csv")}</button><button class="btn" data-act="export-json">${t("export_json")}</button>
+        <label class="btn">${t("import_json")}<input type="file" id="json-file" accept=".json,application/json" hidden></label></div></div>
+    </section>`;
     if (window.EstudioSync) window.EstudioSync.renderBox();
-    $("#add-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: fd.get("tag") });
-      toast(t(res === "ok" || res === "merged" ? "added" : res));
-      if (res === "ok" || res === "merged") { e.target.reset(); renderCards(); }
-    });
     const search = $("#search");
-    search.addEventListener("input", () => {
-      cardSearch = search.value; const pos = search.selectionStart; renderCards();
-      const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos);
-    });
+    search.addEventListener("input", () => { cardSearch = search.value; const pos = search.selectionStart; renderCards(); const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
+    $("#snd").addEventListener("change", (e) => { S.settings.sound = e.target.value; S.settings.at = Date.now(); save(); });
     $("#json-file").addEventListener("change", (e) => {
       const file = e.target.files[0]; if (!file) return;
       file.text().then((txt) => {
-        try {
-          const data = JSON.parse(txt);
-          if (!data.cards || !confirm(t("restore_confirm"))) return;
-          S = data; save(); toast(t("restored")); render();
-        } catch (err) { toast("✗ " + err.message); }
+        try { const data = JSON.parse(txt); if (!data.cards || !confirm(t("restore_confirm"))) return; S = upgrade(data); save(); toast(t("restored")); render(); }
+        catch (err) { toast("✗ " + err.message); }
       });
     });
   }
-
   function openEditor(c) {
-    const box = $("#editor"); if (!box) return;
-    box.innerHTML = `<div class="modal" role="dialog"><form class="card stack" id="edit-form">
-      <h2>${t("edit")}</h2>
+    openModal(`<h3>${t("edit")}</h3><form class="stack" data-form="edit" data-id="${c.id}">
       <label>${t("f_en")}<input name="en" value="${esc(c.en)}" required></label>
       <label>${t("f_es")}<input name="es" value="${esc(c.es)}" required></label>
       <label>${t("f_ex")}<textarea name="ex" rows="3">${esc(c.examples.join("\n"))}</textarea></label>
-      <div class="row between"><button type="button" class="ghost danger" data-act="delete-card">${t("delete")}</button>
-      <span class="row"><button type="button" class="ghost" data-act="close-editor">${t("cancel")}</button><button class="primary" type="submit">${t("save")}</button></span></div>
-    </form></div>`;
-    const form = $("#edit-form");
-    form.addEventListener("submit", (e) => {
-      e.preventDefault(); const fd = new FormData(form);
-      c.en = String(fd.get("en")).trim(); c.es = String(fd.get("es")).trim();
-      c.examples = String(fd.get("ex")).split("\n").map((s) => s.trim()).filter(Boolean);
-      c.updated = Date.now(); save(); box.innerHTML = ""; if (current && current.id === c.id) pickExample(); render();
-    });
-    form.querySelector("[data-act=delete-card]").addEventListener("click", () => {
-      if (!confirm(t("delete_confirm"))) return;
-      delete S.cards[c.id]; (S.deleted = S.deleted || {})[c.id] = Date.now(); if (current && current.id === c.id) current = null; save(); box.innerHTML = ""; render();
-    });
-    form.querySelector("[data-act=close-editor]").addEventListener("click", () => { box.innerHTML = ""; });
+      <div class="row between"><button type="button" class="btn danger" data-act="delete-card" data-id="${c.id}">${t("delete")}</button><button class="cta">${t("save")}</button></div></form>`);
   }
 
   // ----- CSV -----
   function parseCSV(text) {
     text = text.replace(/^\uFEFF/, "");
     const first = text.split(/\r?\n/).find((l) => l.trim()) || "";
-    const delim = [["\t", (first.match(/\t/g) || []).length], [";", (first.match(/;/g) || []).length], [",", (first.match(/,/g) || []).length]]
-      .sort((a, b) => b[1] - a[1])[0][0];
+    const delim = [["\t", (first.match(/\t/g) || []).length], [";", (first.match(/;/g) || []).length], [",", (first.match(/,/g) || []).length]].sort((a, b) => b[1] - a[1])[0][0];
     const rows = []; let row = [], field = "", q = false;
     for (let i = 0; i < text.length; i++) {
       const ch = text[i];
-      if (q) {
-        if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
-        else if (ch === '"') q = false;
-        else field += ch;
-      } else if (ch === '"' && field === "") q = true;
+      if (q) { if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (ch === '"') q = false; else field += ch; }
+      else if (ch === '"' && field === "") q = true;
       else if (ch === delim) { row.push(field); field = ""; }
-      else if (ch === "\n" || ch === "\r") {
-        if (ch === "\r" && text[i + 1] === "\n") i++;
-        row.push(field); rows.push(row); row = []; field = "";
-      } else field += ch;
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(field); rows.push(row); row = []; field = ""; }
+      else field += ch;
     }
     if (field || row.length) { row.push(field); rows.push(row); }
     return rows.filter((r) => r.some((f) => f.trim()) && !String(r[0]).startsWith("#"));
   }
   function importCSV(text) {
-    const rows = parseCSV(text);
-    let n = 0, s = 0;
+    const rows = parseCSV(text); let n = 0, s = 0;
     if (rows.length && /^(english|ingl[eé]s|front|frente)$/i.test(String(rows[0][0]).trim())) rows.shift();
     for (const r of rows) {
-      const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").trim(); // Anki exports may include HTML
+      const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").trim();
       const res = addCard({ en: strip(r[0]), es: strip(r[1]), ex: strip(r[2]), tag: strip(r[3]) || "mine" });
       if (res === "ok") n++; else s++;
     }
-    toast(t("imported", { n, s }));
-    renderCards();
+    toast(t("imported", { n, s })); renderCards();
   }
   function download(name, content, type) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([content], { type }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
   const csvField = (s) => /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 
-  // ----- progress -----
-  function renderProgress() {
-    const { cur, best } = streaks();
-    const { studied, full } = studiedCounts();
-    const cards = Object.values(S.cards);
-    const learned = cards.filter((c) => c.state === "review" && c.ivl >= 21).length;
-    const notSeen = cards.filter((c) => c.state === "new").length;
-    const inProg = cards.length - learned - notSeen;
-    const since = Date.now() - 30 * DAY;
-    const recent = S.log.filter((l) => l.t >= since);
-    const revs = recent.filter((l) => l.rev);
-    const retention = revs.length ? Math.round((revs.filter((l) => l.g > 1).length / revs.length) * 100) + "%" : "–";
-    const hardest = cards.filter((c) => c.lapses > 0).sort((a, b) => b.lapses - a.lapses).slice(0, 8);
+  // ----- Cheat sheets -----
+  function verbChart(v) {
+    const P = window.VERBS.PERSONS;
+    return `<div class="chart"><h3>${esc(v.inf)} <span class="dim">${esc(v.en)}</span></h3>
+      <div class="tablewrap"><table><thead><tr><th></th>${window.VERBS.TENSES.map((tn) => `<th>${esc(tenseName(tn))}</th>`).join("")}</tr></thead>
+      <tbody>${P.map((p, i) => `<tr><th>${esc(p)}</th>${window.VERBS.TENSES.map((tn) => `<td>${esc(v.forms[tn][i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  }
+  function renderSheets(which = "verbs", verb) {
+    const sheets = window.SHEETS;
+    const tabs = `<div class="pills"><a class="pill ${which === "verbs" ? "on" : ""}" href="#sheets/verbs">${t("sheet_verbs")}</a>${sheets.map((s) => `<a class="pill ${which === s.id ? "on" : ""}" href="#sheets/${s.id}">${esc(S.lang === "es" ? s.es : s.en)}</a>`).join("")}</div>`;
+    let body;
+    if (which === "verbs") {
+      const v = window.VERBS.find(decodeURIComponent(verb || "")) || window.VERBS.find((getDay().verbs || [])[0]) || window.VERBS.list[0];
+      body = `<div class="card"><input id="verb-search" type="search" list="verb-list2" placeholder="${t("verb_search")}" autocomplete="off" autocapitalize="off">
+        <datalist id="verb-list2">${window.VERBS.list.map((x) => `<option value="${x.inf}">${esc(x.en)}</option>`).join("")}</datalist>
+        <div class="vgrid">${window.VERBS.list.map((x) => `<a class="${x.inf === v.inf ? "on" : ""}" href="#sheets/verbs/${encodeURIComponent(x.inf)}">${esc(x.inf)}</a>`).join("")}</div></div>
+        <div class="card">${verbChart(v)}<p class="hint">${t("chart_note")}</p></div>`;
+    } else {
+      const s = sheets.find((x) => x.id === which) || sheets[0];
+      body = s.sections.map((sec) => `<div class="card"><h3>${esc(S.lang === "es" ? sec.es : sec.en)}</h3><ul class="sheetlist">${sec.rows.map(([ex, en, es]) => `<li><b>${esc(ex)}</b><span>${esc(S.lang === "es" ? es : en)}</span></li>`).join("")}</ul></div>`).join("");
+    }
+    app().innerHTML = `<section class="page"><div class="wrap"><div class="center"><h1>${t("sheets_title")}</h1><p class="lede">${t("sheets_lede")}</p></div>${tabs}${body}</div></section>`;
+    const vs = $("#verb-search");
+    if (vs) vs.addEventListener("change", () => { const v = window.VERBS.find(vs.value); if (v) location.hash = `#sheets/verbs/${encodeURIComponent(v.inf)}`; });
+  }
 
-    app().innerHTML = `<header class="page-head"><h1>${t("progress_title")}</h1></header>
-      <section class="stats">
-        <div class="stat"><b>${cur}</b><span>${t("streak")}</span></div>
-        <div class="stat"><b>${best}</b><span>${t("best_streak")}</span></div>
-        <div class="stat"><b>${studied}</b><span>${t("days_studied")}</span></div>
-        <div class="stat"><b>${full}</b><span>${t("full_days")}</span></div>
-      </section>
-      <section class="card">
-        <h2>${t("habit_title")}</h2>
-        ${calendarGrid(window.innerWidth < 600 ? 12 : 20)}
-        <div class="legend small">
-          <span><i class="cal full"></i>${t("legend_full")}</span>
-          <span><i class="cal cards"></i>${t("legend_cards")}</span>
-          <span><i class="cal missed"></i>${t("legend_missed")}</span>
-          <span><i class="cal off"></i>${t("legend_off")}</span>
-        </div>
-      </section>
-      <section class="card">
-        <h2>${t("cards_section")}</h2>
-        <div class="stats inner">
-          <div class="stat"><b>${learned}</b><span>${t("learned")}<small>${t("learned_note")}</small></span></div>
-          <div class="stat"><b>${inProg}</b><span>${t("in_progress")}</span></div>
-          <div class="stat"><b>${notSeen}</b><span>${t("not_seen")}</span></div>
-          <div class="stat"><b>${retention}</b><span>${t("retention")}<small>${t("retention_note")}</small></span></div>
-        </div>
-        <div class="progressbar" aria-hidden="true">
-          <div class="pb-learned" style="flex:${learned}"></div><div class="pb-prog" style="flex:${inProg}"></div><div class="pb-new" style="flex:${notSeen}"></div>
-        </div>
-        <h3>${t("hardest")}</h3>
-        ${hardest.length ? `<ul class="plain">${hardest.map((c) => `<li><b>${esc(c.es)}</b> · ${esc(c.en)} <small class="muted">×${c.lapses}</small></li>`).join("")}</ul>` : `<p class="muted">${t("hardest_none")}</p>`}
-      </section>
-      <p class="muted small">${t("coming")}</p>`;
+  // ----- Week -----
+  function renderWeek() {
+    const today = dayKey();
+    app().innerHTML = `<section class="page"><div class="wrap"><div class="center"><h1>${t("week_title")}</h1><p class="lede">${t("week_lede")}</p></div>
+      <div class="weekgrid">${weekDays().map((d) => {
+        const k = dayKey(d), fi = focusInfo(d.getDay(), d), st = dayStatus(k), isToday = k === today;
+        const usingToday = todaysFocusDow() === d.getDay();
+        return `<div class="card wday ${isToday ? "today" : ""}"><small>${esc(fmtDate(d, { weekday: "long", month: "short", day: "numeric" }))}${st === "full" ? " · ✓" : ""}</small>
+          <h3>${esc(fi.title)}</h3><p class="assign">${fi.desc}</p>${paperNote(fi.paper)}
+          ${!isWeekend(new Date()) ? (usingToday ? `<p class="hint">${t("doing_today")}</p>` : `<button class="btn" data-act="swap" data-dow="${d.getDay()}">${t("do_today")}</button>`) : ""}</div>`;
+      }).join("")}</div>
+      <p class="hint center">${t("week_note")}</p></div></section>`;
+  }
+
+  // ----- Progress -----
+  function renderProgress(month) {
+    const { cur, best } = streaks();
+    const cards = Object.values(S.cards);
+    const learned = cards.filter((c) => c.state === "review").length;
+    const wk = Date.now() - 7 * DAY;
+    const newThisWeek = S.log.filter((l) => l.t >= wk && l.nw).length;
+    const rate = (from, to) => { const r = S.log.filter((l) => l.rev && l.t >= from && l.t < to); return r.length ? Math.round(r.filter((l) => l.g > 1).length / r.length * 100) : null; };
+    const thisRate = rate(Date.now() - 7 * DAY, Infinity), lastRate = rate(Date.now() - 14 * DAY, Date.now() - 7 * DAY);
+    const rateTrend = thisRate == null ? t("no_reviews_yet") : lastRate == null ? t("this_week") : thisRate >= lastRate ? t("up_from", { n: lastRate }) : t("down_from", { n: lastRate });
+
+    // calendar month, starting December 2026
+    const now = new Date();
+    let ym = month && /^\d{4}-\d{2}$/.test(month) ? month : `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    if (ym < CAL_START) ym = CAL_START;
+    const [y, m] = ym.split("-").map(Number);
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`, next = m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+    const thisYm = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    let cal = T().wd_short.slice(1, 6).map((d) => `<div class="h">${d}</div>`).join("");
+    const firstDow = new Date(y, m - 1, 1).getDay();
+    const lead = firstDow === 0 || firstDow === 6 ? 0 : firstDow - 1;
+    cal += `<div class="d blank"></div>`.repeat(lead);
+    const dim = new Date(y, m, 0).getDate();
+    for (let dd = 1; dd <= dim; dd++) {
+      const d = new Date(y, m - 1, dd); if (isWeekend(d)) continue;
+      const st = dayStatus(dayKey(d));
+      cal += `<div class="d ${st}" title="${esc(t("legend_" + st))}">${dd}</div>`;
+    }
+
+    // where to focus
+    const since = Date.now() - 30 * DAY, tally = {};
+    for (const s of S.struggles.filter((x) => x.t >= since)) {
+      const key = s.kind === "verb" ? `${s.inf}|${s.tense}` : `w|${s.text}`;
+      tally[key] = tally[key] || { n: 0, s, forms: new Set() }; tally[key].n++; if (s.form) tally[key].forms.add(s.form);
+    }
+    const weak = Object.values(tally).map((x) => ({ n: x.n, html: x.s.kind === "verb" ? `${esc(tenseName(x.s.tense))} · <b>${esc(x.s.inf)}</b> <span>(${esc([...x.forms].slice(0, 3).join(", "))})</span>` : `<b>${esc(x.s.text)}</b>` }))
+      .concat(cards.filter((c) => c.lapses >= 2).map((c) => ({ n: c.lapses, html: `<b>${esc(c.es)}</b> <span>(${t("flashcard")})</span>` })))
+      .sort((a, b) => b.n - a.n).slice(0, 7);
+    const maxN = Math.max(1, ...weak.map((w) => w.n));
+
+    // verbs practiced
+    const vc = {};
+    for (const d of Object.values(S.days)) for (const v of d.verbs || []) if (v) vc[norm(v)] = (vc[norm(v)] || 0) + 1;
+    const verbs = Object.entries(vc).sort((a, b) => b[1] - a[1]);
+
+    const days = weekDays();
+    app().innerHTML = `<section class="page"><div class="wrap">
+      <div class="center"><h1>${t("progress_title")}</h1><p class="lede">${t("progress_lede")}</p></div>
+      <div class="tiles">
+        <div class="tile"><div class="n">${cur}</div><div class="l">${t("day_streak")}</div><div class="trend">${t("best_so_far", { n: best })}</div></div>
+        <div class="tile"><div class="n">${learned}</div><div class="l">${t("cards_learned")}</div><div class="trend">${t("new_this_week", { n: newThisWeek })}</div></div>
+        <div class="tile"><div class="n">${thisRate == null ? "–" : thisRate + "%"}</div><div class="l">${t("remembered")}</div><div class="trend">${rateTrend}</div></div>
+      </div>
+      <div class="cards2">
+        <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
+          <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
+          <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span></div></div>
+        <div class="card weak"><h3>${t("where_focus")}</h3><p class="sub">${t("where_focus_sub")}</p>
+          ${weak.length ? weak.map((w) => `<div class="row"><div>${w.html}</div><div class="bar"><i style="width:${Math.round(w.n / maxN * 100)}%"></i></div></div>`).join("") : `<p class="hint">${t("where_focus_none")}</p>`}</div>
+      </div>
+      <div class="cards2">
+        <div class="card week"><h3>${t("this_week")}</h3><p class="sub">${t("this_week_sub")}</p>
+          ${days.map((d) => { const k = dayKey(d), st = dayStatus(k), fi = focusInfo(k === dayKey() ? todaysFocusDow(k) : (S.days[k] && S.days[k].focusDay) || d.getDay(), d);
+            return `<a class="row ${k === dayKey() ? "t" : ""}" href="${k === dayKey() ? "#today" : "#week"}"><b>${esc(T().weekday[d.getDay()])}</b><span>${esc(fi.title)}${st === "full" ? " ✓" : k === dayKey() ? " · " + t("today_word") : ""}</span></a>`; }).join("")}</div>
+        <div class="card"><h3>${t("verbs_practiced")}</h3><p class="sub">${t("verbs_practiced_sub")}</p>
+          ${verbs.length ? `<div class="chips">${verbs.map(([v, n]) => `<a class="chip" href="#sheets/verbs/${encodeURIComponent(v)}">${esc(v)}<em>×${n}</em></a>`).join("")}</div>` : `<p class="hint">${t("verbs_none")}</p>`}</div>
+      </div></div></section>`;
+  }
+
+  // ----- Garden -----
+  function renderGarden() {
+    const V = window.PLANT_VARIETIES, weekend = isWeekend(new Date());
+    const day = getDay(), plants = weekend ? [] : dayPlants();
+    const firstOpen = STEPS.findIndex((s) => !day.blocks[s]);
+    const shelf = weekend ? `<p class="lede center">${t("garden_weekend")}</p>` : `<div class="shelfbox">
+      <div class="shelf">${STEPS.map((s) => `<div class="pot" data-plant="${s}"></div>`).join("")}</div><div class="plank"></div>
+      <div class="potlabels">${STEPS.map((s, i) => { const done = day.blocks[s], g = growth(s);
+        const st = done ? t("pl_grown") : g > 0 ? t("pl_growing") : i === firstOpen ? t("pl_next") : t("pl_later");
+        return `<div class="${!done && i === firstOpen ? "now" : ""}"><b>${esc(s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s))}</b><span>${esc(plantName(plants[i]))} · ${st}</span></div>`; }).join("")}</div></div>`;
+    const have = V.filter((v) => S.garden[v.id]).length;
+    app().innerHTML = `<section class="page"><div class="wrap">
+      <div class="center"><h1>${t("garden_title")}</h1><p class="lede">${t("garden_lede")}</p></div>
+      ${shelf}
+      <div class="ghhead"><h2>${t("greenhouse")}</h2><span>${t("varieties", { n: have, m: V.length })}</span></div>
+      <div class="ghgrid">${V.map((v) => { const when = S.garden[v.id];
+        return `<div class="gh ${when ? "" : "locked"}"><div class="art">${window.drawVariety(v, 1)}</div><b>${when ? esc(plantName(v)) : "?"}</b><small>${when ? t("grown_on", { d: esc(fmtDate(fromKey(when), { month: "short", day: "numeric" })) }) : t("not_found")}</small></div>`; }).join("")}</div>
+    </div></section>`;
   }
 
   // ---------- toast ----------
   let toastTimer;
   function toast(msg) {
-    const el = $("#toast"); el.textContent = msg; el.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    const el = $("#toast"); el.innerHTML = msg; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
   }
 
   // ---------- events ----------
   document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]") || e.target.id === "modal") { closeModal(); return; }
     const el = e.target.closest("[data-act]"); if (!el) return;
     const act = el.dataset.act, id = el.dataset.id;
-    if (act === "start") { startTimer(id); render(); }
-    else if (act === "pause") { pauseTimer(id); render(); }
-    else if (act === "reset") { resetTimer(id); setBlock(id, false); save(); render(); }
-    else if (act === "toggle") { const on = !getDay().blocks[id]; setBlock(id, on); if (on) pauseTimer(id); save(); render(); }
+    if (act === "begin") beginStep(id);
+    else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
+    else if (act === "exit-focus") { focusOn = false; window.Sound.stopBg(); render(); }
+    else if (act === "pause") { pauseTimer(id); focusOn = false; window.Sound.stopBg(); render(); }
+    else if (act === "resume-cards") { startTimer("cards"); render(); }
+    else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
+    else if (act === "done") { setBlock(id, true); pauseTimer(id); save(); render(); }
+    else if (act === "undo") { setBlock(id, false); save(); render(); }
+    else if (act === "skip-break") { breakState = null; render(); }
+    else if (act === "times") timesModal();
+    else if (act === "save-word") saveWordModal();
+    else if (act === "struggle-modal") struggleModal();
+    else if (act === "toggle-task") { showTask = !showTask; renderOverlays(); updatePlants(); }
+    else if (act === "sound") {
+      const K = window.Sound.KINDS; S.settings.sound = K[(K.indexOf(S.settings.sound) + 1) % K.length]; S.settings.at = Date.now(); save();
+      window.Sound.setBg(S.settings.sound); renderOverlays(); updatePlants();
+    }
+    else if (act === "choose-verbs") { setField(dayKey(), "verbs", pickVerbs()); save(); render(); }
+    else if (act === "chart") chartModal(el.dataset.v);
+    else if (act === "round") { roundState = { n: Number(el.dataset.n), len: Number(el.dataset.m) * MIN, since: Date.now() }; window.Sound.unlock(); window.Sound.start(); ensureTick(); render(); }
+    else if (act === "count") { setField(dayKey(), "count", (getDay().count || 0) + 1); save(); render(); }
+    else if (act === "count-reset") { setField(dayKey(), "count", 0); save(); render(); }
+    else if (act === "swap") { setField(dayKey(), "focusDay", Number(el.dataset.dow)); save(); location.hash = "#today/4"; }
+    else if (act === "unswap") { setField(dayKey(), "focusDay", 0); save(); render(); }
+    else if (act === "usual") { S.settings.mins[id] = Math.max(5, Math.min(120, S.settings.mins[id] + Number(el.dataset.d))); S.settings.at = Date.now(); save(); render(); }
     else if (act === "flip") flip();
     else if (act === "grade") doGrade(Number(el.dataset.g));
     else if (act === "edit-current") { if (current) openEditor(current); }
     else if (act === "edit") openEditor(S.cards[id]);
-    else if (act === "import-csv") {
-      const file = $("#csv-file").files[0], pasted = $("#csv-text").value;
-      if (file) file.text().then(importCSV); else if (pasted.trim()) importCSV(pasted);
+    else if (act === "delete-card") {
+      if (!confirm(t("delete_confirm"))) return;
+      delete S.cards[id]; (S.deleted = S.deleted || {})[id] = Date.now(); if (current && current.id === id) current = null; save(); closeModal(); render();
     }
-    else if (act === "export-csv") {
-      const lines = ["english,spanish,example,topic", ...Object.values(S.cards).map((c) => [c.en, c.es, c.examples[0] || "", c.tag].map(csvField).join(","))];
-      download(`estudio-cards-${dayKey()}.csv`, lines.join("\n"), "text/csv");
-    }
+    else if (act === "import-csv") { const file = $("#csv-file").files[0], pasted = $("#csv-text").value; if (file) file.text().then(importCSV); else if (pasted.trim()) importCSV(pasted); }
+    else if (act === "export-csv") download(`estudio-cards-${dayKey()}.csv`, ["english,spanish,example,topic", ...Object.values(S.cards).map((c) => [c.en, c.es, c.examples[0] || "", c.tag].map(csvField).join(","))].join("\n"), "text/csv");
     else if (act === "export-json") download(`estudio-backup-${dayKey()}.json`, JSON.stringify(S), "application/json");
   });
+
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-form]"); if (!f) return;
+    e.preventDefault();
+    const fd = new FormData(f), kind = f.dataset.form;
+    if (kind === "word") {
+      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
+      // A word you already have still counts: you found it in your book.
+      if (res === "ok" || res === "merged" || res === "exists") {
+        const d = getDay(); d.chunks = (d.chunks || 0) + 1;
+        const card = Object.values(S.cards).find((c) => norm(c.es) === norm(fd.get("es")));
+        if (card) d.words = [...new Set([...(d.words || []), card.id])];
+        if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) setBlock("reading", true);
+        save(); toast(t(res === "exists" ? "added_word_known" : "added_word", { n: d.chunks })); f.reset(); f.querySelector("input").focus();
+        const hint = f.querySelector(".hint"); if (hint) hint.textContent = t("saved_n", { n: d.chunks, m: MIN_WORDS });
+        if (!$("#focus").classList.contains("on")) { closeModal(); render(); } else { renderOverlays(); updatePlants(); }
+        if (d.blocks.reading && !breakState) render();
+      } else toast(t(res));
+    } else if (kind === "struggle") {
+      const text = fd.get("text"), mean = f.querySelector('[name="meaning"]');
+      const res = addStruggle(text, mean.hidden ? "" : fd.get("meaning"));
+      const msg = f.parentElement.querySelector("[data-struggle-msg]");
+      if (res.needMeaning) { mean.hidden = false; mean.required = true; mean.focus(); msg.innerHTML = t("need_meaning"); return; }
+      if (res.ok) { msg.innerHTML = res.msg; toast(res.msg); f.reset(); mean.hidden = true; mean.required = false;
+        if (!$("#modal").classList.contains("on")) render(); }
+    } else if (kind === "verbs") {
+      // saved on change below
+    } else if (kind === "recall") {
+      setField(dayKey(), "recall", String(fd.get("recall") || "")); setField(dayKey(), "recallDone", true); save(); render(); window.scrollTo(0, 0);
+    } else if (kind === "add") {
+      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: fd.get("tag") });
+      toast(t(res === "ok" || res === "merged" ? "added" : res));
+      if (res === "ok" || res === "merged") renderCards();
+    } else if (kind === "edit") {
+      const c = S.cards[f.dataset.id]; if (!c) return;
+      c.en = String(fd.get("en")).trim(); c.es = String(fd.get("es")).trim();
+      c.examples = String(fd.get("ex")).split("\n").map((s) => s.trim()).filter(Boolean);
+      c.updated = Date.now(); save(); closeModal(); if (current && current.id === c.id) pickExample(); render();
+    }
+  });
+
+  let typing = null;
+  document.addEventListener("input", (e) => {
+    const fld = e.target.dataset && e.target.dataset.field;
+    if (fld) {
+      const val = e.target.value;
+      clearTimeout(typing); typing = setTimeout(() => { setField(dayKey(), fld, val); save(); }, 600);
+      const wc = $("[data-wc]"); if (wc && fld === "writing") wc.textContent = t("word_count", { n: val.trim().split(/\s+/).filter(Boolean).length });
+    }
+  });
+  document.addEventListener("change", (e) => {
+    const f = e.target.closest('[data-form="verbs"]');
+    if (f) {
+      const vals = [0, 1, 2].map((i) => norm(f.querySelector(`[name="v${i}"]`).value));
+      setField(dayKey(), "verbs", vals); save();
+      const box = e.target.parentElement; const old = box.querySelector(".vnote"); if (old) old.remove();
+      box.insertAdjacentHTML("beforeend", verbNote(norm(e.target.value)));
+    }
+  });
   document.addEventListener("keydown", (e) => {
-    if (route() !== "review" || e.target.matches("input, textarea, select") || $(".modal")) return;
+    if (e.key === "Escape") { if ($("#modal").classList.contains("on")) closeModal(); else if (focusOn) { focusOn = false; window.Sound.stopBg(); render(); } return; }
+    if (route().page !== "review" || e.target.matches("input, textarea, select") || $("#modal").classList.contains("on")) return;
     if ((e.key === " " || e.key === "Enter") && !flipped && current) { e.preventDefault(); flip(); }
     else if (flipped && ["1", "2", "3", "4"].includes(e.key)) doGrade(Number(e.key));
   });
   $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; S.langAt = Date.now(); save(); render(); });
-  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
-  // Another tab or device-sync could change storage; also re-check timers when the phone wakes up.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { S = load(); checkTimers(false); render(); } });
+  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); closeModal(); render(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (document.activeElement && document.activeElement.matches("input, textarea")) return;
+    S = load(); checkTimers(false); render();
+  });
   window.addEventListener("storage", (e) => { if (e.key === KEY) { S = load(); render(); } });
+  setInterval(setTheme, 60 * 1000);
 
   checkTimers(true);
   render();
   window.__estudio = {
     get state() { return S; },
-    // Used by sync: replace local state with a merged copy, without triggering another sync.
-    setState(s) { S = s; localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; render(); },
+    setState(s) { S = upgrade(s); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
     render, t, schedule, parseCSV,
   };
 })();

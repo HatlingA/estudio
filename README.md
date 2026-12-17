@@ -5,7 +5,12 @@ A calm daily Spanish study site (Mexican Spanish). It opens on today's plan: fla
 Plain HTML, CSS and JavaScript: no build step. Serve the folder as static files.
 
 - `index.html`: page shell
-- `js/app.js`: Today screen, flashcards (spaced repetition), cards, progress
+- `js/app.js`: Today (one step at a time, focus mode, breaks, recall), flashcards (spaced repetition), my cards, cheat sheets, week, progress, garden
+- `js/plants.js`: the plant drawings and the 24 varieties to collect
+- `js/verbs.js`: the 60 verbs and their conjugations
+- `js/sheets.js`: cheat sheets and the break-time facts
+- `js/sound.js`: chimes and background sounds (made in the browser, nothing downloaded)
+- `css/style.css`: look and feel, day and night themes
 - `js/deck.js`: 300-card starter deck
 - `js/i18n.js`: English and Spanish interface text, weekly topics and prompts
 - `js/sync.js`: sync between devices through Supabase (one private row per user)

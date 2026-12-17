@@ -28,6 +28,11 @@
     }
     out.newSeen = Math.max(a.newSeen || 0, b.newSeen || 0);
     out.chunks = Math.max(a.chunks || 0, b.chunks || 0);
+    out.plants = a.plants || b.plants;
+    out.words = [...new Set([...(a.words || []), ...(b.words || [])])];
+    // fields like verbs, writing, recall, minutes: the most recent change wins
+    out.upd = { ...(a.upd || {}) };
+    for (const [f, ts] of Object.entries(b.upd || {})) if (ts > (out.upd[f] || 0)) { out.upd[f] = ts; out[f] = b[f]; }
     return out;
   }
   function merge(a, b) {
@@ -55,6 +60,13 @@
       const k = l.t + "|" + l.id; if (seen.has(k)) continue; seen.add(k); log.push(l);
     }
     out.log = log.sort((x, y) => x.t - y.t);
+
+    out.settings = ((b.settings || {}).at || 0) > ((a.settings || {}).at || 0) ? b.settings : (a.settings || b.settings);
+    out.garden = { ...(b.garden || {}) };
+    for (const [id, d] of Object.entries(a.garden || {})) if (!out.garden[id] || d < out.garden[id]) out.garden[id] = d;
+    const sk = new Set(), st = [];
+    for (const x of [...(a.struggles || []), ...(b.struggles || [])]) { const k = x.t + "|" + (x.form || x.text); if (sk.has(k)) continue; sk.add(k); st.push(x); }
+    out.struggles = st.sort((x, y) => x.t - y.t);
 
     out.days = {};
     for (const k of new Set([...Object.keys(a.days || {}), ...Object.keys(b.days || {})])) out.days[k] = mergeDay((a.days || {})[k], (b.days || {})[k]);
@@ -105,21 +117,21 @@
   }
   function renderBox() {
     const box = document.getElementById("sync-box"); if (!box) return;
-    if (!configured) { box.innerHTML = `<h2>${t("sync_title")}</h2><p class="small muted">${t("sync_off_help")}</p>`; return; }
-    if (!client) { box.innerHTML = `<h2>${t("sync_title")}</h2><p class="small muted">${t("sync_error")}</p>`; return; }
+    if (!configured) { box.innerHTML = `<h3>${t("sync_title")}</h3><p class="sub">${t("sync_off_help")}</p>`; return; }
+    if (!client) { box.innerHTML = `<h3>${t("sync_title")}</h3><p class="sub">${t("sync_error")}</p>`; return; }
     if (user) {
-      box.innerHTML = `<h2>${t("sync_title")}</h2>
+      box.innerHTML = `<h3>${t("sync_title")}</h3>
         <p class="small">${t("sync_signed_in", { email: esc(user.email) })}<br>
         <span class="muted">${status === "error" ? `${t("sync_error")} <small>(${esc(message)})</small>` : status === "syncing" ? t("sync_syncing") : lastSyncText() ? t("sync_last", { when: esc(lastSyncText()) }) : ""}</span></p>
-        <div class="row wrap"><button data-sync="now">${t("sync_now")}</button><button class="ghost" data-sync="out">${t("sign_out")}</button></div>`;
+        <div class="row wrap"><button class="btn" data-sync="now">${t("sync_now")}</button><button class="btn" data-sync="out">${t("sign_out")}</button></div>`;
       return;
     }
-    box.innerHTML = `<h2>${t("sync_title")}</h2>
-      <p class="small muted">${t("sync_help")}</p>
+    box.innerHTML = `<h3>${t("sync_title")}</h3>
+      <p class="sub">${t("sync_help")}</p>
       <form id="auth-form" class="stack">
         <input name="email" type="email" autocomplete="email" placeholder="${t("email")}" required>
         <input name="password" type="password" autocomplete="current-password" placeholder="${t("password")}" minlength="8" required>
-        <div class="row wrap"><button class="primary" type="submit" data-mode="in">${t("sign_in")}</button><button type="submit" data-mode="up" class="ghost">${t("create_account")}</button></div>
+        <div class="row wrap"><button class="cta" type="submit" data-mode="in">${t("sign_in")}</button><button type="submit" data-mode="up" class="btn">${t("create_account")}</button></div>
         ${message ? `<p class="small">${esc(message)}</p>` : ""}
       </form>`;
     const form = document.getElementById("auth-form");
