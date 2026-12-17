@@ -34,16 +34,22 @@
   .lede { font-size: clamp(18px, 2.1vw, 21px); color: var(--muted); max-width: 560px; margin: 0 auto; line-height: 1.4; }
 
   /* TODAY */
-  .stage { width: 270px; height: 330px; margin: 0 auto -10px; }
+  .hero { margin: 20px auto 0; }
+  .stage { width: 300px; height: 360px; margin: 0 auto; position: relative; }
+  .stage::before { content:""; position:absolute; left: 50%; top: 52%; width: 340px; height: 340px; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rosa) 13%, transparent), transparent 68%); z-index: -1; }
+  .stage svg { position: relative; }
   .stage svg, .pot svg, .gh svg { width: 100%; height: 100%; overflow: visible; }
-  .timer { font-size: clamp(80px, 12vw, 116px); font-weight: 200; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
-  .of { color: var(--muted); font-size: 15px; margin-top: 6px; }
-  .controls { display:flex; justify-content:center; align-items:center; gap: 12px; margin-top: 24px; }
+  .timer { margin-top: 44px; font-size: clamp(84px, 13vw, 128px); font-weight: 200; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .of { color: var(--muted); font-size: 15px; margin-top: 12px; }
+  .of.paused { color: var(--terra); font-weight: 600; }
+  .controls { display:flex; justify-content:center; align-items:center; gap: 14px; margin-top: 36px; }
   .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hair); display:grid; place-items:center; color: var(--muted); font-size: 15px; background: var(--card); }
-  .cta { background: var(--terra); color: #fff; border-radius: 999px; padding: 14px 30px; font-size: 17px; font-weight: 500; cursor: pointer; box-shadow: 0 8px 20px color-mix(in srgb, var(--terra) 30%, transparent); }
+  .cta { min-width: 170px; text-align: center; transition: background .2s, color .2s; background: var(--terra); color: #fff; border-radius: 999px; padding: 14px 30px; font-size: 17px; font-weight: 500; cursor: pointer; box-shadow: 0 8px 20px color-mix(in srgb, var(--terra) 30%, transparent); }
+  .cta.pause { background: var(--card); color: var(--terra); box-shadow: inset 0 0 0 2px var(--terra); }
+  .cta .ic { display:inline-block; margin-right: 8px; font-size: 13px; transform: translateY(-1px); }
   .ghost { border: 1.5px solid var(--rosa); color: var(--rosa); border-radius: 999px; padding: 11px 20px; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--card); }
 
-  .bloombox { max-width: 520px; margin: 34px auto 0; background: var(--card); border-radius: 22px; padding: 20px 22px; box-shadow: var(--shadow); text-align: left; display:flex; gap: 16px; align-items: center; }
+  .bloombox { max-width: 520px; margin: 80px auto 0; background: var(--card); border-radius: 22px; padding: 20px 22px; box-shadow: var(--shadow); text-align: left; display:flex; gap: 16px; align-items: center; }
   .bloombox .txt { flex: 1; }
   .bloombox b { display:block; font-size: 16px; }
   .bloombox small { color: var(--muted); font-size: 14px; }
@@ -55,7 +61,7 @@
   .words span { background: color-mix(in srgb, var(--rosa) 12%, var(--card)); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; animation: pop .4s ease; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
-  .steps { display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 760px; margin: 40px auto 0; }
+  .steps { display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 760px; margin: 64px auto 0; }
   .step { --c: var(--blue); background: var(--card); border-radius: 18px; padding: 16px 16px 15px; text-align: left; box-shadow: var(--shadow); border: 1.5px solid transparent; position: relative; overflow: hidden; }
   .step::before { content:""; position:absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
   .step small { color: var(--muted); font-size: 12px; font-weight: 500; display:flex; justify-content: space-between; }
@@ -67,6 +73,41 @@
   .s1 { --c: var(--blue); } .s2 { --c: var(--rosa); } .s3 { --c: var(--gold); } .s4 { --c: var(--jade); }
   .today-meta { color: var(--muted); font-size: 13px; margin-top: 18px; }
   .today-meta b { color: var(--text); font-weight: 500; }
+
+  .t-head h1 { font-size: clamp(34px, 5vw, 48px); margin: 6px 0 8px; }
+  .t-head .lede { font-size: 17px; }
+
+  /* HOME */
+  .hello { font-size: clamp(52px, 8vw, 84px); }
+  .hello span { color: var(--terra); }
+  .tiles { display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 48px; }
+  .tile { background: var(--card); border-radius: 20px; padding: 20px 20px 18px; box-shadow: var(--shadow); border-top: 4px solid var(--c); }
+  .tile b { display:block; font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1; color: var(--c); }
+  .tile span { display:block; color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .weekrow { display:flex; gap: 8px; margin-top: 14px; }
+  .weekrow i { flex: 1; height: 8px; border-radius: 4px; background: var(--bg2); font-style: normal; }
+  .weekrow i.on { background: var(--c); }
+  .homegrid { display:grid; grid-template-columns: 1.55fr 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+  .panel { background: var(--card); border-radius: 24px; padding: 26px 26px 22px; box-shadow: var(--shadow); }
+  .panel h2 { font-size: 24px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 4px; }
+  .panel .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .doc { display:flex; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid var(--hair); }
+  .doc .ico { width: 64px; height: 78px; flex: none; }
+  .doc .ico svg { width: 100%; height: 100%; }
+  .doc .txt { flex: 1; }
+  .doc b { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .doc b em { font-style: normal; color: var(--c); }
+  .doc small { display:block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .doc .min { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .doc .pen { display:inline-block; margin-top: 5px; font-size: 12px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border-radius: 999px; padding: 2px 8px; }
+  .begin { display:flex; align-items:center; justify-content: space-between; gap: 16px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
+  .begin span { color: var(--muted); font-size: 14px; }
+  .side .row { display:flex; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+  .side .row span { color: var(--muted); }
+  .tricky { display:flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .tricky span { background: color-mix(in srgb, var(--gold) 16%, var(--card)); border-radius: 999px; padding: 5px 11px; font-size: 14px; }
+  .quote { margin-top: 18px; padding: 18px 20px; border-radius: 18px; background: color-mix(in srgb, var(--jade) 11%, var(--card)); }
+  .quote b { display:block; font-size: 17px; } .quote small { color: var(--muted); font-size: 14px; }
 
   /* PATIO */
   .scene { margin-top: 44px; border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); position: relative; }
@@ -100,6 +141,10 @@
   @media (max-width: 760px) {
     .nav .in { gap: 14px; overflow-x: auto; } .tab { white-space: nowrap; } .streak, .lang { display:none; }
     .steps { grid-template-columns: 1fr 1fr; }
+    .hero { margin-top: 12px; } .stage { width: 240px; height: 290px; } .stage::before { width: 270px; height: 270px; }
+    .timer { margin-top: 36px; } .bloombox { margin-top: 60px; }
+    .tiles { grid-template-columns: 1fr 1fr; } .homegrid { grid-template-columns: 1fr; }
+    .begin { flex-direction: column; align-items: stretch; text-align: center; }
     .shelf .pot { height: 140px; } .labels b { font-size: 14px; } .labels span { font-size: 11px; }
     .ghgrid { grid-template-columns: repeat(2, 1fr); }
     .demo { flex-wrap: wrap; justify-content: center; width: calc(100% - 24px); border-radius: 22px; }
@@ -108,19 +153,55 @@
 </head>
 <body class="day">
 <nav class="nav"><div class="ribbon"></div><div class="in">
-  <a class="word" data-go="today">estudio<span>.</span></a>
-  <a class="tab" data-go="today">Today</a><a class="tab">Flashcards</a><a class="tab">Cheat sheets</a><a class="tab">Progress</a><a class="tab" data-go="patio">Patio</a>
+  <a class="word" data-go="home">estudio<span>.</span></a>
+  <a class="tab" data-go="home">Home</a><a class="tab" data-go="today">Today</a><a class="tab">Flashcards</a><a class="tab">Cheat sheets</a><a class="tab">Progress</a><a class="tab" data-go="patio">Patio</a>
   <span class="streak">6-day streak</span><span class="lang">ES</span>
 </div></nav>
 
+<section class="page" id="home"><div class="wrap">
+  <div class="eyebrow" id="hdate">Thursday, December 17</div>
+  <h1 class="hello" id="hello">Buenos días<span>.</span></h1>
+  <p class="lede" style="margin:0">Welcome back. Six days in a row, so keep it going. Here's where you are and what's on today.</p>
+
+  <div class="tiles">
+    <div class="tile" style="--c:var(--terra)"><b>6</b><span>day streak</span><div class="weekrow"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+    <div class="tile" style="--c:var(--rosa)"><b>84</b><span>words saved in December</span></div>
+    <div class="tile" style="--c:var(--blue)"><b>212</b><span>cards learned · 23 due today</span></div>
+    <div class="tile" style="--c:var(--jade)"><b>7<small style="font-size:20px;color:var(--muted);font-weight:500"> / 24</small></b><span>plants on your patio</span></div>
+  </div>
+
+  <div class="homegrid">
+    <div class="panel">
+      <h2>Today's study</h2>
+      <p class="sub">Thursday · 90 minutes · four steps, with a 1-minute break between each</p>
+      <div class="doc" style="--c:var(--blue)"><div class="ico" id="i1"></div><div class="txt"><b><em>1.</em> Flashcards</b><small>23 reviews and 8 new cards</small></div><span class="min">20 min</span></div>
+      <div class="doc" style="--c:var(--rosa)"><div class="ico" id="i2"></div><div class="txt"><b><em>2.</em> Reading</b><small>Your book. Save at least 5 words or chunks.</small></div><span class="min">25 min</span></div>
+      <div class="doc" style="--c:var(--gold)"><div class="ico" id="i3"></div><div class="txt"><b><em>3.</em> My 3 verbs</b><small>Out loud, all tenses. You haven't done <i>poner</i> in a while.</small></div><span class="min">10 min</span></div>
+      <div class="doc" style="--c:var(--jade)"><div class="ico" id="i4"></div><div class="txt"><b><em>4.</em> Grammar, out loud</b><small>Preterite vs. imperfect: tell what happened yesterday.</small><span class="pen">✎ Write the examples by hand first</span></div><span class="min">35 min</span></div>
+      <div class="begin"><span>Done around 10:45 if you start now</span><a class="cta" data-go="today">Start step 1 · Flashcards</a></div>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <h2>This week</h2>
+        <p class="sub">Monday to Friday, weekends off</p>
+        <div class="row"><span>Study time</span><b>4 h 30 m of 7 h 30 m</b></div>
+        <div class="row"><span>Cards remembered</span><b>87%</b></div>
+        <div class="row"><span>Stories told</span><b>3 rounds</b></div>
+        <div class="row" style="display:block"><span>Tricky lately</span><div class="tricky" style="margin-top:8px"><span>tuve</span><span>durmieron</span><span>se me olvidó</span></div></div>
+      </div>
+      <div class="quote"><b>“Échale ganas.”</b><small>Give it your all. What you'll hear at home on a slow morning.</small></div>
+    </div>
+  </div>
+</div></section>
+
 <section class="page" id="today"><div class="wrap center">
-  <div class="eyebrow">Wednesday, December 16</div>
+  <div class="t-head"><div class="eyebrow">Thursday, December 17</div>
   <h1>Step 2. <span style="color:var(--rosa)">Reading.</span></h1>
-  <p class="lede">Read your book. Every word you save opens a flower.</p>
-  <div class="stage" id="hero"></div>
+  <p class="lede">Read your book. Every word you save opens a flower.</p></div>
+  <div class="hero"><div class="stage" id="hero"></div>
   <div class="timer" id="timer">17:45</div>
-  <div class="of">of 25 minutes</div>
-  <div class="controls"><span class="round">−5</span><span class="cta">Start focus</span><span class="round">+5</span></div>
+  <div class="of" id="of">of 25 minutes</div>
+  <div class="controls"><span class="round" id="minus">−5</span><span class="cta" id="go"></span><span class="round" id="plus">+5</span></div></div>
   <div class="bloombox">
     <div class="txt"><b id="bloomtitle">3 flowers open</b><small id="bloomsub">Save 2 more words to finish reading. Keep going, there's room for more.</small>
       <div class="blooms" id="blooms"></div></div>
@@ -131,7 +212,7 @@
     <div class="step s1 done"><small><span>1 · 20 min</span><span class="chk">✓</span></small><b>Flashcards</b></div>
     <div class="step s2 now"><small><span>2 · 25 min</span><span class="nowtag">now</span></small><b>Reading</b></div>
     <div class="step s3"><small><span>3 · 10 min</span></small><b>My 3 verbs</b></div>
-    <div class="step s4"><small><span>4 · 35 min</span></small><b>Writing</b></div>
+    <div class="step s4"><small><span>4 · 35 min</span></small><b>Grammar, out loud</b></div>
   </div>
   <div class="today-meta"><b>90 minutes today</b> · change · See the whole week</div>
 </div></section>
@@ -156,7 +237,7 @@
 </div></section>
 
 <div class="demo">
-  <button id="b-day" class="on">Day</button><button id="b-night">Night</button><button id="b-word">+ Save a word</button><button id="b-grow">▶ Watch it grow</button><button id="b-patio">Patio</button>
+  <button id="b-day" class="on">Day</button><button id="b-night">Night</button><button id="b-word">+ Save a word</button><button id="b-grow">▶ Watch it grow</button><button id="b-home">Home</button><button id="b-today">Today</button><button id="b-patio">Patio</button>
 </div>
 
 <script src="../js/plants.js"></script>
@@ -164,7 +245,7 @@
 const $ = (id) => document.getElementById(id);
 const V = (id) => PLANT_VARIETIES.find((v) => v.id === id);
 const WORDS = ["se me hace que", "de repente", "echarle ganas", "a lo mejor", "me late", "ya merito", "total que", "al rato", "¿mande?", "tantito", "a poco", "qué padre", "ándale", "sale", "chamba", "no manches"];
-let g = .29, saved = 3;
+let g = .29, saved = 3, running = false, tick;
 function draw() {
   const bug = V("bougainvillea-magenta");
   $("hero").innerHTML = drawPlant(bug.type, "talavera", g, { ...bug.opts, blooms: saved });
@@ -173,6 +254,10 @@ function draw() {
   $("p3").innerHTML = drawPlant("orchid", "barro", 0.08, V("orchid-pink").opts);
   $("p4").innerHTML = drawPlant("snake", "terra", 0.08, {});
   $("timer").textContent = fmt(25 * 60 * (1 - g));
+  $("go").className = "cta" + (running ? " pause" : "");
+  $("go").innerHTML = running ? '<span class="ic">❚❚</span>Pause' : g > 0 ? '<span class="ic">▶</span>Resume' : "Start focus";
+  $("of").className = "of" + (!running && g > 0 && g < 1 ? " paused" : "");
+  $("of").textContent = !running && g > 0 && g < 1 ? "Paused · take your time" : "of 25 minutes";
   const need = Math.max(0, 5 - saved);
   $("bloomtitle").textContent = `${saved} flower${saved === 1 ? "" : "s"} open`;
   $("bloomsub").textContent = need ? `Save ${need} more word${need === 1 ? "" : "s"} to finish reading. There's room for more.` : saved === 5 ? "Reading can finish when the timer ends. Extra words open extra flowers." : `${saved - 5} extra, beautiful. Each one becomes a flashcard.`;
@@ -187,19 +272,25 @@ const POT = { "pothos-golden": "talavera", "violet-purple": "amarillo", "anthuri
 $("gh").innerHTML = GH.map(([id, when]) => { const v = V(id); return `<div class="gh ${when ? "" : "locked"}"><div class="art">${drawPlant(v.type, POT[id] || v.pot, 1, v.opts)}</div><b>${when ? v.es : "?"}</b><small>${when ? v.en + " · " + when : "Not found yet"}</small></div>`; }).join("");
 draw();
 
-function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p)); $("b-patio").classList.toggle("on", p === "patio"); $("b-patio").textContent = p === "patio" ? "Today" : "Patio"; scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
+function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p));  ["home","today","patio"].forEach(k => $("b-" + k).classList.toggle("on", k === p)); scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
 document.querySelectorAll("[data-go]").forEach(a => a.onclick = () => go(a.dataset.go));
-$("b-patio").onclick = () => go($("patio").classList.contains("on") ? "today" : "patio");
+$("b-home").onclick = () => go("home"); $("b-today").onclick = () => go("today"); $("b-patio").onclick = () => go("patio");
 function theme(t) { document.body.className = t; $("b-day").classList.toggle("on", t === "day"); $("b-night").classList.toggle("on", t === "night"); }
 $("b-day").onclick = () => theme("day"); $("b-night").onclick = () => theme("night");
 const addWord = () => { saved = Math.min(WORDS.length, saved + 1); draw(); };
 $("b-word").onclick = addWord; $("add").onclick = addWord;
-let anim; $("b-grow").onclick = () => { cancelAnimationFrame(anim); const t0 = performance.now(); saved = 0; const step = (n) => { g = Math.min(1, (n - t0) / 9000); const want = Math.floor(Math.max(0, g - .35) / .65 * 9); if (want > saved) saved = want; draw(); if (g < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); };
+$("go").onclick = () => { running = !running; clearInterval(tick); if (running) tick = setInterval(() => { g = Math.min(1, g + 1 / 1500); if (g >= 1) { running = false; clearInterval(tick); } draw(); }, 1000); draw(); };
+$("minus").onclick = () => { g = Math.min(1, g + 300 / 1500); draw(); };
+$("plus").onclick = () => { g = Math.max(0, g - 300 / 1500); draw(); };
+const h = new Date().getHours();
+$("hello").innerHTML = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + "<span>.</span>";
+[["violet-purple", "amarillo"], ["bougainvillea-magenta", "talavera"], ["orchid-pink", "barro"], ["snake-laurentii", "terra"]].forEach(([id, pot], i) => { const v = V(id); $("i" + (i + 1)).innerHTML = drawPlant(v.type, pot, .12, v.opts); });
+let anim; $("b-grow").onclick = () => { go("today"); running = false; clearInterval(tick); cancelAnimationFrame(anim); const t0 = performance.now(); saved = 0; const step = (n) => { g = Math.min(1, (n - t0) / 9000); const want = Math.floor(Math.max(0, g - .35) / .65 * 9); if (want > saved) saved = want; draw(); if (g < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); };
 const q = new URLSearchParams(location.search);
 theme(q.has("night") ? "night" : q.has("day") ? "day" : (new Date().getHours() >= 7 && new Date().getHours() < 19 ? "day" : "night"));
 if (q.get("g")) g = +q.get("g"); if (q.get("w")) saved = +q.get("w"); draw();
 if (q.has("shot")) { document.querySelector(".demo").style.display = "none"; document.querySelector(".nav").style.position = "relative"; }
-go((location.hash.replace("#", "") || "today"));
+go((location.hash.replace("#", "") || "home"));
 </script>
 </body>
 </html>
