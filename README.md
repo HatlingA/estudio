@@ -28,6 +28,7 @@ alter table public.study_state enable row level security;
 create policy "read own" on public.study_state for select using (auth.uid() = user_id);
 create policy "insert own" on public.study_state for insert with check (auth.uid() = user_id);
 create policy "update own" on public.study_state for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.study_state to authenticated;
 ```
 
 ## Run locally
