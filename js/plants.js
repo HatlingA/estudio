@@ -38,20 +38,40 @@
     sage:  ["#a9bfae", "#8ea795", "#738c7a"],
     char:  ["#4a4642", "#33302d", "#211f1d"],
     blue:  ["#8fa7c4", "#6f8aab", "#56708f"],
+    talavera: ["#fdfaf3", "#f1eadc", "#d8cdb9"],
+    amarillo: ["#f7dc8f", "#eec45e", "#cf9f3d"],
+    barro: ["#d98a5f", "#bf6a43", "#9c4f2e"],
   };
+  // hand-painted patterns, like Talavera from Puebla
+  function decor(kind) {
+    const B = "#1f4f9e", Y = "#e8a32e", O = "#c4562f";
+    if (kind === "talavera" || kind === "amarillo") {
+      const main = kind === "talavera" ? B : O, second = kind === "talavera" ? Y : B;
+      const petals = [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<ellipse cx="100" cy="206" rx="2.6" ry="6.2" transform="rotate(${a} 100 213)" fill="${main}"/>`).join("");
+      const side = (x) => `<circle cx="${x}" cy="213" r="5" fill="none" stroke="${main}" stroke-width="1.6"/><circle cx="${x}" cy="213" r="1.8" fill="${second}"/>`;
+      return { body: `<path d="M62.6 196 L137.4 196" stroke="${main}" stroke-width="2.4"/><path d="M63.4 199.5 L136.6 199.5" stroke="${second}" stroke-width="1.2"/>
+          ${petals}<circle cx="100" cy="213" r="3.4" fill="${second}"/>${side(77)}${side(123)}
+          <path d="M68.8 229 L131.2 229" stroke="${second}" stroke-width="1.2"/><path d="M69.4 232.5 L130.6 232.5" stroke="${main}" stroke-width="2.4"/>`,
+        rim: Array.from({ length: 11 }, (_, i) => `<circle cx="${59 + i * 8.2}" cy="182.8" r="1.6" fill="${main}"/>`).join("") };
+    }
+    if (kind === "barro") return { body: `<path d="M63 200 Q 72 194 81 200 T 99 200 T 117 200 T 135 200" stroke="#f5e6c8" stroke-width="1.6" fill="none" opacity=".85"/>
+        ${[74, 87, 100, 113, 126].map((x) => `<circle cx="${x}" cy="214" r="1.8" fill="#f5e6c8" opacity=".85"/>`).join("")}`, rim: "" };
+    return { body: "", rim: "" };
+  }
   // The pot is drawn in two parts so stems come out of the soil behind the front lip of the rim.
   function pot(id, kind, plant) {
-    const [l, m, d] = POTS[kind]; const g = `${id}-pot-${kind}`;
+    const [l, m, d] = POTS[kind]; const g = `${id}-pot-${kind}`, dc = decor(kind);
     return `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${m}"/><stop offset=".3" stop-color="${l}"/><stop offset=".7" stop-color="${m}"/><stop offset="1" stop-color="${d}"/></linearGradient></defs>
       <ellipse cx="100" cy="242" rx="44" ry="4.5" fill="#000" opacity=".12"/>
       <path d="M60 186 L140 186 L132 234 Q131 240 124 240 L76 240 Q69 240 68 234 Z" fill="url(#${g})"/>
       <path d="M60 186 L140 186 L132 234 Q131 240 124 240 L76 240 Q69 240 68 234 Z" filter="url(#${id}-grain)" fill="#fff"/>
+      ${dc.body}
       <path d="M61 188 L139 188 L138.4 193 L61.6 193 Z" fill="#000" opacity=".1"/>
       <rect x="54" y="173" width="92" height="15" rx="3.5" fill="url(#${g})"/>
       <ellipse cx="100" cy="176" rx="42" ry="3.4" fill="url(#${id}-soil)"/>
       <g class="sway">${plant}</g>
       <path d="M54 177.5 L146 177.5 L146 184.5 Q146 188 142.5 188 L57.5 188 Q54 188 54 184.5 Z" fill="url(#${g})"/>
-      <rect x="54" y="177.5" width="92" height="1.6" fill="#fff" opacity=".3"/>`;
+      <rect x="54" y="177.5" width="92" height="1.6" fill="#fff" opacity=".3"/>${dc.rim}`;
   }
 
   // ---------- leaves ----------
@@ -188,6 +208,7 @@
   };
 
   // ---------- flowering plants ----------
+  const isOpen = (i) => OPT.blooms == null || i < OPT.blooms;
   const flowerAt = (x, y, s, body) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(3)})">${body}</g>`;
 
   PLANTS.orchid = function (id, g) {
@@ -209,7 +230,7 @@
       const t = .24 + i * .17; if (sg < t) continue;
       const [x, y] = cubic(...c, t);
       const k = ease((g - .55 - i * .05) / .2);
-      if (k < .35) { s += `<ellipse cx="${x}" cy="${y + 4}" rx="${2 + k * 6}" ry="${2.6 + k * 6}" fill="url(#${id}-fl)" stroke="#7e8f4c" stroke-width=".6"/>`; continue; }
+      if (k < .35 || !isOpen(i)) { s += `<ellipse cx="${x}" cy="${y + 4}" rx="${2 + k * 6}" ry="${2.6 + k * 6}" fill="url(#${id}-fl)" stroke="#7e8f4c" stroke-width=".6"/>`; continue; }
       const lip = OPT.lip || "#c0396b";
       s += flowerAt(x + (i % 2 ? 3 : -2), y + 12, .5 + .36 * k, `<g filter="url(#${id}-sh)">
         <ellipse cx="0" cy="-11" rx="4.5" ry="9" fill="url(#${id}-fl)"/>
@@ -244,7 +265,7 @@
       const sg = ease((g - .4 - i * .1) / .35); if (!sg) return;
       s += `<path d="${stem(F.c, sg)}" fill="none" stroke="#4f7a3a" stroke-width="1.8" stroke-linecap="round"/>`;
       const [x, y] = cubic(...F.c, sg), sc = .25 + .55 * ease((g - .5 - i * .1) / .3);
-      if (sc <= .26) return;
+      if (sc <= .26 || !isOpen(i)) return;
       s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${F.rot}) scale(${sc.toFixed(3)})" filter="url(#${id}-sh)">
         <path d="M0 0 C -8 -6 -22 -4 -24 8 C -26 22 -12 34 0 46 C 12 34 26 22 24 8 C 22 -4 8 -6 0 0 Z" fill="url(#${id}-fl)"/>
         <path d="M-18 4 C -20 14 -12 24 -4 32" stroke="#fff" stroke-width="2.4" opacity=".3" fill="none"/>
@@ -268,7 +289,8 @@
     if (k3) ring(4, 6, -36, 36, .5 + .4 * k3, k3);
     const spots = [[100,128],[86,134],[114,133],[93,120],[108,119],[78,146],[122,145],[100,112],[88,108]];
     spots.forEach(([x, y], i) => {
-      const k = ease((g - .5 - i * .04) / .25); if (!k) return;
+      const k = OPT.blooms == null ? ease((g - .5 - i * .04) / .25) : (isOpen(i) ? 1 : 0); if (!k && OPT.blooms == null) return;
+      if (!k) { if (g > .3) s += `<circle cx="${x}" cy="${y + 6}" r="2.2" fill="#6d8f4f"/>`; return; }
       s += `<path d="M100 160 Q ${(100 + (x - 100) * .4).toFixed(1)} ${y + 20} ${x} ${y}" stroke="#7a5a6a" stroke-width=".9" fill="none" opacity=".7"/>`;
       s += flowerAt(x, y, .3 + .7 * k, `<g filter="url(#${id}-sh)">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-5" rx="4.4" ry="5.2" transform="rotate(${a})" fill="url(#${id}-fl)"/>`).join("")}
         <circle r="2.1" fill="#f3d23e"/><circle cx="-.6" cy="-.6" r=".8" fill="#fff6b0"/></g>`);
@@ -279,7 +301,7 @@
   PLANTS.bougainvillea = function (id, g, seed = 4) {
     const r = rnd(seed); let s = "";
     const canes = [[[98,176],[90,120],[60,96],[40,110]], [[102,176],[110,118],[140,92],[162,104]], [[100,176],[100,120],[104,80],[96,46]], [[99,176],[84,140],[62,150],[48,170]]];
-    let blooms = "";
+    let blooms = "", bi = 0;
     canes.forEach((c, ci) => {
       const cg = ease(g * 1.4 - ci * .12); if (!cg) return;
       s += `<path d="${stem(c, cg)}" fill="none" stroke="url(#${id}-wood)" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -289,7 +311,9 @@
         const k = ease((cg - t) / .15);
         s += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${(.5 + .5 * k).toFixed(2)})" filter="url(#${id}-sh)"><path d="M0 0 C 4 -4 12 -4 16 0 C 12 4 4 4 0 0 Z" fill="url(#${id}-pothos2)"/></g>`;
         if (i % 2 === 0 || i === 8) {
-          const bk = ease((g - .45 - (t * .25) - ci * .04) / .25); if (!bk) continue;
+          let bk = ease((g - .45 - (t * .25) - ci * .04) / .25);
+          if (OPT.blooms != null) bk = (((bi++) * 7) % 16) < OPT.blooms ? 1 : 0;
+          if (!bk) { blooms += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#7d9a4a"/>`; continue; }
           const ox = (r() - .5) * 8, oy = (r() - .5) * 8;
           blooms += flowerAt(x + ox, y + oy, .4 + .75 * bk, `<g filter="url(#${id}-sh)" transform="rotate(${(r() * 120).toFixed(0)})">${[0, 120, 240].map(a => `<path d="M0 0 C -6 -3 -7 -11 0 -14 C 7 -11 6 -3 0 0 Z" transform="rotate(${a})" fill="url(#${id}-fl)"/><path d="M0 -2 L0 -11" transform="rotate(${a})" stroke="#000" stroke-width=".5" opacity=".12"/>`).join("")}<circle r="1.6" fill="#fbf6e9"/></g>`);
         }
