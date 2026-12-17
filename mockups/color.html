@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sample · Estudio in color</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,400&display=swap">
 <style>
   .day   { --bg:#f8f1e6; --bg2:#f0e3cf; --card:#fffaf2; --text:#2b1d16; --muted:#8a7465; --hair:rgba(80,40,20,.11); --terra:#c4562f; --blue:#1f4f9e; --gold:#e09a22; --rosa:#d63b7a; --jade:#2f7a5a; --shadow:0 1px 2px rgba(60,30,10,.05), 0 12px 36px rgba(120,60,20,.08); --wall1:#eab89b; --wall2:#e3a383; --floor1:#c97a4e; --floor2:#bb6c42; }
   .night { --bg:#1a1626; --bg2:#231e33; --card:#262036; --text:#f6ecdf; --muted:#a99c8f; --hair:rgba(255,240,220,.1); --terra:#e57a50; --blue:#86a9ec; --gold:#f2b950; --rosa:#ef6ea3; --jade:#6cc39a; --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 36px rgba(0,0,0,.3); --wall1:#4a3047; --wall2:#3c273b; --floor1:#5a3628; --floor2:#4c2d21; }
@@ -109,6 +109,49 @@
   .quote { margin-top: 18px; padding: 18px 20px; border-radius: 18px; background: color-mix(in srgb, var(--jade) 11%, var(--card)); }
   .quote b { display:block; font-size: 17px; } .quote small { color: var(--muted); font-size: 14px; }
 
+  /* LANDING */
+  #home.page { padding: 0; }
+  body.on-home .nav { display: none; }
+  .land { position: relative; height: 100vh; height: 100svh; min-height: 600px; overflow: hidden; background: var(--sky); color: #fff; transition: opacity .6s ease; }
+  .land.leaving { opacity: 0; }
+  .land .flags { position: absolute; left: 0; top: 0; width: 100%; height: 230px; z-index: 2; }
+  .land .lscene { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+  .land .top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 26px; padding: 22px max(5vw, 24px); font-size: 14px; }
+  .land .top .word { color: #fff; font-size: 20px; margin-right: auto; text-shadow: 0 1px 10px rgba(0,0,0,.18); }
+  .land .top .word span { color: #fff; opacity: .7; }
+  .land .top a { color: rgba(255,255,255,.88); text-shadow: 0 1px 8px rgba(0,0,0,.2); }
+  .land .copy { position: absolute; z-index: 4; left: max(7vw, 28px); top: 25vh; max-width: 900px; }
+  .land .eyebrow { color: rgba(255,255,255,.92); font-size: 16px; font-weight: 500; letter-spacing: .01em; }
+  .land .hi { white-space: nowrap; font-size: clamp(60px, 8vw, 122px); font-weight: 700; letter-spacing: -.045em; line-height: .95; margin: 14px 0 22px; text-shadow: 0 4px 40px rgba(70,20,10,.25); }
+  .land .hi em { font-family: Fraunces, "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; }
+  .land .say { font-size: clamp(19px, 1.8vw, 23px); line-height: 1.45; max-width: 520px; color: rgba(255,255,255,.95); text-shadow: 0 1px 16px rgba(70,20,10,.25); margin: 0; }
+  .land .go { margin-top: 38px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .vamos { display: inline-flex; align-items: center; gap: 16px; background: #fff; color: #2b1d16; border-radius: 999px; padding: 10px 10px 10px 34px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; cursor: pointer; box-shadow: 0 18px 40px rgba(60,20,10,.28); transition: transform .25s, box-shadow .25s; }
+  .vamos:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(60,20,10,.34); }
+  .vamos i { width: 52px; height: 52px; border-radius: 50%; background: var(--terra); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 24px; transition: transform .25s; }
+  .vamos:hover i { transform: translateX(4px); }
+  .land .hint { color: rgba(255,255,255,.9); font-size: 15px; text-shadow: 0 1px 10px rgba(0,0,0,.2); }
+  .land .copy > * { animation: rise .9s cubic-bezier(.2,.7,.2,1) both; }
+  .land .copy > :nth-child(2) { animation-delay: .12s; } .land .copy > :nth-child(3) { animation-delay: .26s; } .land .copy > :nth-child(4) { animation-delay: .4s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  .pf { transform-box: fill-box; transform-origin: 50% 0; animation: flutter 4.5s ease-in-out infinite; }
+  @keyframes flutter { 0%,100% { transform: rotate(-3deg) skewX(-2deg); } 50% { transform: rotate(3deg) skewX(2deg); } }
+  .sunrise { animation: sunup 6s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes sunup { from { transform: translateY(40px); } }
+  .bird { animation: drift 26s linear infinite; }
+  @keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(260px); } }
+  .star { animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .25; } }
+  @media (max-width: 760px) {
+    .land .top a:not(.word) { display: none; }
+    .land .copy { left: 24px; right: 24px; top: 170px; } .land .hi { white-space: normal; font-size: 64px; margin: 10px 0 16px; } .land .say { font-size: 17px; }
+    .land .lscene { height: 50%; }
+    .land .flags { height: 150px; }
+    .land .go { position: fixed; left: 20px; right: 20px; bottom: 26px; margin: 0; flex-direction: column; gap: 10px; }
+    .vamos { width: 100%; justify-content: space-between; }
+    .land .hint { display: none; }
+  }
+
   /* PATIO */
   .scene { margin-top: 44px; border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); position: relative; }
   .wall { background: radial-gradient(120% 90% at 50% 0%, var(--wall1), var(--wall2)); padding: 46px 26px 0; position: relative; }
@@ -158,39 +201,15 @@
   <span class="streak">6-day streak</span><span class="lang">ES</span>
 </div></nav>
 
-<section class="page" id="home"><div class="wrap">
-  <div class="eyebrow" id="hdate">Thursday, December 17</div>
-  <h1 class="hello" id="hello">Buenos días<span>.</span></h1>
-  <p class="lede" style="margin:0">Welcome back. Six days in a row, so keep it going. Here's where you are and what's on today.</p>
-
-  <div class="tiles">
-    <div class="tile" style="--c:var(--terra)"><b>6</b><span>day streak</span><div class="weekrow"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
-    <div class="tile" style="--c:var(--rosa)"><b>84</b><span>words saved in December</span></div>
-    <div class="tile" style="--c:var(--blue)"><b>212</b><span>cards learned · 23 due today</span></div>
-    <div class="tile" style="--c:var(--jade)"><b>7<small style="font-size:20px;color:var(--muted);font-weight:500"> / 24</small></b><span>plants on your patio</span></div>
-  </div>
-
-  <div class="homegrid">
-    <div class="panel">
-      <h2>Today's study</h2>
-      <p class="sub">Thursday · 90 minutes · four steps, with a 1-minute break between each</p>
-      <div class="doc" style="--c:var(--blue)"><div class="ico" id="i1"></div><div class="txt"><b><em>1.</em> Flashcards</b><small>23 reviews and 8 new cards</small></div><span class="min">20 min</span></div>
-      <div class="doc" style="--c:var(--rosa)"><div class="ico" id="i2"></div><div class="txt"><b><em>2.</em> Reading</b><small>Your book. Save at least 5 words or chunks.</small></div><span class="min">25 min</span></div>
-      <div class="doc" style="--c:var(--gold)"><div class="ico" id="i3"></div><div class="txt"><b><em>3.</em> My 3 verbs</b><small>Out loud, all tenses. You haven't done <i>poner</i> in a while.</small></div><span class="min">10 min</span></div>
-      <div class="doc" style="--c:var(--jade)"><div class="ico" id="i4"></div><div class="txt"><b><em>4.</em> Grammar, out loud</b><small>Preterite vs. imperfect: tell what happened yesterday.</small><span class="pen">✎ Write the examples by hand first</span></div><span class="min">35 min</span></div>
-      <div class="begin"><span>Done around 10:45 if you start now</span><a class="cta" data-go="today">Start step 1 · Flashcards</a></div>
-    </div>
-    <div class="side">
-      <div class="panel">
-        <h2>This week</h2>
-        <p class="sub">Monday to Friday, weekends off</p>
-        <div class="row"><span>Study time</span><b>4 h 30 m of 7 h 30 m</b></div>
-        <div class="row"><span>Cards remembered</span><b>87%</b></div>
-        <div class="row"><span>Stories told</span><b>3 rounds</b></div>
-        <div class="row" style="display:block"><span>Tricky lately</span><div class="tricky" style="margin-top:8px"><span>tuve</span><span>durmieron</span><span>se me olvidó</span></div></div>
-      </div>
-      <div class="quote"><b>“Échale ganas.”</b><small>Give it your all. What you'll hear at home on a slow morning.</small></div>
-    </div>
+<section class="page" id="home"><div class="land" id="land">
+  <svg class="flags" id="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+  <svg class="lscene" id="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="top"><a class="word">estudio<span>.</span></a><a data-go="today">Today</a><a>Flashcards</a><a>Cheat sheets</a><a data-go="patio">Patio</a><a>ES</a></div>
+  <div class="copy">
+    <div class="eyebrow" id="ldate">Jueves 17 de diciembre · día 7 seguido</div>
+    <h1 class="hi" id="hello">Buenos <em>días</em>.</h1>
+    <p class="say">Ready when you are. Four steps, about ninety minutes, and the rest of the day is yours.</p>
+    <div class="go"><a class="vamos" id="vamos">¡Vámonos! <i>→</i></a><span class="hint">Starts with flashcards · 20 min</span></div>
   </div>
 </div></section>
 
@@ -237,7 +256,7 @@
 </div></section>
 
 <div class="demo">
-  <button id="b-day" class="on">Day</button><button id="b-night">Night</button><button id="b-word">+ Save a word</button><button id="b-grow">▶ Watch it grow</button><button id="b-home">Home</button><button id="b-today">Today</button><button id="b-patio">Patio</button>
+  <button id="b-morning">Morning</button><button id="b-afternoon">Afternoon</button><button id="b-night">Night</button><button id="b-word">+ Save a word</button><button id="b-grow">▶ Watch it grow</button><button id="b-home">Home</button><button id="b-today">Today</button><button id="b-patio">Patio</button>
 </div>
 
 <script src="../js/plants.js"></script>
@@ -272,22 +291,103 @@ const POT = { "pothos-golden": "talavera", "violet-purple": "amarillo", "anthuri
 $("gh").innerHTML = GH.map(([id, when]) => { const v = V(id); return `<div class="gh ${when ? "" : "locked"}"><div class="art">${drawPlant(v.type, POT[id] || v.pot, 1, v.opts)}</div><b>${when ? v.es : "?"}</b><small>${when ? v.en + " · " + when : "Not found yet"}</small></div>`; }).join("");
 draw();
 
-function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p));  ["home","today","patio"].forEach(k => $("b-" + k).classList.toggle("on", k === p)); scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
+function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p));  ["home","today","patio"].forEach(k => $("b-" + k).classList.toggle("on", k === p)); document.body.classList.toggle("on-home", p === "home"); scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
 document.querySelectorAll("[data-go]").forEach(a => a.onclick = () => go(a.dataset.go));
 $("b-home").onclick = () => go("home"); $("b-today").onclick = () => go("today"); $("b-patio").onclick = () => go("patio");
-function theme(t) { document.body.className = t; $("b-day").classList.toggle("on", t === "day"); $("b-night").classList.toggle("on", t === "night"); }
-$("b-day").onclick = () => theme("day"); $("b-night").onclick = () => theme("night");
+// ---- Welcome scene: Guadalajara rooftops, the cathedral spires, papel picado ----
+const SCENES = {
+  morning: { sky: "linear-gradient(180deg,#d9654c 0%,#ec8d57 34%,#f6b673 62%,#fcdca3 84%,#fde9c4 100%)", hi: "Buenos <em>días</em>.", sun: { x: 860, y: 600, r: 70, c: "#fff3d2", glow: "#ffe2a0" }, hills: ["#eaa07f", "#dc876c"], stone: "#f1cba8", stoneShade: "#dcae8c", spire: "#f2c14e", tile: "#2f5fae", houses: ["#e5835f", "#f2b45f", "#e2708e", "#5b88c6", "#f6dcbc", "#79b394", "#ee9a52"], win: "rgba(70,30,20,.28)", plaza: "#c66c4b", plaza2: "#b9603f", wall: "#e9a27a", birds: "#7a3b2a" },
+  afternoon: { sky: "linear-gradient(180deg,#1f7fb0 0%,#3aa2c6 36%,#7cc6d3 64%,#d9e6c6 86%,#f5e3b5 100%)", hi: "Buenas <em>tardes</em>.", sun: { x: 900, y: 300, r: 54, c: "#fff8e1", glow: "#fff1bf" }, hills: ["#9cc7c7", "#7fb0b0"], stone: "#f4e4c6", stoneShade: "#dccaa6", spire: "#f0b838", tile: "#1f4f9e", houses: ["#d8603a", "#f0ae3a", "#d63b7a", "#2f6db5", "#f7e6cc", "#3f9a74", "#e9874a"], win: "rgba(40,30,30,.3)", plaza: "#c4562f", plaza2: "#b44c28", wall: "#d97a52", birds: "#1f3d55" },
+  night: { sky: "linear-gradient(180deg,#120f33 0%,#241c4f 40%,#4b2f6b 68%,#93476e 90%,#c0607a 100%)", hi: "Buenas <em>noches</em>.", sun: { x: 860, y: 320, r: 40, c: "#fdf3dc", glow: "#d9cdf5", moon: true }, hills: ["#2c2652", "#221d45"], stone: "#d7a874", stoneShade: "#b98a5c", spire: "#f4c55a", tile: "#2d4f96", houses: ["#3b2b57", "#4a2f5f", "#2e2a58", "#53325b", "#3a3462", "#43305a"], win: "#ffcf72", plaza: "#2a1f3e", plaza2: "#241a36", wall: "#3a2a52", birds: null },
+};
+const PP = ["#d63b7a", "#f2a33a", "#2f9a6f", "#2f6db5", "#e0603a", "#8a4fc2"];
+function flagsSVG() {
+  const y = (x) => 62 + 74 * (1 - Math.pow((x - 720) / 780, 2));
+  let s = `<defs><mask id="ppcut" maskUnits="userSpaceOnUse" x="-4" y="-4" width="64" height="84"><rect x="-4" y="-4" width="64" height="84" fill="#fff"/>
+    <circle cx="28" cy="34" r="6.5"/>${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${28 + 13 * Math.cos(a * Math.PI / 180)}" cy="${34 + 13 * Math.sin(a * Math.PI / 180)}" r="3.4"/>`).join("")}
+    ${[8, 18, 28, 38, 48].map((x) => `<path d="M${x} 8 l4 5 -4 5 -4 -5z"/>`).join("")}
+    <path d="M6 54 l4 4 -4 4 -4 -4z"/><path d="M50 54 l4 4 -4 4 -4 -4z"/><path d="M28 52 l3.5 5 -3.5 5 -3.5 -5z"/></mask></defs>`;
+  s += `<path d="M-40 ${y(-40)} Q720 ${2 * y(720) - (y(-40) + y(1480)) / 2} 1480 ${y(1480)}" fill="none" stroke="rgba(60,30,30,.45)" stroke-width="1.6"/>`;
+  for (let i = 0, x = -10; x < 1450; i++, x += 64) {
+    const yy = y(x + 28), c = PP[i % PP.length];
+    s += `<g transform="translate(${x} ${yy})"><g class="pf" style="animation-delay:${-(i * 0.53) % 4.5}s"><path mask="url(#ppcut)" fill="${c}" d="M0 0 H56 V66 l-4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 Z"/></g></g>`;
+  }
+  return s;
+}
+function sceneSVG(k) {
+  const P = SCENES[k]; let s = `<defs><radialGradient id="glow"><stop offset="0" stop-color="${P.sun.glow}" stop-opacity=".75"/><stop offset="1" stop-color="${P.sun.glow}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="spireG" x1="0" x2="1"><stop offset="0" stop-color="${P.spire}"/><stop offset=".55" stop-color="${P.spire}"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>`;
+  if (k === "night") for (let i = 0; i < 90; i++) { const x = (i * 211) % 1440, yy = (i * 97) % 520 + 10, r = (i % 5 === 0) ? 1.8 : 1.1; s += `<circle class="star" style="animation-delay:${(i % 7) * .4}s" cx="${x}" cy="${yy}" r="${r}" fill="#fff" opacity=".8"/>`; }
+  // sun / moon
+  s += `<g class="${k === "morning" ? "sunrise" : ""}"><circle cx="${P.sun.x}" cy="${P.sun.y}" r="${P.sun.r * 4}" fill="url(#glow)"/><circle cx="${P.sun.x}" cy="${P.sun.y}" r="${P.sun.r}" fill="${P.sun.c}"/>` +
+    (P.sun.moon ? `<circle cx="${P.sun.x - 12}" cy="${P.sun.y - 6}" r="7" fill="#000" opacity=".05"/><circle cx="${P.sun.x + 14}" cy="${P.sun.y + 12}" r="5" fill="#000" opacity=".05"/>` : "") + `</g>`;
+  // hills (Sierra in the distance)
+  const hill = (base, amp, f, ph, c) => { let d = `M0 900 L0 ${base}`; for (let x = 0; x <= 1440; x += 40) d += ` L${x} ${base - amp * (Math.sin(x / f + ph) * .6 + Math.sin(x / (f * .43) + ph * 2) * .4)}`; return `<path d="${d} L1440 900Z" fill="${c}"/>`; };
+  s += hill(600, 46, 210, 1.2, P.hills[0]) + hill(650, 30, 150, 2.8, P.hills[1]);
+  // birds
+  if (P.birds) [[900, 330], [936, 352], [968, 322], [1000, 450]].forEach(([x, yy], i) => { s += `<g class="bird" style="animation-delay:${-i * 5}s"><path d="M${x} ${yy} q7 -7 14 0 q7 -7 14 0" fill="none" stroke="${P.birds}" stroke-width="2" stroke-linecap="round" opacity=".55"/></g>`; });
+  // cathedral (two tiled spires)
+  const cx = 1180, ground = 772;
+  s += `<g>`;
+  s += `<ellipse cx="${cx}" cy="565" rx="52" ry="50" fill="${P.stoneShade}"/><rect x="${cx - 6}" y="500" width="12" height="20" fill="${P.spire}"/>`;
+  s += `<rect x="${cx - 128}" y="560" width="256" height="${ground - 560}" fill="${P.stone}"/><path d="M${cx - 70} 560 L${cx} 518 L${cx + 70} 560Z" fill="${P.stone}"/>`;
+  s += `<path d="M${cx - 26} ${ground} v-88 a26 26 0 0 1 52 0 v88z" fill="${P.stoneShade}"/><circle cx="${cx}" cy="600" r="15" fill="${P.stoneShade}"/>`;
+  [cx - 100, cx + 100].forEach((tx) => {
+    s += `<rect x="${tx - 30}" y="450" width="60" height="${ground - 450}" fill="${P.stone}"/><rect x="${tx + 14}" y="450" width="16" height="${ground - 450}" fill="${P.stoneShade}" opacity=".6"/>`;
+    s += `<rect x="${tx - 26}" y="398" width="52" height="54" fill="${P.stone}"/>`;
+    s += `<path d="M${tx - 15} 446 v-28 a7 7 0 0 1 14 0 v28z M${tx + 1} 446 v-28 a7 7 0 0 1 14 0 v28z" fill="${k === "night" ? "#7a4b2c" : P.stoneShade}"/>`;
+    s += `<rect x="${tx - 30}" y="392" width="60" height="7" fill="${P.stoneShade}"/><rect x="${tx - 20}" y="376" width="40" height="17" fill="${P.stone}"/>`;
+    s += `<path d="M${tx - 21} 377 Q${tx - 6} 300 ${tx} 232 Q${tx + 6} 300 ${tx + 21} 377Z" fill="url(#spireG)"/>`;
+    for (let yy = 365; yy > 260; yy -= 16) { const w = 21 * Math.pow((yy - 232) / 145, .75); s += `<path d="M${tx - w} ${yy} h${2 * w}" stroke="${P.tile}" stroke-width="2.2" opacity=".55"/>`; }
+    s += `<path d="M${tx} 232 v-22 M${tx - 6} 218 h12" stroke="${P.stoneShade}" stroke-width="2.4" stroke-linecap="round"/>`;
+  });
+  s += `</g>`;
+  if (k === "night") s = s.replace("</defs>", `<radialGradient id="flood"><stop offset="0" stop-color="#f6c16a" stop-opacity=".22"/><stop offset="1" stop-color="#f6c16a" stop-opacity="0"/></radialGradient></defs>`).replace("<g>", `<ellipse cx="${cx}" cy="520" rx="300" ry="300" fill="url(#flood)"/><g>`);
+  // rooftops of the neighbourhood
+  for (let i = 0, x = -20; x < 1460; i++) {
+    const w = 96 + ((i * 37) % 64), h = 96 + ((i * 53) % 86), top = ground - h, c = P.houses[i % P.houses.length];
+    s += `<rect x="${x}" y="${top}" width="${w}" height="${h + 10}" fill="${c}"/><rect x="${x}" y="${top}" width="${w}" height="7" fill="#000" opacity=".1"/>`;
+    if (i % 3 === 1) s += `<path d="M${x + w * .2} ${top} h${w * .6} v-10 h-${w * .6}z" fill="${c}"/>`;
+    const n = Math.max(1, Math.floor((w - 24) / 36));
+    for (let j = 0; j < n; j++) { const wx = x + (w - n * 36) / 2 + j * 36 + 9; const lit = k === "night" ? ((i + j) % 3 !== 0) : true;
+      s += `<path d="M${wx} ${top + 46} v-16 a9 9 0 0 1 18 0 v16z" fill="${k === "night" ? (lit ? P.win : "rgba(0,0,0,.35)") : P.win}"/>`;
+      if ((i * 3 + j) % 4 === 1) { const fc = k === "night" ? ["#c9488a", "#b23a78"] : ["#d63b7a", "#f2a33a", "#e8559a"]; s += `<rect x="${wx - 3}" y="${top + 46}" width="24" height="6" rx="1.5" fill="${k === "night" ? "#7a3d2a" : "#b8502f"}"/>`;
+        for (let f = 0; f < 6; f++) s += `<circle cx="${wx - 1 + f * 4}" cy="${top + 44 - (f % 2) * 3}" r="2.8" fill="${fc[f % fc.length]}"/>`;
+        s += `<path d="M${wx + 2} ${top + 52} q-2 8 1 14 M${wx + 15} ${top + 52} q2 6 -1 11" stroke="${k === "night" ? "#2c5a43" : "#3f8a4f"}" stroke-width="2" fill="none" stroke-linecap="round"/>`; } }
+    if (h > 130) s += `<path d="M${x + w / 2 - 13} ${ground} v-34 a13 13 0 0 1 26 0 v34z" fill="#000" opacity="${k === "night" ? .35 : .2}"/>`;
+    x += w;
+  }
+  // plaza with saltillo tiles
+  s += `<rect x="0" y="${ground}" width="1440" height="${900 - ground}" fill="${P.plaza}"/>`;
+  for (let yy = ground + 22, r = 0; yy < 900; yy += 22 + r * 6, r++) s += `<path d="M0 ${yy} H1440" stroke="${P.plaza2}" stroke-width="2"/>`;
+  for (let x = -40; x < 1500; x += 70) s += `<path d="M${x} ${ground} L${720 + (x - 720) * 1.9} 900" stroke="${P.plaza2}" stroke-width="2"/>`;
+  return s;
+}
+let sceneKind;
+function setScene(k) {
+  sceneKind = k; const P = SCENES[k];
+  $("land").style.setProperty("--sky", P.sky);
+  $("scene").innerHTML = sceneSVG(k); $("flags").innerHTML = flagsSVG();
+  $("hello").innerHTML = P.hi;
+  document.body.classList.remove("day", "night"); document.body.classList.add(k === "night" ? "night" : "day");
+  ["morning", "afternoon", "night"].forEach((x) => $("b-" + x).classList.toggle("on", x === k));
+}
+const fitScene = () => $("scene").setAttribute("preserveAspectRatio", innerWidth <= 760 ? "xMaxYMax slice" : "xMidYMax slice");
+addEventListener("resize", fitScene); fitScene();
+function begin() { $("land").classList.add("leaving"); setTimeout(() => { go("today"); $("land").classList.remove("leaving"); }, 550); }
+$("vamos").onclick = begin;
+addEventListener("keydown", (e) => { if (e.key === "Enter" && $("home").classList.contains("on")) begin(); });
+
+["morning", "afternoon", "night"].forEach((k) => $("b-" + k).onclick = () => setScene(k));
 const addWord = () => { saved = Math.min(WORDS.length, saved + 1); draw(); };
 $("b-word").onclick = addWord; $("add").onclick = addWord;
 $("go").onclick = () => { running = !running; clearInterval(tick); if (running) tick = setInterval(() => { g = Math.min(1, g + 1 / 1500); if (g >= 1) { running = false; clearInterval(tick); } draw(); }, 1000); draw(); };
 $("minus").onclick = () => { g = Math.min(1, g + 300 / 1500); draw(); };
 $("plus").onclick = () => { g = Math.max(0, g - 300 / 1500); draw(); };
-const h = new Date().getHours();
-$("hello").innerHTML = (h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches") + "<span>.</span>";
-[["violet-purple", "amarillo"], ["bougainvillea-magenta", "talavera"], ["orchid-pink", "barro"], ["snake-laurentii", "terra"]].forEach(([id, pot], i) => { const v = V(id); $("i" + (i + 1)).innerHTML = drawPlant(v.type, pot, .12, v.opts); });
 let anim; $("b-grow").onclick = () => { go("today"); running = false; clearInterval(tick); cancelAnimationFrame(anim); const t0 = performance.now(); saved = 0; const step = (n) => { g = Math.min(1, (n - t0) / 9000); const want = Math.floor(Math.max(0, g - .35) / .65 * 9); if (want > saved) saved = want; draw(); if (g < 1) anim = requestAnimationFrame(step); }; anim = requestAnimationFrame(step); };
 const q = new URLSearchParams(location.search);
-theme(q.has("night") ? "night" : q.has("day") ? "day" : (new Date().getHours() >= 7 && new Date().getHours() < 19 ? "day" : "night"));
+const hr = new Date().getHours();
+setScene(q.get("t") || (q.has("night") ? "night" : q.has("day") ? "afternoon" : hr >= 5 && hr < 12 ? "morning" : hr < 19 ? "afternoon" : "night"));
 if (q.get("g")) g = +q.get("g"); if (q.get("w")) saved = +q.get("w"); draw();
 if (q.has("shot")) { document.querySelector(".demo").style.display = "none"; document.querySelector(".nav").style.position = "relative"; }
 go((location.hash.replace("#", "") || "home"));
