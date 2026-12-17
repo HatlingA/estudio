@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample C · warm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  .day   { --bg:#f6eee3; --panel:#fffaf2; --panel2:#efe3d3; --line:#e6d7c4; --text:#2d221c; --muted:#8b7767; --accent:#c8553d; --accent2:#e3a43a; --sage:#5f8f6a; --soft:#f6d9cc; --onaccent:#fffaf2; }
+  .night { --bg:#1e1713; --panel:#2a201b; --panel2:#3a2c24; --line:#3f3129; --text:#f3e8da; --muted:#b5a190; --accent:#e58a68; --accent2:#f0b955; --sage:#94bf9b; --soft:#4a3128; --onaccent:#1e1713; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Figtree, system-ui, sans-serif; }
+  .switch { position: fixed; top: 10px; right: 10px; z-index: 10; display:flex; gap:4px; background:#000a; padding:4px; border-radius:999px; }
+  .switch a { color:#fff; text-decoration:none; font: 600 12px system-ui; padding: 6px 10px; border-radius: 999px; }
+  .switch a.on { background:#fff; color:#000; }
+  .screen { background: var(--bg); color: var(--text); min-height: 100vh; transition: background .4s; }
+  .app { max-width: 1120px; margin: 0 auto; display:grid; grid-template-columns: 210px 1fr 290px; gap: 22px; padding: 26px 18px; }
+  .brand { font: 700 26px "Bricolage Grotesque"; letter-spacing: -.5px; }
+  .brand i { color: var(--accent); font-style: normal; }
+  .navi { display:flex; flex-direction:column; gap: 4px; margin: 16px 0 20px; }
+  .navi a { padding: 10px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; }
+  .navi a.on { background: var(--panel); color: var(--text); }
+  .box { background: var(--panel); border-radius: 22px; padding: 18px; border: 1px solid var(--line); }
+  .box h4 { margin: 0 0 10px; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+  .wk div { display:flex; justify-content: space-between; padding: 8px 8px; border-radius: 10px; font-size: 14px; }
+  .wk div b { color: var(--muted); width: 24px; }
+  .wk .today { background: var(--soft); font-weight: 700; }
+  .hud { display:flex; gap: 10px; flex-wrap: wrap; align-items:center; }
+  .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-weight: 600; display:flex; gap: 8px; align-items:center; }
+  .dial span { padding: 2px 8px; border-radius: 999px; color: var(--muted); }
+  .dial span.on { background: var(--accent2); color: #2d221c; }
+  .hi { font: 700 34px/1.1 "Bricolage Grotesque"; margin: 18px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 28px; padding: 30px 20px; text-align:center; }
+  .stage h2 { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin: 0; }
+  .ringwrap { position: relative; width: 270px; height: 270px; margin: 18px auto 12px; }
+  .ring { width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(var(--accent) 0 29%, var(--panel2) 0); }
+  .ring::after { content:""; position:absolute; inset: 14px; border-radius: 50%; background: var(--panel); }
+  .ringtxt { position:absolute; inset:0; display:grid; place-items:center; z-index: 2; }
+  .ringtxt b { font: 700 72px/1 "Bricolage Grotesque"; letter-spacing: -2px; }
+  .ringtxt span { color: var(--muted); display:block; margin-top: 6px; }
+  .ctr { display:flex; justify-content:center; gap: 10px; }
+  .btn { border-radius: 14px; padding: 13px 20px; font-weight: 700; background: var(--panel2); }
+  .btn.go { background: var(--accent); color: var(--onaccent); }
+  .goal { margin-top: 18px; display:flex; justify-content:center; gap: 8px; align-items:center; flex-wrap: wrap; }
+  .goal i { width: 34px; height: 34px; border-radius: 11px; background: var(--panel2); display:grid; place-items:center; font-style: normal; font-weight: 700; color: var(--muted); }
+  .goal i.got { background: var(--sage); color: var(--panel); }
+  .deck { display:grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 16px; }
+  .lv { border-radius: 18px; padding: 15px; background: var(--panel); border: 1px solid var(--line); min-height: 104px; }
+  .lv small { color: var(--muted); font-weight: 600; }
+  .lv h3 { margin: 6px 0 0; font: 700 19px "Bricolage Grotesque"; }
+  .lv.done { background: var(--panel2); }
+  .lv.done h3::after { content:" ✓"; color: var(--sage); }
+  .lv.now { border: 2px solid var(--accent); }
+  .rcol { display:flex; flex-direction:column; gap: 16px; }
+  .grid { display:grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .grid i { aspect-ratio: 1; border-radius: 7px; background: var(--panel2); }
+  .grid .f { background: var(--accent); } .grid .c { background: var(--accent2); opacity: .75; } .grid .t { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .streak { display:flex; align-items:baseline; gap:8px; } .streak b { font: 700 40px "Bricolage Grotesque"; color: var(--accent); }
+  .weak li { margin: 7px 0; } .weak span { color: var(--accent); font-weight: 700; }
+  .sounds { display:flex; gap:6px; flex-wrap:wrap; } .sounds span { border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:13px; color: var(--muted); } .sounds .on { background: var(--soft); color: var(--text); border-color: transparent; }
+  /* focus mode */
+  .focus { min-height: 100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding: 40px 20px; position: relative; }
+  .focus .exit { position:absolute; top: 22px; left: 24px; color: var(--muted); font-weight: 600; }
+  .focus .snd { position:absolute; top: 22px; right: 24px; color: var(--muted); font-weight: 600; }
+  .focus .what { color: var(--accent); letter-spacing: .2em; text-transform: uppercase; font-weight: 700; font-size: 14px; }
+  .focus .huge { font: 700 clamp(110px, 24vw, 260px)/1 "Bricolage Grotesque"; letter-spacing: -6px; margin: 10px 0; }
+  .focus .thin { width: min(520px, 80vw); height: 6px; background: var(--panel2); border-radius: 9px; overflow: hidden; } .focus .thin i { display:block; height:100%; width: 29%; background: var(--accent); }
+  .focus .row { display:flex; gap: 12px; margin-top: 34px; }
+  .focus .hint { color: var(--muted); margin-top: 18px; }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; } .side { order: 3; } .navi { display:none; }
+    .wk { display:grid; grid-template-columns: repeat(5,1fr); gap: 4px; } .wk h4 { grid-column: 1/-1; }
+    .wk div { flex-direction: column; align-items:center; text-align:center; font-size: 11px; gap: 2px; }
+    .deck { grid-template-columns: 1fr 1fr; } .ringwrap { width: 230px; height: 230px; }
+  }
+</style>
+</head>
+<body>
+<div class="switch"><a href="#day" id="s-day">Day</a><a href="#night" id="s-night">Night</a><a href="#focus" id="s-focus">Focus mode</a></div>
+
+<div class="screen" id="today">
+<div class="app">
+  <aside class="side">
+    <div class="brand">estudio<i>.</i></div>
+    <nav class="navi"><a class="on">Today</a><a>Flashcards</a><a>Cheat sheets</a><a>Progress</a><a>EN / ES</a></nav>
+    <div class="box wk"><h4>This week</h4>
+      <div><b>M</b>Grammar · written</div><div><b>T</b>Storytelling</div><div class="today"><b>W</b>Writing</div><div><b>T</b>Grammar · spoken</div><div><b>F</b>Record &amp; review</div>
+    </div>
+  </aside>
+  <main>
+    <div class="hud">
+      <div class="pill">🔥 6-day streak</div>
+      <div class="pill dial">Time today <span>30</span><span>60</span><span class="on">90</span><span>120</span></div>
+    </div>
+    <div class="hi" id="greet">Buenas tardes. Step 2 of 4.</div>
+    <p class="sub">Flashcards are done. Next: read your book and save what you find.</p>
+    <div class="stage">
+      <h2>Reading</h2>
+      <div class="ringwrap"><div class="ring"></div><div class="ringtxt"><div><b>17:42</b><span>of 25 min</span></div></div></div>
+      <div class="ctr"><span class="btn">− 5</span><span class="btn go">Start focus</span><span class="btn">+ 5</span></div>
+      <div class="goal"><i class="got">✓</i><i class="got">✓</i><i class="got">✓</i><i>4</i><i>5</i><span style="color:var(--muted)">words or chunks saved (more is welcome)</span></div>
+    </div>
+    <div class="deck">
+      <div class="lv done"><small>20 min</small><h3>Flashcards</h3></div>
+      <div class="lv now"><small>25 min</small><h3>Reading</h3></div>
+      <div class="lv"><small>10 min</small><h3>My 3 verbs</h3></div>
+      <div class="lv"><small>35 min</small><h3>Writing</h3></div>
+    </div>
+  </main>
+  <aside class="rcol">
+    <div class="box"><h4>Streak</h4><div class="streak"><b>6</b><span>weekdays in a row</span></div></div>
+    <div class="box"><h4>December</h4><div class="grid">
+      <i></i><i class="f"></i><i class="f"></i><i class="c"></i><i class="f"></i>
+      <i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="c"></i>
+      <i class="f"></i><i class="f"></i><i class="t"></i><i></i><i></i></div></div>
+    <div class="box weak"><h4>Your weak spots</h4><ol style="margin:0;padding-left:18px">
+      <li>preterite of <b>tener</b> <span>×4</span></li><li>subjunctive after “ojalá” <span>×3</span></li><li>por / para <span>×2</span></li></ol></div>
+    <div class="box"><h4>Background sound</h4><div class="sounds"><span>Off</span><span class="on">Rain</span><span>Brown noise</span><span>Binaural</span></div></div>
+  </aside>
+</div>
+</div>
+
+<div class="screen focus" id="focus" hidden>
+  <span class="exit">← Exit focus</span>
+  <span class="snd">🌧 Rain · soft</span>
+  <div class="what">Reading · your book</div>
+  <div class="huge">17:42</div>
+  <div class="thin"><i></i></div>
+  <div class="row"><span class="btn">Pause</span><span class="btn go">+ Save a word</span></div>
+  <div class="hint">3 of 5 saved · just read. Everything else can wait.</div>
+</div>
+
+<script>
+  function show() {
+    const h = location.hash.replace('#','') || (new Date().getHours() >= 7 && new Date().getHours() < 19 ? 'day' : 'night');
+    document.body.className = h === 'day' ? 'day' : 'night';
+    document.getElementById('today').hidden = h === 'focus';
+    document.getElementById('focus').hidden = h !== 'focus';
+    document.getElementById('greet').textContent = (h === 'day' ? 'Buenas tardes.' : 'Buenas noches.') + ' Step 2 of 4.';
+    ['day','night','focus'].forEach(k => document.getElementById('s-'+k).classList.toggle('on', k === h));
+  }
+  addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>
