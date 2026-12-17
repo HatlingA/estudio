@@ -110,8 +110,8 @@
   .quote b { display:block; font-size: 17px; } .quote small { color: var(--muted); font-size: 14px; }
 
   /* LANDING */
-  #home.page { padding: 0; }
-  body.on-home .nav { display: none; }
+  #welcome.page { padding: 0; }
+  body.on-welcome .nav { display: none; }
   .land { position: relative; height: 100vh; height: 100svh; min-height: 600px; overflow: hidden; background: var(--sky); color: #fff; transition: opacity .6s ease; }
   .land.leaving { opacity: 0; }
   .land .flags { position: absolute; left: 0; top: 0; width: 100%; height: 230px; z-index: 2; }
@@ -120,12 +120,12 @@
   .land .top .word { color: #fff; font-size: 20px; margin-right: auto; text-shadow: 0 1px 10px rgba(0,0,0,.18); }
   .land .top .word span { color: #fff; opacity: .7; }
   .land .top a { color: rgba(255,255,255,.88); text-shadow: 0 1px 8px rgba(0,0,0,.2); }
-  .land .copy { position: absolute; z-index: 4; left: max(7vw, 28px); top: 25vh; max-width: 900px; }
+  .land .copy { position: absolute; z-index: 4; left: max(7vw, 28px); top: 24vh; max-width: 900px; }
   .land .eyebrow { color: rgba(255,255,255,.92); font-size: 16px; font-weight: 500; letter-spacing: .01em; }
-  .land .hi { white-space: nowrap; font-size: clamp(60px, 8vw, 122px); font-weight: 700; letter-spacing: -.045em; line-height: .95; margin: 14px 0 22px; text-shadow: 0 4px 40px rgba(70,20,10,.25); }
+  .land .hi { white-space: nowrap; font-size: clamp(56px, 7vw, 108px); font-weight: 700; letter-spacing: -.045em; line-height: .95; margin: 12px 0 18px; text-shadow: 0 4px 40px rgba(70,20,10,.25); }
   .land .hi em { font-family: Fraunces, "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -.02em; }
   .land .say { font-size: clamp(19px, 1.8vw, 23px); line-height: 1.45; max-width: 520px; color: rgba(255,255,255,.95); text-shadow: 0 1px 16px rgba(70,20,10,.25); margin: 0; }
-  .land .go { margin-top: 38px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .land .go { margin-top: 30px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
   .vamos { display: inline-flex; align-items: center; gap: 16px; background: #fff; color: #2b1d16; border-radius: 999px; padding: 10px 10px 10px 34px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; cursor: pointer; box-shadow: 0 18px 40px rgba(60,20,10,.28); transition: transform .25s, box-shadow .25s; }
   .vamos:hover { transform: translateY(-3px); box-shadow: 0 24px 50px rgba(60,20,10,.34); }
   .vamos i { width: 52px; height: 52px; border-radius: 50%; background: var(--terra); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 24px; transition: transform .25s; }
@@ -150,6 +150,61 @@
     .land .go { position: fixed; left: 20px; right: 20px; bottom: 26px; margin: 0; flex-direction: column; gap: 10px; }
     .vamos { width: 100%; justify-content: space-between; }
     .land .hint { display: none; }
+  }
+
+  /* FRASE DEL DÍA */
+  .frase { max-width: 580px; }
+  .frase .lab { display:inline-block; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #fff; background: rgba(255,255,255,.2); backdrop-filter: blur(8px); padding: 6px 11px; border-radius: 999px; }
+  .frase .es { white-space: pre-line; font-family: Fraunces, "Iowan Old Style", Georgia, serif; font-style: italic; font-size: clamp(28px, 2.7vw, 38px); line-height: 1.15; margin: 14px 0 6px; text-shadow: 0 2px 24px rgba(60,20,10,.3); }
+  .frase .en { font-size: 19px; font-weight: 500; text-shadow: 0 1px 14px rgba(60,20,10,.3); }
+  .frase .note { font-size: 16px; color: rgba(255,255,255,.85); margin-top: 4px; text-shadow: 0 1px 14px rgba(60,20,10,.3); }
+  .frase .note a { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; margin-left: 4px; }
+  .quote .lab { display:block; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; font-size: 11px; color: var(--jade); margin-bottom: 6px; }
+  .quote b { white-space: pre-line; font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; margin-bottom: 4px; }
+
+  /* QUICK ADD */
+  .qa-fab { position: fixed; z-index: 70; right: 24px; bottom: 24px; height: 56px; padding: 0 22px 0 18px; border-radius: 999px; background: var(--rosa); color: #fff; display:flex; align-items:center; gap: 8px; font-weight: 600; font-size: 16px; cursor: pointer; box-shadow: 0 12px 28px color-mix(in srgb, var(--rosa) 40%, transparent); }
+  .qa-fab b { font-size: 26px; font-weight: 400; line-height: 1; margin-top: -2px; }
+  body.on-welcome .qa-fab { display: none; }
+  .land .top .qa-link { background: rgba(255,255,255,.95); color: #2b1d16; text-shadow: none; padding: 8px 14px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+  .qa { position: fixed; inset: 0; z-index: 90; background: rgba(30,15,10,.35); backdrop-filter: blur(4px); display: none; align-items: flex-end; justify-content: center; }
+  .qa.on { display: flex; }
+  .qa-card { width: min(560px, 100%); background: var(--card); color: var(--text); border-radius: 28px 28px 0 0; padding: 22px 24px 30px; box-shadow: 0 -10px 40px rgba(0,0,0,.2); animation: up .3s cubic-bezier(.2,.7,.2,1); max-height: 88vh; overflow: auto; }
+  @media (min-width: 761px) { .qa { align-items: center; } .qa-card { border-radius: 28px; } }
+  @keyframes up { from { transform: translateY(40px); opacity: 0; } }
+  .qa-head { display:flex; justify-content: space-between; align-items: baseline; }
+  .qa-head b { font-size: 24px; letter-spacing: -.03em; }
+  .qa-head .x { font-size: 28px; color: var(--muted); cursor: pointer; line-height: 1; }
+  .qa-card p { color: var(--muted); margin: 4px 0 16px; font-size: 15px; }
+  #qaform { display:flex; gap: 8px; }
+  #qain { flex: 1; min-width: 0; font: 500 20px Inter, system-ui; padding: 14px 16px; border-radius: 16px; border: 1.5px solid var(--hair); background: var(--bg); color: var(--text); outline: none; }
+  #qain:focus { border-color: var(--rosa); }
+  #qaform button { all: unset; cursor: pointer; background: var(--text); color: var(--bg); border-radius: 16px; padding: 0 18px; font-weight: 600; }
+  .qa-wait { margin-top: 18px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .qa-wait a, .qa-sug a { color: var(--rosa); font-weight: 600; cursor: pointer; }
+  .qa-sug { margin-top: 18px; display:flex; gap: 12px; align-items: flex-start; background: color-mix(in srgb, var(--gold) 15%, var(--card)); border-radius: 16px; padding: 14px 16px; font-size: 18px; }
+  .qa-sug .ic { color: var(--gold); font-size: 20px; }
+  .qa-sug small { display:block; color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .qa-sug small a { color: var(--muted); text-decoration: underline; font-weight: 500; }
+  .qa-fix { margin-top: 16px; color: var(--jade); font-size: 14px; font-weight: 500; }
+  .qa-word { margin-top: 18px; display:flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .qa-word b { font-size: 32px; letter-spacing: -.03em; }
+  .qa-word span { color: var(--muted); font-size: 14px; }
+  .qa-en { font-size: 19px; margin-top: 2px; }
+  .qa-ex { margin-top: 12px; padding: 12px 14px; border-left: 3px solid var(--rosa); background: var(--bg); border-radius: 0 12px 12px 0; }
+  .qa-ex i { display:block; font-size: 16px; } .qa-ex small { color: var(--muted); font-size: 14px; }
+  .qa-note { width: 100%; margin-top: 14px; font: 15px Inter, system-ui; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--hair); background: transparent; color: var(--text); }
+  .qa-add { display:block; margin-top: 14px; }
+  #qarecent { margin-top: 18px; display:flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  #qarecent small { color: var(--muted); font-size: 13px; margin-right: 4px; }
+  #qarecent span { background: color-mix(in srgb, var(--rosa) 12%, var(--card)); border-radius: 999px; padding: 4px 10px; font-size: 14px; }
+  .toast { position: fixed; z-index: 95; left: 50%; top: 22px; transform: translate(-50%, -20px); opacity: 0; background: #2b1d16; color: #fff; padding: 12px 18px; border-radius: 999px; font-size: 15px; transition: .3s; pointer-events: none; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 760px) {
+    .qa-fab { right: 16px; bottom: 16px; }
+    .land .top .qa-link { display: inline-block !important; }
+    .frase .es { font-size: 26px; } .frase .note { display: none; }
+    .toast { white-space: normal; width: calc(100% - 32px); text-align: center; border-radius: 18px; }
   }
 
   /* PATIO */
@@ -196,22 +251,59 @@
 </head>
 <body class="day">
 <nav class="nav"><div class="ribbon"></div><div class="in">
-  <a class="word" data-go="home">estudio<span>.</span></a>
+  <a class="word" data-go="welcome">estudio<span>.</span></a>
   <a class="tab" data-go="home">Home</a><a class="tab" data-go="today">Today</a><a class="tab">Flashcards</a><a class="tab">Cheat sheets</a><a class="tab">Progress</a><a class="tab" data-go="patio">Patio</a>
   <span class="streak">6-day streak</span><span class="lang">ES</span>
 </div></nav>
 
-<section class="page" id="home"><div class="land" id="land">
+<section class="page" id="welcome"><div class="land" id="land">
   <svg class="flags" id="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
   <svg class="lscene" id="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
-  <div class="top"><a class="word">estudio<span>.</span></a><a data-go="today">Today</a><a>Flashcards</a><a>Cheat sheets</a><a data-go="patio">Patio</a><a>ES</a></div>
+  <div class="top"><a class="word">estudio<span>.</span></a><a data-go="home">Home</a><a data-go="today">Today</a><a>Flashcards</a><a>Cheat sheets</a><a data-go="patio">Patio</a><a class="qa-link" data-qa>+ Quick add</a></div>
   <div class="copy">
     <div class="eyebrow" id="ldate">Jueves 17 de diciembre · día 7 seguido</div>
     <h1 class="hi" id="hello">Buenos <em>días</em>.</h1>
-    <p class="say">Ready when you are. Four steps, about ninety minutes, and the rest of the day is yours.</p>
+    <div class="frase"><span class="lab">Frase del día</span><div class="es" id="fes"></div><div class="en" id="fen"></div><div class="note"><span id="fnote"></span> <a id="fsave">Save it</a></div></div>
     <div class="go"><a class="vamos" id="vamos">¡Vámonos! <i>→</i></a><span class="hint">Starts with flashcards · 20 min</span></div>
   </div>
 </div></section>
+
+<section class="page" id="home"><div class="wrap">
+  <div class="eyebrow" id="hdate">Thursday, December 17</div>
+  <h1 class="hello" id="hello2">Buenos días<span>.</span></h1>
+  <p class="lede" style="margin:0">Welcome back. Six days in a row, so keep it going. Here's where you are and what's on today.</p>
+
+  <div class="tiles">
+    <div class="tile" style="--c:var(--terra)"><b>6</b><span>day streak</span><div class="weekrow"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div></div>
+    <div class="tile" style="--c:var(--rosa)"><b>84</b><span>words saved in December</span></div>
+    <div class="tile" style="--c:var(--blue)"><b>212</b><span>cards learned · 23 due today</span></div>
+    <div class="tile" style="--c:var(--jade)"><b>7<small style="font-size:20px;color:var(--muted);font-weight:500"> / 24</small></b><span>plants on your patio</span></div>
+  </div>
+
+  <div class="homegrid">
+    <div class="panel">
+      <h2>Today's study</h2>
+      <p class="sub">Thursday · 90 minutes · four steps, with a 1-minute break between each</p>
+      <div class="doc" style="--c:var(--blue)"><div class="ico" id="i1"></div><div class="txt"><b><em>1.</em> Flashcards</b><small>23 reviews and 8 new cards</small></div><span class="min">20 min</span></div>
+      <div class="doc" style="--c:var(--rosa)"><div class="ico" id="i2"></div><div class="txt"><b><em>2.</em> Reading</b><small>Your book. Save at least 5 words or chunks.</small></div><span class="min">25 min</span></div>
+      <div class="doc" style="--c:var(--gold)"><div class="ico" id="i3"></div><div class="txt"><b><em>3.</em> My 3 verbs</b><small>Out loud, all tenses. You haven't done <i>poner</i> in a while.</small></div><span class="min">10 min</span></div>
+      <div class="doc" style="--c:var(--jade)"><div class="ico" id="i4"></div><div class="txt"><b><em>4.</em> Grammar, out loud</b><small>Preterite vs. imperfect: tell what happened yesterday.</small><span class="pen">✎ Write the examples by hand first</span></div><span class="min">35 min</span></div>
+      <div class="begin"><span>Done around 10:45 if you start now</span><a class="cta" data-go="today">Start step 1 · Flashcards</a></div>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <h2>This week</h2>
+        <p class="sub">Monday to Friday, weekends off</p>
+        <div class="row"><span>Study time</span><b>4 h 30 m of 7 h 30 m</b></div>
+        <div class="row"><span>Cards remembered</span><b>87%</b></div>
+        <div class="row"><span>Stories told</span><b>3 rounds</b></div>
+        <div class="row" style="display:block"><span>Tricky lately</span><div class="tricky" style="margin-top:8px"><span>tuve</span><span>durmieron</span><span>se me olvidó</span></div></div>
+      </div>
+      <div class="quote" id="oquote"></div>
+    </div>
+  </div>
+</div></section>
+
 
 <section class="page" id="today"><div class="wrap center">
   <div class="t-head"><div class="eyebrow">Thursday, December 17</div>
@@ -255,8 +347,16 @@
   <div class="ghgrid" id="gh"></div>
 </div></section>
 
+<a class="qa-fab" data-qa><b>+</b> Quick add</a>
+<div class="qa" id="qa"><div class="qa-card">
+  <div class="qa-head"><b>Quick add</b><a class="x" id="qax">×</a></div>
+  <p>Type a word or phrase in Spanish. We'll check the spelling and find the meaning.</p>
+  <form id="qaform"><input id="qain" placeholder="Escribe la palabra…" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Look up</button></form>
+  <div id="qares"></div><div id="qarecent"></div>
+</div></div>
+<div class="toast" id="toast"></div>
 <div class="demo">
-  <button id="b-morning">Morning</button><button id="b-afternoon">Afternoon</button><button id="b-night">Night</button><button id="b-word">+ Save a word</button><button id="b-grow">▶ Watch it grow</button><button id="b-home">Home</button><button id="b-today">Today</button><button id="b-patio">Patio</button>
+  <button id="b-morning">Morning</button><button id="b-afternoon">Afternoon</button><button id="b-night">Night</button><button id="b-frase">Next phrase</button><button id="b-grow">▶ Watch it grow</button><button id="b-welcome">Welcome</button><button id="b-home">Home</button><button id="b-today">Today</button><button id="b-patio">Patio</button>
 </div>
 
 <script src="../js/plants.js"></script>
@@ -291,9 +391,9 @@ const POT = { "pothos-golden": "talavera", "violet-purple": "amarillo", "anthuri
 $("gh").innerHTML = GH.map(([id, when]) => { const v = V(id); return `<div class="gh ${when ? "" : "locked"}"><div class="art">${drawPlant(v.type, POT[id] || v.pot, 1, v.opts)}</div><b>${when ? v.es : "?"}</b><small>${when ? v.en + " · " + when : "Not found yet"}</small></div>`; }).join("");
 draw();
 
-function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p));  ["home","today","patio"].forEach(k => $("b-" + k).classList.toggle("on", k === p)); document.body.classList.toggle("on-home", p === "home"); scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
+function go(p) { document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.id === p)); document.querySelectorAll(".tab").forEach(a => a.classList.toggle("on", a.dataset.go === p));  ["welcome","home","today","patio"].forEach(k => $("b-" + k).classList.toggle("on", k === p)); document.body.classList.toggle("on-welcome", p === "welcome"); scrollTo(0, 0); history.replaceState(null, "", location.search + "#" + p); }
 document.querySelectorAll("[data-go]").forEach(a => a.onclick = () => go(a.dataset.go));
-$("b-home").onclick = () => go("home"); $("b-today").onclick = () => go("today"); $("b-patio").onclick = () => go("patio");
+$("b-welcome").onclick = () => go("welcome"); $("b-home").onclick = () => go("home"); $("b-today").onclick = () => go("today"); $("b-patio").onclick = () => go("patio");
 // ---- Welcome scene: Guadalajara rooftops, the cathedral spires, papel picado ----
 const SCENES = {
   morning: { sky: "linear-gradient(180deg,#d9654c 0%,#ec8d57 34%,#f6b673 62%,#fcdca3 84%,#fde9c4 100%)", hi: "Buenos <em>días</em>.", sun: { x: 860, y: 600, r: 70, c: "#fff3d2", glow: "#ffe2a0" }, hills: ["#eaa07f", "#dc876c"], stone: "#f1cba8", stoneShade: "#dcae8c", spire: "#f2c14e", tile: "#2f5fae", houses: ["#e5835f", "#f2b45f", "#e2708e", "#5b88c6", "#f6dcbc", "#79b394", "#ee9a52"], win: "rgba(70,30,20,.28)", plaza: "#c66c4b", plaza2: "#b9603f", wall: "#e9a27a", birds: "#7a3b2a" },
@@ -368,7 +468,7 @@ function setScene(k) {
   sceneKind = k; const P = SCENES[k];
   $("land").style.setProperty("--sky", P.sky);
   $("scene").innerHTML = sceneSVG(k); $("flags").innerHTML = flagsSVG();
-  $("hello").innerHTML = P.hi;
+  $("hello").innerHTML = P.hi; $("hello2").innerHTML = P.hi.replace(/<\/?em>/g, "").replace(".", "<span>.</span>");
   document.body.classList.remove("day", "night"); document.body.classList.add(k === "night" ? "night" : "day");
   ["morning", "afternoon", "night"].forEach((x) => $("b-" + x).classList.toggle("on", x === k));
 }
@@ -376,11 +476,11 @@ const fitScene = () => $("scene").setAttribute("preserveAspectRatio", innerWidth
 addEventListener("resize", fitScene); fitScene();
 function begin() { $("land").classList.add("leaving"); setTimeout(() => { go("today"); $("land").classList.remove("leaving"); }, 550); }
 $("vamos").onclick = begin;
-addEventListener("keydown", (e) => { if (e.key === "Enter" && $("home").classList.contains("on")) begin(); });
+addEventListener("keydown", (e) => { if (e.key === "Enter" && $("welcome").classList.contains("on") && !$("qa").classList.contains("on")) begin(); });
 
 ["morning", "afternoon", "night"].forEach((k) => $("b-" + k).onclick = () => setScene(k));
 const addWord = () => { saved = Math.min(WORDS.length, saved + 1); draw(); };
-$("b-word").onclick = addWord; $("add").onclick = addWord;
+$("add").onclick = addWord;
 $("go").onclick = () => { running = !running; clearInterval(tick); if (running) tick = setInterval(() => { g = Math.min(1, g + 1 / 1500); if (g >= 1) { running = false; clearInterval(tick); } draw(); }, 1000); draw(); };
 $("minus").onclick = () => { g = Math.min(1, g + 300 / 1500); draw(); };
 $("plus").onclick = () => { g = Math.max(0, g - 300 / 1500); draw(); };
@@ -390,7 +490,119 @@ const hr = new Date().getHours();
 setScene(q.get("t") || (q.has("night") ? "night" : q.has("day") ? "afternoon" : hr >= 5 && hr < 12 ? "morning" : hr < 19 ? "afternoon" : "night"));
 if (q.get("g")) g = +q.get("g"); if (q.get("w")) saved = +q.get("w"); draw();
 if (q.has("shot")) { document.querySelector(".demo").style.display = "none"; document.querySelector(".nav").style.position = "relative"; }
-go((location.hash.replace("#", "") || "home"));
+// ---- Frase del día: one Mexican phrase a day ----
+const FRASES = [
+  { es: "¡Échale ganas!", en: "Give it your all.", note: "What everyone says before something hard. Today, that's you." },
+  { es: "¿Qué onda?", en: "What's up?", note: "The everyday hello between friends." },
+  { es: "¡Qué padre!", en: "How cool!", note: "Padre here has nothing to do with dads. Padrísimo is even better." },
+  { es: "No hay bronca.", en: "No problem.", note: "Bronca is literally a fight. No fight, no problem." },
+  { es: "Ahorita vengo.", en: "I'll be right back.", note: "Ahorita can mean now, in a bit, or never. Context is everything." },
+  { es: "¡Aguas!", en: "Watch out!", note: "From when people shouted it before tossing water out the window." },
+  { es: "Me late.", en: "I like it. Sounds good to me.", note: "¿Unos tacos? Me late." },
+  { es: "¡Órale!", en: "Wow! / Come on! / OK, let's do it!", note: "One word, a dozen meanings. The tone tells you which." },
+  { es: "¿Neta?", en: "For real?", note: "La neta means the truth. Neta, neta: honestly." },
+  { es: "Ni modo.", en: "Oh well. Nothing to be done.", note: "The shrug you say out loud." },
+  { es: "Ya merito.", en: "Almost there.", note: "A very Mexican little word. Keep going, ya merito." },
+  { es: "Está de pelos.", en: "It's awesome.", note: "Literally 'it's of hairs.' Don't ask, just use it." },
+  { es: "Me cae bien.", en: "I like him (or her).", note: "For people. For things, use me gusta." },
+  { es: "¡No manches!", en: "No way!", note: "The polite version. You'll hear stronger ones." },
+  { es: "Me da flojera.", en: "I can't be bothered.", note: "Not today, though. Today you study." },
+  { es: "A poco.", en: "Really? No way?", note: "Said with raised eyebrows: ¿A poco sí?" },
+  { es: "Sale y vale.", en: "Deal. Sounds good.", note: "Or just sale. Short, friendly, very chilango and very tapatío too." },
+  { es: "Poco a poco se anda lejos.", en: "Little by little, you go far.", note: "A dicho for days like this one." },
+  { es: "Camarón que se duerme, se lo lleva la corriente.", en: "The shrimp that falls asleep gets swept away.", note: "You snooze, you lose." },
+  { es: "Más vale tarde que nunca.", en: "Better late than never.", note: "Starting late today? This one's for you." },
+  { es: "¿Mande?", en: "Pardon? / Yes?", note: "The polite Mexican answer when someone calls you or you didn't hear." },
+  { es: "¡Qué oso!", en: "How embarrassing!", note: "Oso is a bear. Nobody knows why." },
+  { es: "Es bien buena onda.", en: "He's (she's) really nice.", note: "Buena onda: good vibes, a good person." },
+  { es: "No te agüites.", en: "Don't be sad. Don't get down.", note: "Agüitado: bummed out." },
+  { es: "Ponte las pilas.", en: "Get with it. Focus up.", note: "Literally 'put your batteries in.'" },
+  { es: "Me cayó el veinte.", en: "The penny dropped. Now I get it.", note: "From old pay phones that took 20-centavo coins." },
+  { es: "De volada.", en: "Right away. In a flash.", note: "Voy de volada: I'm on my way, quick." },
+  { es: "Andar de pata de perro.", en: "To be out and about all day.", note: "Like a dog that never stays home." },
+  { es: "Hacer una vaquita.", en: "To chip in money together.", note: "Everyone puts in a little for the pizza." },
+  { es: "Estoy hasta el gorro.", en: "I'm fed up.", note: "Up to the top of my hat." },
+  { es: "Es bien codo.", en: "He's (she's) really stingy.", note: "Codo is elbow. Picture someone holding their elbow tight." },
+  { es: "Pan comido.", en: "Piece of cake.", note: "Literally 'eaten bread.'" },
+  { es: "¡Ay, Jalisco, no te rajes!", en: "Jalisco, don't back down!", note: "A classic song, and a good motto for a study day in Guadalajara." },
+  { es: "Agarrar la onda.", en: "To get it. To catch on.", note: "¿Agarraste la onda? Did you get it?" },
+  { es: "Hablando de Roma, el burro se asoma.", en: "Speak of the devil.", note: "Talk about Rome, and the donkey shows up." },
+  { es: "Echarse un taco.", en: "To grab a bite.", note: "It doesn't have to be a taco. But it usually is." },
+  { es: "Estar en las nubes.", en: "To be daydreaming.", note: "Back down to earth: it's study time." },
+  { es: "Con todo.", en: "All in. Full force.", note: "How we're doing today's session." },
+  { es: "¿Qué le dijo un pez a otro pez?\n¡Nada!", en: "What did one fish say to the other? Nothing. (Or: it swims.)", note: "Nada means both 'nothing' and 'it swims.'" },
+  { es: "¿Qué hace una abeja en el gimnasio?\n¡Zumba!", en: "What does a bee do at the gym? Zumba!", note: "Zumbar means to buzz." },
+  { es: "¿Cuál es el café más peligroso?\n¡El ex-preso!", en: "What's the most dangerous coffee? The ex-con.", note: "Ex-preso sounds like espresso." },
+  { es: "El que es perico, dondequiera es verde.", en: "A parrot is green wherever it goes.", note: "Talent shows up anywhere." },
+];
+const dayNum = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+let fraseShift = 0;
+const todaysFrase = () => FRASES[((dayNum() + fraseShift) % FRASES.length + FRASES.length) % FRASES.length];
+function showFrase() {
+  const f = todaysFrase();
+  $("fes").textContent = f.es; $("fen").textContent = f.en; $("fnote").textContent = f.note;
+  $("oquote").innerHTML = `<small class="lab">Frase del día</small><b>${f.es}</b><small>${f.en} ${f.note}</small>`;
+}
+
+// ---- Quick add (sample: a small built-in dictionary stands in for the real lookup) ----
+const DICT = {
+  chamba: ["noun · Mexico, informal", "job; work", "Ando buscando chamba.", "I'm looking for work."],
+  neta: ["noun · Mexico, informal", "the truth; for real", "¿Neta? No te creo.", "For real? I don't believe you."],
+  chido: ["adjective · Mexico, informal", "cool; great", "Qué chido está tu departamento.", "Your apartment is really cool."],
+  apapachar: ["verb · Mexico", "to cuddle; to comfort with affection", "Ven, te apapacho.", "Come here, let me give you a hug."],
+  antojo: ["noun", "craving", "Tengo antojo de unos tacos.", "I'm craving some tacos."],
+  cuate: ["noun · Mexico, informal", "buddy; friend", "Es mi cuate de la prepa.", "He's my buddy from high school."],
+  chela: ["noun · Mexico, informal", "beer", "¿Nos echamos unas chelas?", "Shall we have a few beers?"],
+  aguas: ["interjection · Mexico, informal", "watch out!", "¡Aguas con el perro!", "Watch out for the dog!"],
+  tianguis: ["noun · Mexico", "open-air street market", "Los domingos vamos al tianguis.", "On Sundays we go to the street market."],
+  ahorita: ["adverb · Mexico", "right now, or in a little while (it depends!)", "Ahorita lo hago.", "I'll do it in a bit."],
+  madrugar: ["verb", "to get up very early", "Mañana hay que madrugar.", "Tomorrow we have to get up early."],
+  desvelarse: ["verb", "to stay up late", "Me desvelé viendo series.", "I stayed up late watching shows."],
+  "canción": ["noun", "song", "Esa canción me encanta.", "I love that song."],
+  "mañana": ["noun / adverb", "morning; tomorrow", "Nos vemos mañana en la mañana.", "See you tomorrow morning."],
+};
+const norm = (w) => w.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[¡!¿?.,]/g, "");
+const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+const added = [];
+function qaOpen() { $("qa").classList.add("on"); $("qares").innerHTML = ""; $("qain").value = ""; setTimeout(() => $("qain").focus(), 50); qaRecent(); }
+function qaClose() { $("qa").classList.remove("on"); }
+function qaRecent() { $("qarecent").innerHTML = added.length ? `<small>Added today</small>${added.map((w) => `<span>${w}</span>`).join("")}` : ""; }
+function qaLookup(raw) {
+  const typed = raw.trim(); if (!typed) return;
+  $("qares").innerHTML = `<div class="qa-wait">Looking up <b>${typed}</b>…</div>`;
+  setTimeout(() => {
+    const n = norm(typed), keys = Object.keys(DICT), exact = keys.find((k) => norm(k) === n);
+    if (exact) return qaShow(exact, exact !== typed.toLowerCase() ? `Spelling fixed: <b>${typed}</b> → <b>${exact}</b>` : "");
+    const best = keys.map((k) => [k, lev(n, norm(k))]).sort((a, b) => a[1] - b[1])[0];
+    if (best && best[1] <= 2) { $("qares").innerHTML = `<div class="qa-sug"><span class="ic">✎</span><div>Did you mean <a data-pick="${best[0]}">${best[0]}</a>?<small>You typed “${typed}”. <a data-keep="${typed}">Keep my spelling</a></small></div></div>`; return; }
+    $("qares").innerHTML = `<div class="qa-wait">In the real version this looks up any word or phrase. For the sample, try <a data-pick="chamba">chamba</a>, <a data-pick="apapachar">apapachar</a>, <a data-pick="tianguis">tianguis</a>, or a misspelling like <a data-try="chamva">chamva</a> or <a data-try="cancion">cancion</a>.</div>`;
+  }, 550);
+}
+function qaShow(w, fix) {
+  const [pos, en, ex, exen] = DICT[w];
+  $("qares").innerHTML = `${fix ? `<div class="qa-fix">✓ ${fix}</div>` : ""}<div class="qa-word"><b>${w}</b><span>${pos}</span></div>
+    <div class="qa-en">${en}</div><div class="qa-ex"><i>${ex}</i><small>${exen}</small></div>
+    <input class="qa-note" placeholder="Where did you hear it? (optional)"><a class="cta qa-add" data-add="${w}">Add to my cards</a>`;
+}
+function toast(msg) { $("toast").innerHTML = msg; $("toast").classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => $("toast").classList.remove("on"), 2600); }
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-qa],[data-pick],[data-keep],[data-try],[data-add],#qax,#fsave");
+  if (!t) { if (e.target.id === "qa") qaClose(); return; }
+  if (t.matches("[data-qa]")) qaOpen();
+  else if (t.id === "qax") qaClose();
+  else if (t.dataset.pick) { $("qain").value = t.dataset.pick; qaShow(t.dataset.pick, ""); }
+  else if (t.dataset.try) { $("qain").value = t.dataset.try; qaLookup(t.dataset.try); }
+  else if (t.dataset.keep) { $("qares").innerHTML = `<div class="qa-word"><b>${t.dataset.keep}</b><span>your spelling</span></div><input class="qa-note" placeholder="What does it mean?"><a class="cta qa-add" data-add="${t.dataset.keep}">Add to my cards</a>`; }
+  else if (t.dataset.add) { added.unshift(t.dataset.add); qaRecent(); $("qares").innerHTML = ""; $("qain").value = ""; $("qain").focus(); toast(`Added <b>${t.dataset.add}</b>. It shows up in tomorrow's flashcards.`); }
+  else if (t.id === "fsave") toast(`Saved <b>${todaysFrase().es}</b> to your cards.`);
+});
+$("qaform").onsubmit = (e) => { e.preventDefault(); qaLookup($("qain").value); };
+addEventListener("keydown", (e) => { if (e.key === "Escape") qaClose(); });
+
+[["violet-purple", "amarillo"], ["bougainvillea-magenta", "talavera"], ["orchid-pink", "barro"], ["snake-laurentii", "terra"]].forEach(([id, pot], i) => { const v = V(id); $("i" + (i + 1)).innerHTML = drawPlant(v.type, pot, .12, v.opts); });
+if (q.get("f")) fraseShift = +q.get("f");
+showFrase(); $("b-frase").onclick = () => { fraseShift++; showFrase(); };
+go((location.hash.replace("#", "") || "welcome"));
 </script>
 </body>
 </html>
