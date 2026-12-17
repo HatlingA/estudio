@@ -1,0 +1,168 @@
+// Syncs the whole study state to one private row in Supabase.
+// Each sync: download the saved copy, merge it with this device's copy, upload the result.
+// Merging is per card / per day, so studying on the phone and the computer never overwrite each other.
+(() => {
+  "use strict";
+  const cfg = window.ESTUDIO_CONFIG || {};
+  const configured = !!(cfg.supabaseUrl && cfg.supabaseKey);
+  const E = () => window.__estudio;
+  const t = (k, v) => E().t(k, v);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const LAST = "estudio.lastSync";
+
+  let client = null, user = null, status = configured ? "signedout" : "off";
+  let debounce = null, busy = false, again = false, message = "";
+
+  // ---------- merge ----------
+  function elapsedOf(tm) { return (tm.elapsed || 0) + (tm.since ? Date.now() - tm.since : 0); }
+  function mergeDay(a, b) {
+    if (!a) return b; if (!b) return a;
+    const out = { ...a };
+    const pickA = (a.bupd || 0) >= (b.bupd || 0);
+    out.blocks = { ...(pickA ? a.blocks : b.blocks) };
+    out.bupd = Math.max(a.bupd || 0, b.bupd || 0);
+    out.timers = {};
+    for (const id of new Set([...Object.keys(a.timers || {}), ...Object.keys(b.timers || {})])) {
+      const ta = (a.timers || {})[id], tb = (b.timers || {})[id];
+      out.timers[id] = !ta ? tb : !tb ? ta : (elapsedOf(ta) >= elapsedOf(tb) ? ta : tb);
+    }
+    out.newSeen = Math.max(a.newSeen || 0, b.newSeen || 0);
+    out.chunks = Math.max(a.chunks || 0, b.chunks || 0);
+    return out;
+  }
+  function merge(a, b) {
+    if (!b || !b.cards) return a;
+    if (!a || !a.cards) return b;
+    const out = { ...a };
+    out.created = a.created < b.created ? a.created : b.created;
+    out.lang = (b.langAt || 0) > (a.langAt || 0) ? b.lang : a.lang;
+    out.langAt = Math.max(a.langAt || 0, b.langAt || 0);
+    out.updated = Math.max(a.updated || 0, b.updated || 0);
+
+    out.deleted = { ...(a.deleted || {}) };
+    for (const [id, ts] of Object.entries(b.deleted || {})) out.deleted[id] = Math.max(ts, out.deleted[id] || 0);
+
+    out.cards = {};
+    for (const id of new Set([...Object.keys(a.cards), ...Object.keys(b.cards)])) {
+      const ca = a.cards[id], cb = b.cards[id];
+      const c = !ca ? cb : !cb ? ca : ((cb.updated || 0) > (ca.updated || 0) ? cb : ca);
+      if (out.deleted[id] && out.deleted[id] >= (c.updated || 0)) continue;
+      out.cards[id] = c;
+    }
+
+    const seen = new Set(), log = [];
+    for (const l of [...(a.log || []), ...(b.log || [])]) {
+      const k = l.t + "|" + l.id; if (seen.has(k)) continue; seen.add(k); log.push(l);
+    }
+    out.log = log.sort((x, y) => x.t - y.t);
+
+    out.days = {};
+    for (const k of new Set([...Object.keys(a.days || {}), ...Object.keys(b.days || {})])) out.days[k] = mergeDay((a.days || {})[k], (b.days || {})[k]);
+    return out;
+  }
+
+  // ---------- network ----------
+  async function syncNow() {
+    if (!client || !user) return;
+    if (busy) { again = true; return; }
+    busy = true; setStatus("syncing");
+    try {
+      const { data, error } = await client.from("study_state").select("data").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      const local = E().state;
+      const merged = data ? merge(local, data.data) : local;
+      if (JSON.stringify(merged) !== JSON.stringify(local)) E().setState(merged);
+      const { error: e2 } = await client.from("study_state")
+        .upsert({ user_id: user.id, data: merged, updated_at: new Date().toISOString() });
+      if (e2) throw e2;
+      localStorage.setItem(LAST, String(Date.now()));
+      setStatus("ok");
+    } catch (err) {
+      console.error("Sync failed:", err);
+      message = err && err.message ? err.message : String(err);
+      setStatus("error");
+    }
+    busy = false;
+    if (again) { again = false; syncNow(); }
+  }
+  function changed() {
+    if (!user) return;
+    clearTimeout(debounce);
+    debounce = setTimeout(syncNow, 2500);
+  }
+
+  // ---------- account box (on the My cards page) ----------
+  function setStatus(s) {
+    status = s;
+    const dot = document.getElementById("sync-dot");
+    if (dot) { dot.className = "sync-dot " + s; dot.title = t("sync_" + s); dot.hidden = s === "off"; }
+    if (document.getElementById("sync-box")) renderBox();
+  }
+  function lastSyncText() {
+    const ts = Number(localStorage.getItem(LAST) || 0);
+    if (!ts) return "";
+    return new Date(ts).toLocaleString(E().state.lang === "es" ? "es-MX" : "en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  }
+  function renderBox() {
+    const box = document.getElementById("sync-box"); if (!box) return;
+    if (!configured) { box.innerHTML = `<h2>${t("sync_title")}</h2><p class="small muted">${t("sync_off_help")}</p>`; return; }
+    if (!client) { box.innerHTML = `<h2>${t("sync_title")}</h2><p class="small muted">${t("sync_error")}</p>`; return; }
+    if (user) {
+      box.innerHTML = `<h2>${t("sync_title")}</h2>
+        <p class="small">${t("sync_signed_in", { email: esc(user.email) })}<br>
+        <span class="muted">${status === "error" ? `${t("sync_error")} <small>(${esc(message)})</small>` : status === "syncing" ? t("sync_syncing") : lastSyncText() ? t("sync_last", { when: esc(lastSyncText()) }) : ""}</span></p>
+        <div class="row wrap"><button data-sync="now">${t("sync_now")}</button><button class="ghost" data-sync="out">${t("sign_out")}</button></div>`;
+      return;
+    }
+    box.innerHTML = `<h2>${t("sync_title")}</h2>
+      <p class="small muted">${t("sync_help")}</p>
+      <form id="auth-form" class="stack">
+        <input name="email" type="email" autocomplete="email" placeholder="${t("email")}" required>
+        <input name="password" type="password" autocomplete="current-password" placeholder="${t("password")}" minlength="8" required>
+        <div class="row wrap"><button class="primary" type="submit" data-mode="in">${t("sign_in")}</button><button type="submit" data-mode="up" class="ghost">${t("create_account")}</button></div>
+        ${message ? `<p class="small">${esc(message)}</p>` : ""}
+      </form>`;
+    const form = document.getElementById("auth-form");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mode = (e.submitter && e.submitter.dataset.mode) || "in";
+      const fd = new FormData(form), email = String(fd.get("email")).trim(), password = String(fd.get("password"));
+      message = "…"; renderBox();
+      const res = mode === "up"
+        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+        : await client.auth.signInWithPassword({ email, password });
+      if (res.error) message = res.error.message;
+      else if (mode === "up" && !res.data.session) message = t("check_email");
+      else message = "";
+      renderBox();
+    });
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-sync]"); if (!b) return;
+    if (b.dataset.sync === "now") syncNow();
+    if (b.dataset.sync === "out") { await client.auth.signOut(); }
+  });
+
+  // ---------- start ----------
+  function start() {
+    if (!configured) { setStatus("off"); return; }
+    if (!window.supabase || !window.supabase.createClient) { setStatus("error"); message = "Could not load the sync library."; return; }
+    client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    client.auth.onAuthStateChange((_event, session) => {
+      const was = user && user.id;
+      user = session ? session.user : null;
+      setStatus(user ? "ok" : "signedout");
+      if (user && user.id !== was) syncNow();
+      E().render();
+    });
+    // Catch up whenever the app comes back to the screen, and push before it goes away.
+    document.addEventListener("visibilitychange", () => { if (user) syncNow(); });
+    setInterval(() => { if (user && !document.hidden) syncNow(); }, 5 * 60 * 1000);
+  }
+
+  window.EstudioSync = {
+    changed, syncNow, merge, renderBox,
+    needsSignIn: () => configured && !!client && !user,
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();

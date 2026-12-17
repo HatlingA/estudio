@@ -6,6 +6,11 @@
   <meta name="theme-color" content="#f6f4ef">
   <title>Estudio</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Estudio">
 </head>
 <body>
   <div class="top">
@@ -17,6 +22,7 @@
         <a href="#cards" data-r="cards" id="nav-cards">My cards</a>
         <a href="#progress" data-r="progress" id="nav-progress">Progress</a>
       </nav>
+      <span id="sync-dot" class="sync-dot" hidden></span>
       <button id="lang" class="lang" aria-label="Language">ES</button>
     </div>
   </div>
@@ -25,5 +31,8 @@
   <script src="js/deck.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="js/sync.js"></script>
 </body>
 </html>

@@ -1,1 +1,32 @@
-# estudio
+# Estudio
+
+A calm daily Spanish study site (Mexican Spanish). It opens on today's plan: flashcards, reading, verb conjugations and the focus of the day, each with a timer.
+
+Plain HTML, CSS and JavaScript: no build step. Serve the folder as static files.
+
+- `index.html`: page shell
+- `js/app.js`: Today screen, flashcards (spaced repetition), cards, progress
+- `js/deck.js`: 300-card starter deck
+- `js/i18n.js`: English and Spanish interface text, weekly topics and prompts
+- `js/sync.js`: sync between devices through Supabase (one private row per user)
+- `js/config.js`: Supabase project URL and publishable key (public by design; never the secret key)
+
+## Supabase table
+
+```sql
+create table public.study_state (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.study_state enable row level security;
+create policy "read own" on public.study_state for select using (auth.uid() = user_id);
+create policy "insert own" on public.study_state for insert with check (auth.uid() = user_id);
+create policy "update own" on public.study_state for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+```
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+```

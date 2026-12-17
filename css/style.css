@@ -174,3 +174,11 @@ i.cal.today { background: #fff; outline: 2px solid var(--ink); outline-offset: -
   .hide-mobile { display: none; }
   .flash { min-height: 13rem; padding: 1.6rem 1rem; }
 }
+
+/* sync indicator */
+.sync-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+.sync-dot.ok { background: var(--accent); }
+.sync-dot.syncing { background: var(--warm); }
+.sync-dot.error { background: var(--danger); }
+.sync-dot.signedout { background: transparent; border: 1.5px solid var(--muted); }
+.banner a { color: inherit; }

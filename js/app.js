@@ -36,7 +36,10 @@
     if (!s || !s.cards) { s = blankState(); seed(s); }
     return s;
   }
-  function save() { S.updated = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); }
+  function save() {
+    S.updated = Date.now(); localStorage.setItem(KEY, JSON.stringify(S));
+    if (window.EstudioSync) window.EstudioSync.changed();
+  }
 
   function seed(s) {
     // Interleave topics so each day's new cards are a mix.
@@ -53,9 +56,12 @@
     return {
       id: id || uid(), en: en.trim(), es: es.trim(), examples: ex && ex.trim() ? [ex.trim()] : [],
       tag: tag || "mine", starter: !!starter, order: order ?? Date.now(),
-      state: "new", due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0, created: Date.now(), updated: Date.now(),
+      state: "new", due: 0, ivl: 0, ease: 2.5, reps: 0, lapses: 0, created: Date.now(),
+      // Starter cards start "untouched" (0) so a brand-new device never overrides real progress when syncing.
+      updated: starter ? 0 : Date.now(),
     };
   }
+  function setBlock(id, on) { const d = getDay(); d.blocks[id] = on; d.bupd = Date.now(); }
   function getDay(k = dayKey()) {
     if (!S.days[k]) S.days[k] = { blocks: {}, timers: {}, newSeen: 0, chunks: 0 };
     return S.days[k];
@@ -176,7 +182,7 @@
       const tm = timer(b.id);
       if (tm.since && elapsedOf(tm) >= blockDur(b.id)) {
         tm.elapsed = blockDur(b.id); tm.since = null; changed = true;
-        getDay().blocks[b.id] = true;
+        setBlock(b.id, true);
         if (!silent) { chime(); toast(`${t("times_up")}: ${t("block_" + b.id)} ✓`); }
       }
     }
@@ -363,7 +369,8 @@
     const f = focusText(dow);
     const focusHtml = `<p>${f.desc}</p>${dow === 2 ? `<p class="small"><b>${t("connectors")}:</b> ${window.CONTENT.connectors.map(esc).join(" · ")}</p>` : ""}`;
 
-    app().innerHTML = `${head}${banner}
+    const syncNote = window.EstudioSync && window.EstudioSync.needsSignIn() ? `<div class="banner soft"><a href="#cards">${t("sync_prompt")}</a></div>` : "";
+    app().innerHTML = `${head}${syncNote}${banner}
       ${block(BLOCKS[0], 1, { title: t("block_cards"), html: cardsHtml })}
       ${block(BLOCKS[1], 2, { title: t("block_reading"), html: readingHtml }, t("reading_paper"))}
       ${block(BLOCKS[2], 3, { title: t("block_verbs"), html: `<p>${t("verbs_desc")}</p>` }, t("verbs_paper"))}
@@ -389,7 +396,7 @@
     const timerBit = isWeekend(new Date()) ? "" : timerControls("cards");
 
     if (!current) {
-      if (!isWeekend(new Date()) && !getDay().blocks.cards) { getDay().blocks.cards = true; save(); }
+      if (!isWeekend(new Date()) && !getDay().blocks.cards) { setBlock("cards", true); save(); }
       app().innerHTML = `<header class="page-head"><h1>${t("review_title")}</h1></header>
         <section class="card calm center"><h2>${t("review_done_title")}</h2><p>${t("review_done_body")}</p>
         <p><a class="btn" href="#today">${t("back_today")}</a></p></section>`;
@@ -460,6 +467,7 @@
     const shown = list.slice(0, 200);
     const status = (c) => c.state === "new" ? t("st_new") : c.state === "learning" ? t("st_learning") : t("due_in", { d: new Date(c.due).toLocaleDateString(S.lang === "es" ? "es-MX" : "en-US", { month: "short", day: "numeric" }) });
     app().innerHTML = `<header class="page-head"><h1>${t("cards_title")}</h1><span class="muted">${t("total_cards", { n: all.length })}</span></header>
+      <section class="card" id="sync-box"></section>
       <section class="card">
         <h2>${t("add_card")}</h2>
         <form id="add-form" class="stack">
@@ -498,6 +506,7 @@
       </section>
       <div id="editor"></div>`;
 
+    if (window.EstudioSync) window.EstudioSync.renderBox();
     $("#add-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -541,7 +550,7 @@
     });
     form.querySelector("[data-act=delete-card]").addEventListener("click", () => {
       if (!confirm(t("delete_confirm"))) return;
-      delete S.cards[c.id]; if (current && current.id === c.id) current = null; save(); box.innerHTML = ""; render();
+      delete S.cards[c.id]; (S.deleted = S.deleted || {})[c.id] = Date.now(); if (current && current.id === c.id) current = null; save(); box.innerHTML = ""; render();
     });
     form.querySelector("[data-act=close-editor]").addEventListener("click", () => { box.innerHTML = ""; });
   }
@@ -649,8 +658,8 @@
     const act = el.dataset.act, id = el.dataset.id;
     if (act === "start") { startTimer(id); render(); }
     else if (act === "pause") { pauseTimer(id); render(); }
-    else if (act === "reset") { resetTimer(id); getDay().blocks[id] = false; save(); render(); }
-    else if (act === "toggle") { const d = getDay(); d.blocks[id] = !d.blocks[id]; if (d.blocks[id]) pauseTimer(id); save(); render(); }
+    else if (act === "reset") { resetTimer(id); setBlock(id, false); save(); render(); }
+    else if (act === "toggle") { const on = !getDay().blocks[id]; setBlock(id, on); if (on) pauseTimer(id); save(); render(); }
     else if (act === "flip") flip();
     else if (act === "grade") doGrade(Number(el.dataset.g));
     else if (act === "edit-current") { if (current) openEditor(current); }
@@ -670,7 +679,7 @@
     if ((e.key === " " || e.key === "Enter") && !flipped && current) { e.preventDefault(); flip(); }
     else if (flipped && ["1", "2", "3", "4"].includes(e.key)) doGrade(Number(e.key));
   });
-  $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; save(); render(); });
+  $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; S.langAt = Date.now(); save(); render(); });
   window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
   // Another tab or device-sync could change storage; also re-check timers when the phone wakes up.
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { S = load(); checkTimers(false); render(); } });
@@ -678,5 +687,10 @@
 
   checkTimers(true);
   render();
-  window.__estudio = { get state() { return S; }, schedule, parseCSV };
+  window.__estudio = {
+    get state() { return S; },
+    // Used by sync: replace local state with a merged copy, without triggering another sync.
+    setState(s) { S = s; localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; render(); },
+    render, t, schedule, parseCSV,
+  };
 })();
