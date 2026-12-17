@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample · Jardín</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  .day   { --bg:#faf8f5; --bg2:#f2eee8; --card:#ffffff; --text:#1d1b19; --muted:#86807a; --hair:rgba(0,0,0,.08); --accent:#2f6b4f; --accentsoft:#e5efe8; --warm:#c4673f; --soil:#5a4232; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 40px rgba(60,40,20,.06); }
+  .night { --bg:#141210; --bg2:#1c1916; --card:#1f1c19; --text:#f4efe8; --muted:#9a928a; --hair:rgba(255,255,255,.08); --accent:#8cc5a4; --accentsoft:#22302a; --warm:#e08a62; --soil:#3a2b21; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 40px rgba(0,0,0,.25); }
+  * { box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; }
+  body { margin:0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.01em; transition: background .5s, color .5s; }
+  a { color: inherit; text-decoration: none; }
+
+  /* demo switch (not part of the design) */
+  .demo { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 50; display:flex; gap:4px; background: rgba(20,20,20,.78); backdrop-filter: blur(12px); padding: 5px; border-radius: 999px; }
+  .demo button { all: unset; cursor: pointer; color:#fff; font: 500 13px Inter, system-ui; padding: 8px 13px; border-radius: 999px; }
+  .demo button.on { background: #fff; color: #000; }
+
+  /* nav */
+  .nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(20px); background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--hair); }
+  .nav .in { max-width: 1000px; margin: 0 auto; height: 52px; display:flex; align-items:center; gap: 30px; padding: 0 22px; font-size: 13px; }
+  .word { font-weight: 600; font-size: 17px; letter-spacing: -.02em; margin-right: auto; }
+  .word span { color: var(--accent); }
+  .nav a { color: var(--muted); } .nav a.on { color: var(--text); }
+  .lang { border: 1px solid var(--hair); border-radius: 999px; padding: 3px 9px; color: var(--muted); }
+
+  section { padding: 0 22px; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+
+  /* hero */
+  .hero { text-align: center; padding-top: 56px; }
+  .eyebrow { color: var(--muted); font-size: 15px; font-weight: 500; }
+  h1 { font-size: clamp(44px, 7vw, 76px); font-weight: 700; letter-spacing: -.04em; line-height: 1.02; margin: 10px 0 12px; }
+  h1 .dim { color: var(--muted); font-weight: 600; }
+  .lede { font-size: clamp(18px, 2.2vw, 22px); color: var(--muted); max-width: 560px; margin: 0 auto; line-height: 1.4; font-weight: 400; }
+  .stage { position: relative; height: 300px; margin: 26px auto 0; width: 260px; }
+  .stage svg { width: 100%; height: 100%; overflow: visible; }
+  .timer { font-size: clamp(76px, 12vw, 120px); font-weight: 200; letter-spacing: -.05em; line-height: 1; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .of { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .controls { display:flex; justify-content:center; align-items:center; gap: 12px; margin-top: 26px; }
+  .round { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--hair); display:grid; place-items:center; color: var(--muted); font-size: 15px; background: var(--card); }
+  .cta { background: var(--text); color: var(--bg); border-radius: 999px; padding: 14px 30px; font-size: 17px; font-weight: 500; }
+  .saved { display:flex; justify-content:center; align-items:center; gap: 7px; margin-top: 22px; color: var(--muted); font-size: 14px; }
+  .saved i { width: 8px; height: 8px; border-radius: 50%; background: var(--hair); }
+  .saved i.on { background: var(--accent); }
+  .seg { display:inline-flex; margin-top: 18px; padding: 3px; border-radius: 10px; background: var(--bg2); font-size: 13px; }
+  .seg span { padding: 5px 12px; border-radius: 8px; color: var(--muted); }
+  .seg span.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); font-weight: 500; }
+
+  /* garden shelf */
+  .garden { padding-top: 110px; }
+  h2 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 700; letter-spacing: -.035em; margin: 0; text-align: center; }
+  h2 .dim { color: var(--muted); }
+  .shelfwrap { margin-top: 40px; }
+  .shelf { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; border-bottom: 1px solid var(--hair); padding-bottom: 0; }
+  .pot { height: 190px; }
+  .pot svg { width: 100%; height: 100%; overflow: visible; }
+  .labels { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; margin-top: 14px; }
+  .labels b { display:block; font-weight: 600; font-size: 15px; }
+  .labels span { color: var(--muted); font-size: 13px; }
+  .labels .now b { color: var(--accent); }
+
+  /* two cards */
+  .pair { padding-top: 110px; }
+  .cards { display:grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px; }
+  .card { background: var(--card); border-radius: 26px; padding: 30px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 4px; font-size: 22px; letter-spacing: -.02em; font-weight: 600; }
+  .card p.sub { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  .week div { display:flex; justify-content:space-between; padding: 11px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+  .week div span { color: var(--muted); }
+  .week .today { color: var(--accent); font-weight: 600; } .week .today span { color: var(--accent); }
+  .big { font-size: 64px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+  .dots { display:grid; grid-template-columns: repeat(5, 18px); gap: 9px; margin-top: 22px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--hair); }
+  .dots .f { background: var(--accent); border-color: var(--accent); }
+  .dots .c { border: 5px solid var(--accent); opacity: .55; }
+  .dots .t { border: 1.5px dashed var(--accent); }
+  .legend { color: var(--muted); font-size: 12px; margin-top: 14px; }
+
+  /* greenhouse */
+  .greenhouse { padding: 110px 22px 140px; text-align: center; }
+  .collection { display:flex; justify-content:center; gap: 18px; flex-wrap: wrap; margin-top: 36px; }
+  .mini { width: 92px; }
+  .mini svg { width: 92px; height: 110px; overflow: visible; }
+  .mini small { display:block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .mini.locked svg { opacity: .16; filter: grayscale(1); }
+  .count { color: var(--muted); margin-top: 10px; font-size: 17px; }
+
+  /* focus mode */
+  .focus { position: fixed; inset: 0; z-index: 40; background: var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; opacity: 0; pointer-events: none; transition: opacity .5s; }
+  .focus.on { opacity: 1; pointer-events: auto; }
+  .focus .corner { position:absolute; top: 22px; font-size: 14px; color: var(--muted); }
+  .focus .l { left: 26px; } .focus .r { right: 26px; }
+  .focus .stage { height: 360px; width: 300px; margin: 0; }
+  .focus .timer { font-size: clamp(100px, 18vw, 190px); }
+  .focus .what { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: .02em; margin-bottom: 28px; }
+
+  /* plant life */
+  .sway { transform-origin: 100px 182px; animation: sway 7s ease-in-out infinite; }
+  @keyframes sway { 0%,100% { transform: rotate(-.8deg); } 50% { transform: rotate(.8deg); } }
+
+  @media (max-width: 720px) {
+    .nav a:not(.on) { display:none; }
+    .cards { grid-template-columns: 1fr; }
+    .shelf, .labels { gap: 4px; }
+    .pot { height: 130px; }
+    .stage { height: 250px; width: 220px; }
+    .labels span { font-size: 11px; }
+  }
+</style>
+</head>
+<body class="day">
+
+<nav class="nav"><div class="in">
+  <a class="word">estudio<span>.</span></a>
+  <a class="on">Today</a><a>Flashcards</a><a>Cheat sheets</a><a>Progress</a><span class="lang">ES</span>
+</div></nav>
+
+<section class="hero"><div class="wrap">
+  <div class="eyebrow">Wednesday, December 16</div>
+  <h1>Step 2. <span class="dim">Reading.</span></h1>
+  <p class="lede">Read your book. Save at least five words or chunks along the way.</p>
+  <div class="stage" id="hero-stage"></div>
+  <div class="timer" id="hero-timer">17:42</div>
+  <div class="of">of 25 minutes</div>
+  <div class="controls"><span class="round">−5</span><span class="cta" id="start">Start focus</span><span class="round">+5</span></div>
+  <div class="saved"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><span>&nbsp;3 of 5 saved</span></div>
+  <div class="seg"><span>30</span><span>60</span><span class="on">90 min today</span><span>120</span></div>
+</div></section>
+
+<section class="garden"><div class="wrap">
+  <h2>Today’s garden. <span class="dim">One plant per step.</span></h2>
+  <div class="shelfwrap">
+    <div class="shelf">
+      <div class="pot" id="p1"></div><div class="pot" id="p2"></div><div class="pot" id="p3"></div><div class="pot" id="p4"></div>
+    </div>
+    <div class="labels">
+      <div><b>Flashcards</b><span>Golden pothos · grown</span></div>
+      <div class="now"><b>Reading</b><span>Monstera · growing</span></div>
+      <div><b>My 3 verbs</b><span>Echeveria · next</span></div>
+      <div><b>Writing</b><span>Snake plant · later</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="pair"><div class="wrap">
+  <h2>Every day counts. <span class="dim">Even the small ones.</span></h2>
+  <div class="cards">
+    <div class="card week"><h3>This week</h3><p class="sub">Tap any day to see or do it.</p>
+      <div><b>Monday</b><span>Grammar, written</span></div>
+      <div><b>Tuesday</b><span>Storytelling</span></div>
+      <div class="today"><b>Wednesday</b><span>Writing · today</span></div>
+      <div><b>Thursday</b><span>Grammar, spoken</span></div>
+      <div><b>Friday</b><span>Record &amp; review</span></div>
+    </div>
+    <div class="card"><h3>December</h3><p class="sub">Weekdays only. Weekends are for living.</p>
+      <div class="big">6 <span style="font-size:20px;font-weight:500;letter-spacing:-.01em;color:var(--muted)">day streak</span></div>
+      <div class="dots">
+        <i></i><i class="f"></i><i class="f"></i><i class="c"></i><i class="f"></i>
+        <i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="c"></i>
+        <i class="f"></i><i class="f"></i><i class="t"></i><i></i><i></i>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div class="legend">● full day &nbsp; ◎ flashcards only &nbsp; ○ not yet</div>
+    </div>
+  </div>
+</div></section>
+
+<section class="greenhouse"><div class="wrap">
+  <h2>Your greenhouse.</h2>
+  <div class="count">Every finished step adds a plant. Collect every variety.</div>
+  <div class="collection" id="collection"></div>
+  <div class="count" style="font-size:14px">5 of 24 varieties · next up: Marble Queen pothos</div>
+</div></section>
+
+<div class="focus" id="focus">
+  <span class="corner l" id="exit">← Exit focus</span>
+  <span class="corner r">Rain · soft</span>
+  <div class="what">Reading · your book</div>
+  <div class="stage" id="focus-stage"></div>
+  <div class="timer" id="focus-timer">17:42</div>
+  <div class="controls"><span class="round">❚❚</span><span class="cta">+ Save a word</span></div>
+</div>
+
+<div class="demo">
+  <button id="b-day" class="on">Day</button><button id="b-night">Night</button><button id="b-focus">Focus mode</button><button id="b-grow">▶ Watch it grow</button>
+</div>
+
+<script>
+// ---------- tiny plant engine: every plant is drawn from its growth (0 → 1) ----------
+const cubic = (p0, p1, p2, p3, t) => { const u = 1 - t; return [u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0], u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1]]; };
+const clamp = (x) => Math.max(0, Math.min(1, x));
+function stemPath(c, g) { if (g <= 0) return ""; let d = ""; const n = 40; for (let i = 0; i <= n * g; i++) { const [x, y] = cubic(...c, i / n); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); } return d; }
+function angleAt(c, t) { const a = cubic(...c, Math.max(0, t - .02)), b = cubic(...c, Math.min(1, t + .02)); return Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI; }
+
+const POTS = {
+  white: { body: "#f3f1ec", rim: "#e4e0d8", shade: "#d9d4cb" },
+  terra: { body: "#c97c57", rim: "#b56a47", shade: "#a85f3f" },
+  sage:  { body: "#9db5a2", rim: "#8aa490", shade: "#7d9783" },
+  char:  { body: "#3b3835", rim: "#2c2a28", shade: "#25231f" },
+};
+function pot(kind) {
+  const p = POTS[kind];
+  return `<path d="M58 184 L142 184 L134 236 Q133 240 128 240 L72 240 Q67 240 66 236 Z" fill="${p.body}"/>
+    <path d="M58 184 L142 184 L141 190 L59 190 Z" fill="${p.shade}" opacity=".5"/>
+    <rect x="52" y="174" width="96" height="12" rx="4" fill="${p.rim}"/>
+    <ellipse cx="100" cy="176" rx="44" ry="4" fill="var(--soil)"/>`;
+}
+const HEART = "M0 0 C -10 -3 -14 -14 -7 -20 C -3 -23 0 -20 0 -17 C 0 -20 3 -23 7 -20 C 14 -14 10 -3 0 0Z";
+function leaf(shape, x, y, rot, s, fill, extra = "") {
+  if (s <= 0) return "";
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})"><path d="${shape}" fill="${fill}"/>${extra}</g>`;
+}
+const PLANTS = {
+  pothos(g) { // vines that climb out and trail over the rim
+    const vines = [
+      [[100,176],[80,120],[30,130],[34,232]],
+      [[102,176],[125,110],[176,128],[168,224]],
+      [[100,176],[96,140],[112,108],[118,86]],
+    ];
+    let s = "";
+    vines.forEach((c, vi) => {
+      const vg = clamp(g * 1.25 - vi * .12);
+      s += `<path d="${stemPath(c, vg)}" fill="none" stroke="#4f7d3f" stroke-width="2.2" stroke-linecap="round"/>`;
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8; if (vg < t) continue;
+        const [x, y] = cubic(...c, t), side = i % 2 ? 1 : -1;
+        const grow = clamp((vg - t) / .12);
+        const col = i % 3 === 0 ? "#cdbb4e" : (i % 2 ? "#5f9440" : "#6fa64b");
+        s += leaf(HEART, x, y, angleAt(c, t) + 90 + side * 55, grow * (0.9 + (i % 3) * .12), col,
+          `<path d="M0 -1 L0 -15" stroke="#ffffff55" stroke-width=".8"/>`);
+      }
+    });
+    return s;
+  },
+  monstera(g) {
+    const stems = [ [[100,176],[100,140],[100,104],[100,70], 0], [[100,176],[96,140],[78,112],[62,92], -38], [[100,176],[104,134],[120,106],[140,84], 34] ];
+    const cuts = [[-29,-18,-11,-24],[-33,-34,-12,-39],[-26,-50,-9,-52],[29,-18,11,-24],[33,-34,12,-39],[26,-50,9,-52]];
+    let s = "";
+    stems.forEach((st, i) => {
+      const c = st.slice(0, 4), sg = clamp(g * 1.5 - i * .28);
+      if (!sg) return;
+      s += `<path d="${stemPath(c, sg)}" fill="none" stroke="#3f6b3c" stroke-width="3" stroke-linecap="round"/>`;
+      const lg = clamp((sg - .15) / .6); if (!lg) return;
+      const [x, y] = cubic(...c, sg);
+      // young leaves are whole; the splits appear as the leaf matures
+      const slits = lg > .7 ? cuts.map(([a,b,c2,d]) => `<path d="M${a} ${b} L${c2} ${d}" stroke="var(--bg)" stroke-width="3.4" stroke-linecap="round"/>`).join("") : "";
+      s += leaf("M0 0 C -30 -4 -40 -44 -4 -66 C 0 -68 4 -68 6 -64 C 40 -44 30 -4 0 0Z", x, y, st[4], .35 + .65 * lg,
+        i === 0 ? "#2f6a3b" : "#3b7a45", `<path d="M0 -2 C 0 -30 2 -50 3 -64" stroke="#ffffff40" stroke-width="1.4" fill="none"/>${slits}`);
+    });
+    return s;
+  },
+  echeveria(g) { // rosette, rings open from the center
+    let s = "";
+    const rings = [ {n: 9, len: 36, spread: 82, col: "#9cc0b1"}, {n: 7, len: 30, spread: 62, col: "#a9cbbd"}, {n: 5, len: 24, spread: 40, col: "#b9d6c9"}, {n: 3, len: 18, spread: 18, col: "#cbe2d7"} ];
+    rings.forEach((r, ri) => {
+      const rg = clamp(g * 1.6 - (3 - ri) * .2);
+      for (let i = 0; i < r.n; i++) {
+        const a = -r.spread + (2 * r.spread) * (r.n === 1 ? .5 : i / (r.n - 1));
+        s += leaf(`M0 0 C -9 -8 -9 -${r.len*.7} 0 -${r.len} C 9 -${r.len*.7} 9 -8 0 0Z`, 100, 176, a, rg, r.col,
+          `<path d="M0 -${r.len} l0 -3" stroke="#d98c8c" stroke-width="2.4" stroke-linecap="round"/>`);
+      }
+    });
+    return s;
+  },
+  snake(g) { // upright sword leaves
+    const leaves = [ [-14, -9, 1.0], [12, 7, .9], [-2, -2, 1.15], [24, 14, .7], [-26, -16, .75] ];
+    let s = "";
+    leaves.forEach(([dx, rot, h], i) => {
+      const lg = clamp(g * 1.35 - i * .1); if (!lg) return;
+      const H = 128 * h * lg;
+      s += `<g transform="translate(${100 + dx} 178) rotate(${rot})">
+        <path d="M-7 0 C -9 -${H*.4} -5 -${H*.85} 0 -${H} C 5 -${H*.85} 9 -${H*.4} 7 0Z" fill="#2f5a3a" stroke="#d6c86a" stroke-width="1.6"/>
+        ${[.2,.35,.5,.65,.8].map(k => `<path d="M-5 -${H*k} q5 -4 10 0" stroke="#4d7d55" stroke-width="1.6" fill="none"/>`).join("")}</g>`;
+    });
+    return s;
+  },
+};
+function plantSVG(type, potKind, g, done) {
+  return `<svg viewBox="0 0 200 245" aria-hidden="true"><g class="sway">${PLANTS[type](g)}</g>${pot(potKind)}${
+    g <= 0 ? `<circle cx="100" cy="174" r="2.5" fill="#8b6a4e"/>` : ""}</svg>`;
+}
+
+// ---------- sample state ----------
+const TODAY = [ ["pothos", "white", 1], ["monstera", "terra", .29], ["echeveria", "sage", 0], ["snake", "char", 0] ];
+const DUR = 25 * 60;
+let g = .29;
+function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+function draw() {
+  TODAY[1][2] = g;
+  TODAY.forEach(([t, p, gg], i) => document.getElementById("p" + (i + 1)).innerHTML = plantSVG(t, p, gg));
+  document.getElementById("hero-stage").innerHTML = plantSVG("monstera", "terra", g);
+  document.getElementById("focus-stage").innerHTML = plantSVG("monstera", "terra", g);
+  const left = fmt(DUR * (1 - g));
+  document.getElementById("hero-timer").textContent = left;
+  document.getElementById("focus-timer").textContent = left;
+}
+// greenhouse collection
+const COLL = [ ["pothos","white",1,"Golden pothos"], ["monstera","terra",1,"Monstera"], ["echeveria","sage",1,"Echeveria"], ["snake","char",1,"Snake plant"], ["pothos","sage",1,"Neon pothos"],
+               ["pothos","white",1,"Marble Queen"], ["monstera","white",1,"Thai Constellation"], ["echeveria","terra",1,"Lola"], ["snake","white",1,"Moonshine"] ];
+document.getElementById("collection").innerHTML = COLL.map(([t, p, gg, name], i) =>
+  `<div class="mini ${i > 4 ? "locked" : ""}">${plantSVG(t, p, gg)}<small>${i > 4 ? "?" : name}</small></div>`).join("");
+draw();
+
+// ---------- demo controls ----------
+const btn = (id) => document.getElementById(id);
+function mode(m) {
+  document.body.className = m === "night" ? "night" : (m === "day" ? "day" : document.body.className);
+  if (m === "day" || m === "night") { btn("b-day").classList.toggle("on", m === "day"); btn("b-night").classList.toggle("on", m === "night"); }
+}
+btn("b-day").onclick = () => mode("day");
+btn("b-night").onclick = () => mode("night");
+const setFocus = (on) => { btn("focus").classList.toggle("on", on); btn("b-focus").classList.toggle("on", on); };
+btn("b-focus").onclick = () => setFocus(!btn("focus").classList.contains("on"));
+btn("start").onclick = () => setFocus(true);
+btn("exit").onclick = () => setFocus(false);
+let anim = null;
+btn("b-grow").onclick = () => {
+  cancelAnimationFrame(anim); const t0 = performance.now();
+  const step = (now) => { g = clamp((now - t0) / 9000); draw(); if (g < 1) anim = requestAnimationFrame(step); };
+  anim = requestAnimationFrame(step);
+};
+// open on the right theme for the time of day, or ?night / ?focus for screenshots
+const q = location.search;
+if (q.includes("night")) mode("night"); else if (!q.includes("day")) mode(new Date().getHours() >= 7 && new Date().getHours() < 19 ? "day" : "night");
+if (q.includes("focus")) setFocus(true);
+if (q.includes("grown")) { g = .85; draw(); }
+</script>
+</body>
+</html>
