@@ -172,7 +172,23 @@
     setInterval(() => { if (user && !document.hidden) syncNow(); }, 5 * 60 * 1000);
   }
 
+  // Quick add: ask the "lookup" function (Claude, running on Supabase) to check spelling and define a word or phrase.
+  async function lookup(text) {
+    if (!client) return { status: "offline" };
+    if (!user) return { status: "signin" };
+    try {
+      const { data, error } = await client.functions.invoke("lookup", { body: { text } });
+      if (error) {
+        let code = "";
+        try { const j = await error.context.json(); code = j && j.error; } catch (e) { /* no body */ }
+        const missing = error.name === "FunctionsFetchError" || code === "not_set_up" || (error.context && error.context.status === 404);
+        return { status: missing ? "offline" : "error", code };
+      }
+      return data && !data.error ? { status: "ok", data } : { status: "error", code: data && data.error };
+    } catch (e) { return { status: "error" }; }
+  }
   window.EstudioSync = {
+    lookup,
     changed, syncNow, merge, renderBox,
     needsSignIn: () => configured && !!client && !user,
   };

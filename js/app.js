@@ -187,7 +187,15 @@
       order.filter((v) => v.flower).forEach((v) => { if (pick.filter((x) => x.flower).length < 2) take(v); });
       order.filter((v) => !v.flower).forEach((v) => { if (pick.filter((x) => !x.flower).length < 2) take(v); });
       order.forEach(take);
-      d.plants = pick.map((v) => [r(), v.id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      const ord = pick.map((v) => [r(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      // Reading is the step where saved words open flowers, so it always gets a flowering plant.
+      const BLOOMERS = ["bougainvillea", "violet"];
+      if (!BLOOMERS.includes(ord[1].type)) {
+        const fl = ord.findIndex((v) => BLOOMERS.includes(v.type));
+        if (fl >= 0) [ord[1], ord[fl]] = [ord[fl], ord[1]];
+        else ord[1] = order.find((v) => BLOOMERS.includes(v.type) && !ord.includes(v)) || ord[1];
+      }
+      d.plants = ord.map((v) => v.id);
     }
     return d.plants.map((id) => V.find((v) => v.id === id) || V[0]);
   }
@@ -197,12 +205,16 @@
     const tm = d.timers[id]; if (!tm) return 0;
     return Math.min(1, elapsedOf(tm) / blockDur(id, k));
   }
-  function plantSvg(step, k, g = growth(step, k)) { return window.drawVariety(dayPlants(k)[STEPS.indexOf(step)], g); }
+  // The reading plant opens one flower per saved word.
+  const bloomsFor = (step, k = dayKey()) => (step === "reading" ? (S.days[k] && S.days[k].chunks) || 0 : undefined);
+  function varietySvg(v, g, blooms) { return blooms == null ? window.drawVariety(v, g) : window.drawPlant(v.type, v.pot, g, { ...v.opts, blooms }); }
+  function plantSvg(step, k, g = growth(step, k)) { return varietySvg(dayPlants(k)[STEPS.indexOf(step)], g, bloomsFor(step, k)); }
   function updatePlants() {
     $$("[data-plant]").forEach((el) => {
       const id = el.dataset.plant, g = Math.max(growth(id), 0.1); // a small sprout before the timer starts
-      if (el.innerHTML && Math.abs(g - Number(el.dataset.g || -1)) < 0.004) return;
-      el.dataset.g = g; el.innerHTML = plantSvg(id, dayKey(), g);
+      const key = Math.round(g * 250) + "|" + bloomsFor(id);
+      if (el.innerHTML && el.dataset.k === key) return;
+      el.dataset.k = key; el.innerHTML = plantSvg(id, dayKey(), g);
     });
   }
 
@@ -392,20 +404,22 @@
   // =====================================================================
   const app = () => $("#app");
   function route() {
-    const [page, a, b] = (location.hash.replace("#", "") || "today").split("/");
-    return { page: page || "today", a, b };
+    const [page, a, b] = (location.hash.replace("#", "") || "welcome").split("/");
+    return { page: page === "garden" ? "patio" : page || "welcome", a, b };
   }
   function setTheme() {
     const h = new Date().getHours();
     const night = h < 7 || h >= 19;
     document.body.classList.toggle("night", night); document.body.classList.toggle("day", !night);
-    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#141210" : "#faf8f5";
+    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#1a1626" : "#f8f1e6";
   }
   function render() {
     document.documentElement.lang = S.lang;
     setTheme();
     const r = route();
-    const nav = { today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", garden: "nav_garden" };
+    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", patio: "nav_patio" };
+    document.body.classList.toggle("on-welcome", r.page === "welcome");
+    $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
     $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today")); });
     const { cur } = streaks();
     $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
@@ -414,8 +428,10 @@
     else if (r.page === "cards") renderCards();
     else if (r.page === "sheets") renderSheets(r.a, r.b);
     else if (r.page === "progress") renderProgress(r.a);
-    else if (r.page === "garden") renderGarden();
+    else if (r.page === "patio") renderGarden();
     else if (r.page === "week") renderWeek();
+    else if (r.page === "home") renderHome();
+    else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
     renderOverlays();
     updatePlants();
@@ -439,7 +455,7 @@
     const stepsRow = `<div class="steps">${STEPS.map((s, i) => {
       const done = day.blocks[s], cls = done ? "done" : i === idx ? "now" : "";
       const label = s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s);
-      return `<a class="step ${cls}${i === idx && done ? " sel" : ""}" href="#today/${i + 1}"><small><span>${i + 1} · ${minsOf(s)} ${t("min")}</span>${done ? `<span class="chk">✓</span>` : i === first && !sel ? `<span>${t("now")}</span>` : ""}</small><b>${esc(label)}</b></a>`;
+      return `<a class="step s${i + 1} ${cls}${i === idx && done ? " sel" : ""}" href="#today/${i + 1}"><small><span>${i + 1} · ${minsOf(s)} ${t("min")}</span>${done ? `<span class="chk">✓</span>` : i === first && !sel ? `<span class="nowtag">${t("now")}</span>` : ""}</small><b>${esc(label)}</b></a>`;
     }).join("")}</div>
       <div class="today-meta"><a data-act="times"><b>${t("minutes_today", { n: totalMins() })}</b> · ${t("change")}</a> · <a href="#week">${t("see_week")}</a></div>`;
 
@@ -474,19 +490,20 @@
     if (done) {
       const nxt = STEPS.findIndex((s) => !day.blocks[s]);
       cta = nxt >= 0 ? `<a class="cta" href="#today/${nxt + 1}">${t("next_step", { name: esc(nxt === 3 ? fi.title : stepName(STEPS[nxt])) })} →</a>` : `<a class="cta" href="#today">${t("finish_day")} →</a>`;
-    } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta" data-act="enter-focus">${t("back_focus")}</button>`;
+    } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta pause" data-act="pause" data-id="${id}"><span class="ic">❚❚</span>${t("pause")}</button>`;
     else if (el >= blockDur(id)) cta = `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
-    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? t("resume") : t("start_focus")}</button>`;
+    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `<span class="ic">▶</span>${t("resume")}` : t("start_focus")}</button>`;
+    const paused = !done && !running && el > 0 && el < blockDur(id);
 
     app().innerHTML = `<section class="page center today">
       <div class="eyebrow">${esc(dateTxt)}</div>
-      <h1>${t("step_n", { n: idx + 1 })} <span class="dim">${esc(heading)}.</span></h1>
+      <h1>${t("step_n", { n: idx + 1 })} <span class="h-${id}">${esc(heading)}.</span></h1>
       <p class="lede">${lede}</p>
       <div class="stage" data-plant="${id}" title="${esc(plantName(plants[idx]))}"></div>
       <div class="timer" ${done ? "" : `data-timer="${id}"`}>${done ? "✓" : fmtTime(blockDur(id) - el)}</div>
-      <div class="of">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : t("of_minutes", { n: minsOf(id) })}</div>
+      <div class="of ${paused ? "paused" : ""}">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : paused ? t("paused") : t("of_minutes", { n: minsOf(id) })}</div>
       <div class="controls">${done ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
-      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : el > 0 && !running ? `<p class="hint"><a data-act="done" data-id="${id}">${t("mark_done")}</a></p>` : ""}
+      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id !== "cards" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : el > 0 && !running ? `<p class="hint"><a data-act="done" data-id="${id}">${t("mark_done")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
       ${stepsRow}
     </section>`;
@@ -544,11 +561,13 @@
       <p class="hint">${fi.sheet ? `<a href="#sheets/${fi.sheet}">${t("open_sheet")}</a> · ` : ""}${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
   }
   function readingBits() {
-    const day = getDay(), n = day.chunks || 0;
+    const day = getDay(), n = day.chunks || 0, need = Math.max(0, MIN_WORDS - n);
     const ids = new Set(day.words || []), words = todaysWords().filter((c) => c.tag === "lectura" || ids.has(c.id));
-    return `<div class="saved">${Array.from({ length: Math.max(MIN_WORDS, n) }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}<span>${n >= MIN_WORDS ? t("saved_enough", { n }) : t("saved_n", { n, m: MIN_WORDS })}</span></div>
-      <div class="controls"><button class="ghostbtn" data-act="save-word">+ ${t("save_word")}</button></div>
-      ${words.length ? `<div class="chips">${words.map((c) => `<span class="chip">${esc(c.es)}</span>`).join("")}</div>` : ""}`;
+    const sub = need ? (need === 1 ? t("bloom_need1") : t("bloom_need", { n: need })) : n === MIN_WORDS ? t("bloom_enough") : t("bloom_extra", { n: n - MIN_WORDS });
+    return `<div class="bloombox"><div class="txt"><b>${n === 1 ? t("flower_open") : t("flowers_open", { n })}</b><small>${sub}</small>
+        <div class="blooms">${Array.from({ length: Math.max(MIN_WORDS, n) }, (_, i) => `<i class="${i < n ? "on" : ""} ${i >= MIN_WORDS ? "extra" : ""}"></i>`).join("")}</div></div>
+        <button class="ghostbtn rosa" data-act="save-word">+ ${t("save_word")}</button></div>
+      ${words.length ? `<div class="wordchips">${words.map((c) => `<span>${esc(c.es)}</span>`).join("")}</div>` : ""}`;
   }
   function verbNote(inf) {
     if (!inf) return "";
@@ -582,7 +601,8 @@
         <div class="what">${esc(label)}${sub ? ` · <span>${sub}</span>` : ""}</div>
         <div class="stage" data-plant="${id}"></div>
         <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
-        <div class="controls"><button class="round" data-act="pause" data-id="${id}" aria-label="${t("pause")}">❚❚</button>${action}</div>
+        <div class="of">${t("of_minutes", { n: minsOf(id) })}</div>
+        <div class="controls"><button class="cta pause" data-act="pause" data-id="${id}"><span class="ic">❚❚</span>${t("pause")}</button>${action.replace('class="cta"', 'class="ghostbtn rosa"')}</div>
         ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}`;
     } else if (f.innerHTML && !showFocus) f.innerHTML = "";
 
@@ -598,9 +618,9 @@
     } else b.innerHTML = "";
   }
 
-  function openModal(html, mount) {
+  function openModal(html, mount, cls = "") {
     const m = $("#modal");
-    m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="x" data-close aria-label="${t("close")}">×</button>${html}</div>`;
+    m.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="true"><button class="x" data-close aria-label="${t("close")}">×</button>${html}</div>`;
     m.classList.add("on");
     if (mount) mount(m);
     const first = m.querySelector("input, textarea"); if (first) setTimeout(() => first.focus(), 50);
@@ -665,7 +685,7 @@
       <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
         <p class="tag">${esc(topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
-        ${flipped ? `<div class="back"><p class="es">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}</div>` : `<p class="hint">${t("say_it")}</p>`}
+        ${flipped ? `<div class="back"><p class="es">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}${c.note || c.where ? `<p class="hint">${esc([c.note, c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t("say_it")}</p>`}
       </div>
       ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}</button>`).join("")}</div>`
                 : `<div class="controls"><button class="cta wide" data-act="flip">${t("show_answer")}</button></div>`}
@@ -883,24 +903,211 @@
       </div></div></section>`;
   }
 
-  // ----- Garden -----
+  // ----- Welcome: the first page of the day -----
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  function firstOpenStep() { const d = getDay(); return STEPS.find((s) => !d.blocks[s]) || null; }
+  function stepLabel(s) { return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
+  function renderWelcome() {
+    const SC = window.EstudioScene, now = new Date(), k = SC.sceneFor(now.getHours()), P = SC.SCENES[k];
+    const { cur } = streaks(), f = SC.frase(), weekend = isWeekend(now), next = weekend ? null : firstOpenStep();
+    const eyebrow = cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })) + (cur ? " · " + t("streak_eyebrow", { n: cur }) : "");
+    const hint = weekend ? t("weekend_hint") : !next ? t("all_done_hint")
+      : t(next === STEPS[0] && !elapsedOf(timer(next)) ? "starts_with" : "next_up", { name: esc(stepLabel(next)), n: minsOf(next) });
+    app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
+      <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
+      <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
+      <div class="top"><a class="word" href="#welcome">estudio<span>.</span></a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="copy">
+        <div class="eyebrow">${esc(eyebrow)}</div>
+        <h1 class="hi">${P.hi}</h1>
+        <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div><div class="note">${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></div></div>
+        <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button><p class="hint">${hint}</p></div>
+      </div></div></section>`;
+  }
+  function vamos() {
+    const land = $(".land"); if (land) land.classList.add("leaving");
+    setTimeout(() => {
+      const next = isWeekend(new Date()) ? null : firstOpenStep();
+      if (isWeekend(new Date())) location.hash = "#review";
+      else if (!next) location.hash = "#today";
+      else beginStep(next);
+    }, 550);
+  }
+  function saveFrase() {
+    const f = window.EstudioScene.frase(), es = f.es.replace(/\n/g, " ");
+    const res = addCard({ en: f.en, es, ex: "", tag: "frases" });
+    const c = Object.values(S.cards).find((x) => norm(x.es) === norm(es));
+    if (c && res === "ok") { c.note = f.note; save(); }
+    toast(res === "ok" ? t("qa_added", { w: esc(es) }) : t("qa_have", { w: esc(es) }));
+  }
+  addEventListener("resize", () => { const sc = $(".lscene"); if (sc) sc.setAttribute("preserveAspectRatio", (innerWidth <= 760 ? "xMaxYMax" : "xMidYMax") + " slice"); });
+
+  // ----- Home: the master overview -----
+  function renderHome() {
+    const now = new Date(), day = getDay(), weekend = isWeekend(now), { cur } = streaks();
+    const SC = window.EstudioScene, hi = SC.SCENES[SC.sceneFor(now.getHours())].hi.replace(/<\/?em>/g, "").replace(".", "<span>.</span>");
+    const V = window.PLANT_VARIETIES, cards = Object.values(S.cards), counts = queueCounts();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const savedMonth = cards.filter((c) => !c.starter && c.created >= monthStart).length;
+    const learned = cards.filter((c) => c.state === "review").length;
+    const week = weekDays(now).map(dayKey);
+    const plants = weekend ? [] : dayPlants();
+    const first = weekend ? -1 : STEPS.findIndex((s) => !day.blocks[s]);
+    const fi = focusInfo(todaysFocusDow());
+    const doc = (s, i) => {
+      let sub = "";
+      if (s === "cards") sub = counts.due + counts.new ? t("doc_cards", { due: counts.due, new: counts.new }) : t("doc_cards_none");
+      else if (s === "reading") sub = t("doc_reading");
+      else if (s === "verbs") { const vs = (day.verbs || []).filter(Boolean); sub = t("doc_verbs") + (vs.length ? " " + t("doc_verbs_set", { verbs: esc(vs.join(", ")) }) : ""); }
+      else sub = esc(fi.desc.replace(/<[^>]+>/g, "").split(/(?<=[.!?])\s/)[0]);
+      const g = Math.max(growth(s), 0.12);
+      return `<div class="doc ${day.blocks[s] ? "done" : ""}" style="--c:var(--${["blue", "rosa", "gold", "jade"][i]})"><div class="ico">${plants[i] ? varietySvg(plants[i], g, bloomsFor(s)) : ""}</div>
+        <div class="txt"><b><em>${i + 1}.</em> ${esc(stepLabel(s))}${day.blocks[s] ? " ✓" : ""}</b><small>${sub}</small>${s === "focus" && fi.paper ? `<span class="pen">✎ ${esc(fi.paper.replace(/<[^>]+>/g, ""))}</span>` : ""}</div><span class="min">${minsOf(s)} ${t("min")}</span></div>`;
+    };
+    const left = STEPS.filter((s) => !day.blocks[s]);
+    const leftMs = left.reduce((n, s) => n + Math.max(0, blockDur(s) - elapsedOf(timer(s))), 0) + Math.max(0, left.length - 1) * BREAK_MS;
+    const doneAt = new Date(Date.now() + leftMs).toLocaleTimeString(S.lang === "es" ? "es-MX" : "en-US", { hour: "numeric", minute: "2-digit" });
+    const startBtn = first < 0 ? `<a class="cta" href="#today">${t("all_done_btn")}</a>`
+      : `<button class="cta" data-act="begin" data-id="${STEPS[first]}">${t(elapsedOf(timer(STEPS[first])) > 0 || first > 0 ? "continue_step" : "start_step", { n: first + 1, name: esc(stepLabel(STEPS[first])) })}</button>`;
+    // this week
+    const weekMins = week.reduce((n, k) => n + (S.days[k] ? STEPS.filter((s) => S.days[k].blocks[s]).reduce((m, s) => m + minsOf(s, k), 0) : 0), 0);
+    const weekPlan = week.reduce((n, k) => n + totalMins(k), 0);
+    const hm = (m) => `${Math.floor(m / 60)} h ${pad(m % 60)} m`;
+    const mon = fromKey(week[0]).getTime();
+    const revs = S.log.filter((l) => l.rev && l.t >= mon), rate = revs.length ? Math.round(revs.filter((l) => l.g > 1).length / revs.length * 100) + "%" : "–";
+    const rounds = week.reduce((n, k) => n + ((S.days[k] && S.days[k].rounds) || []).length, 0);
+    const tricky = [...new Set(S.struggles.filter((x) => x.t > Date.now() - 14 * DAY).reverse().map((x) => x.form || x.text))].slice(0, 6);
+    const f = SC.frase();
+    app().innerHTML = `<section class="page"><div class="wrap">
+      <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))}</div>
+      <h1 class="hello">${hi}</h1>
+      <p class="lede" style="margin:0">${cur > 1 ? t("home_lede_streak", { n: cur }) : t("home_lede_start")}</p>
+      <div class="tiles">
+        <a class="tile" href="#progress" style="--c:var(--terra)"><b>${cur}</b><span>${t("t_streak")}</span><div class="weekrow">${week.map((k) => { const st = dayStatus(k); return `<i class="${st === "full" ? "on" : st === "cards" ? "part" : ""}"></i>`; }).join("")}</div></a>
+        <a class="tile" href="#cards" style="--c:var(--rosa)"><b>${savedMonth}</b><span>${t("t_words", { month: esc(T().months[now.getMonth()]) })}</span></a>
+        <a class="tile" href="#review" style="--c:var(--blue)"><b>${learned}</b><span>${t("t_cards", { n: counts.due })}</span></a>
+        <a class="tile" href="#patio" style="--c:var(--jade)"><b>${Object.keys(S.garden).length}<small> / ${V.length}</small></b><span>${t("t_plants")}</span></a>
+      </div>
+      <div class="homegrid">
+        ${weekend ? `<div class="hpanel"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span></span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
+        : `<div class="hpanel"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}</p>
+          ${STEPS.map(doc).join("")}
+          <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}</span>${startBtn}</div></div>`}
+        <div class="side">
+          <div class="hpanel"><h2>${t("this_week")}</h2><p class="sub">${t("weekends_off")}</p>
+            <div class="row"><span>${t("study_time")}</span><b>${hm(weekMins)} / ${hm(weekPlan)}</b></div>
+            <div class="row"><span>${t("cards_remembered")}</span><b>${rate}</b></div>
+            <div class="row"><span>${t("stories_told")}</span><b>${t("rounds_n", { n: rounds })}</b></div>
+            ${tricky.length ? `<div class="row" style="display:block"><span>${t("tricky")}</span><div class="tricky">${tricky.map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>` : ""}
+          </div>
+          <div class="quote"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)} ${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></small></div>
+        </div>
+      </div></div></section>`;
+  }
+
+  // ----- Patio (the garden) -----
   function renderGarden() {
     const V = window.PLANT_VARIETIES, weekend = isWeekend(new Date());
     const day = getDay(), plants = weekend ? [] : dayPlants();
     const firstOpen = STEPS.findIndex((s) => !day.blocks[s]);
-    const shelf = weekend ? `<p class="lede center">${t("garden_weekend")}</p>` : `<div class="shelfbox">
-      <div class="shelf">${STEPS.map((s) => `<div class="pot" data-plant="${s}"></div>`).join("")}</div><div class="plank"></div>
-      <div class="potlabels">${STEPS.map((s, i) => { const done = day.blocks[s], g = growth(s);
-        const st = done ? t("pl_grown") : g > 0 ? t("pl_growing") : i === firstOpen ? t("pl_next") : t("pl_later");
-        return `<div class="${!done && i === firstOpen ? "now" : ""}"><b>${esc(s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s))}</b><span>${esc(plantName(plants[i]))} · ${st}</span></div>`; }).join("")}</div></div>`;
+    const colors = ["blue", "rosa", "gold", "jade"];
+    const big = (v) => v.es, small = (v) => (S.lang === "es" ? "" : v.en);
+    const shelf = weekend ? `<p class="lede center" style="margin-top:30px">${t("garden_weekend")}</p>` : `<div class="patio-scene">
+      <div class="wall"><div class="arch"></div><div class="shelf">${STEPS.map((s) => `<div class="pot" data-plant="${s}"></div>`).join("")}</div></div>
+      <div class="ledge"></div><div class="floor"></div></div>
+      <div class="plabels">${STEPS.map((s, i) => { const done = day.blocks[s], g = growth(s), v = plants[i];
+        let st = done ? t("pl_grown") : g > 0 ? t("pl_growing") : i === firstOpen ? t("pl_next") : t("pl_later");
+        if (s === "reading" && (day.chunks || 0) > 0) st = t("pl_words_n", { n: day.chunks });
+        const later = !done && g === 0 && i !== firstOpen;
+        return `<div><b>${esc(big(v))}</b><span>${small(v) ? esc(small(v)) + " · " : ""}${esc(stepLabel(s))}</span><em class="${later ? "later" : ""}" style="background:var(--${colors[i]})">${esc(st)}</em></div>`; }).join("")}</div>`;
     const have = V.filter((v) => S.garden[v.id]).length;
     app().innerHTML = `<section class="page"><div class="wrap">
-      <div class="center"><h1>${t("garden_title")}</h1><p class="lede">${t("garden_lede")}</p></div>
+      <div class="center"><h1>${t("patio_title")}</h1><p class="lede">${t("patio_lede")}</p></div>
       ${shelf}
       <div class="ghhead"><h2>${t("greenhouse")}</h2><span>${t("varieties", { n: have, m: V.length })}</span></div>
       <div class="ghgrid">${V.map((v) => { const when = S.garden[v.id];
-        return `<div class="gh ${when ? "" : "locked"}"><div class="art">${window.drawVariety(v, 1)}</div><b>${when ? esc(plantName(v)) : "?"}</b><small>${when ? t("grown_on", { d: esc(fmtDate(fromKey(when), { month: "short", day: "numeric" })) }) : t("not_found")}</small></div>`; }).join("")}</div>
+        return `<div class="gh ${when ? "" : "locked"}"><div class="art">${window.drawVariety(v, 1)}</div><b>${when ? esc(v.es) : "?"}</b><small>${when ? (S.lang === "es" ? "" : esc(v.en) + " · ") + t("grown_on", { d: esc(fmtDate(fromKey(when), { month: "short", day: "numeric" })) }) : t("not_found")}</small></div>`; }).join("")}</div>
     </div></section>`;
+  }
+
+  // ----- Quick add: a word or phrase from anywhere, checked and defined by Claude -----
+  let qa = { reading: false, cur: null, token: 0 };
+  function quickAdd(opts = {}) {
+    qa = { reading: !!opts.reading, cur: null, token: 0 };
+    openModal(`<h3 class="qa-title">${t(qa.reading ? "save_word" : "quick_add")}</h3><p>${t("qa_help")}</p>
+      <form class="qa-form" data-form="qa"><input id="qa-in" name="q" placeholder="${t("qa_ph")}" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>${t("qa_go")}</button></form>
+      <div id="qa-res"></div><div class="qa-recent" id="qa-recent"></div>`, null, "qa-card");
+    qaRecent();
+  }
+  function qaRecent() {
+    const el = $("#qa-recent"); if (!el) return;
+    const words = todaysWords().filter((c) => c.tag !== "verbos").slice(-8).reverse();
+    const n = getDay().chunks || 0;
+    el.innerHTML = (qa.reading ? `<small>${t("saved_n", { n, m: MIN_WORDS })}</small>` : "") + (words.length ? `<small>${t("qa_today")}</small>${words.map((c) => `<span>${esc(c.es)}</span>`).join("")}` : "");
+  }
+  async function qaLookup(raw, picked) {
+    const typed = String(raw || "").trim(); if (!typed) return;
+    const my = ++qa.token, res = $("#qa-res"); if (!res) return;
+    res.innerHTML = `<div class="qa-wait">${t("qa_looking", { w: esc(typed) })}<span class="dots"></span></div>`;
+    const out = window.EstudioSync && window.EstudioSync.lookup ? await window.EstudioSync.lookup(typed) : { status: "offline" };
+    if (my !== qa.token || !$("#qa-res")) return; // a newer lookup started, or the window closed
+    if (out.status !== "ok") return qaManual(typed, out.status === "signin" ? "qa_signin" : out.status === "offline" ? "qa_offline" : "qa_error");
+    const d = out.data;
+    const alts = (d.alternatives || []).filter((a) => a && norm(a) !== norm(typed)).slice(0, 3);
+    if (d.not_spanish) {
+      $("#qa-res").innerHTML = `<div class="qa-sug"><span class="ic">?</span><div>${t("qa_notes", { lang: esc(d.not_spanish) })}<small><a data-act="qa-keep" data-w="${esc(typed)}">${t("qa_keep")}</a></small></div></div>`;
+      return;
+    }
+    if (d.unsure && alts.length && !picked) {
+      $("#qa-res").innerHTML = `<div class="qa-sug"><span class="ic">✎</span><div>${alts.map((a) => t("qa_didyou", { w: esc(a) })).join(` <small style="display:inline">${t("qa_or")}</small> `)}
+        <small>${t("qa_typed", { w: esc(typed) })} <a data-act="qa-keep" data-w="${esc(typed)}">${t("qa_keep")}</a></small></div></div>`;
+      return;
+    }
+    const word = d.corrected || typed;
+    qa.cur = { es: word, en: d.meaning_en || "", ex: d.example_es || "", note: d.note || "" };
+    const meta = [d.kind === "phrase" ? t("qa_phrase") : d.pos, d.register].filter(Boolean).join(" · ");
+    $("#qa-res").innerHTML = `${d.changed && norm(word) !== norm(typed) ? `<div class="qa-fix">✓ ${t("qa_fixed", { a: esc(typed), b: esc(word) })}</div>` : ""}
+      <div class="qa-word"><b>${esc(word)}</b><span>${esc(meta)}</span></div>
+      <div class="qa-en">${esc(d.meaning_en)}</div>
+      ${d.example_es ? `<div class="qa-ex"><i>${esc(d.example_es)}</i><small>${esc(d.example_en || "")}</small></div>` : ""}
+      ${d.note ? `<div class="qa-note-txt">${esc(d.note)}</div>` : ""}
+      ${d.unsure ? `<div class="qa-note-txt">${t("qa_unsure")}</div>` : ""}
+      <input class="qa-in" id="qa-where" placeholder="${t("qa_where")}" autocomplete="off">
+      <button class="cta qa-add" data-act="qa-add">${t("qa_add")}</button>`;
+  }
+  function qaManual(word, msgKey) {
+    qa.cur = { es: String(word).trim(), manual: true };
+    const res = $("#qa-res"); if (!res) return;
+    res.innerHTML = `${msgKey ? `<div class="qa-off">${t(msgKey)}</div>` : ""}
+      <div class="qa-word"><b>${esc(qa.cur.es)}</b><span>${t("qa_yours")}</span></div>
+      <input class="qa-in" id="qa-mean" placeholder="${t("qa_mean_ph")}" autocomplete="off">
+      <input class="qa-in" id="qa-ex" placeholder="${t("qa_ex_ph")}" autocomplete="off">
+      <input class="qa-in" id="qa-where" placeholder="${t("qa_where")}" autocomplete="off">
+      <button class="cta qa-add" data-act="qa-add">${t("qa_add")}</button>`;
+    const m = $("#qa-mean"); if (m) m.focus();
+  }
+  function qaAdd() {
+    const c = qa.cur; if (!c) return;
+    const val = (id) => { const el = $("#" + id); return el ? el.value.trim() : ""; };
+    const en = c.manual ? val("qa-mean") : c.en, ex = c.manual ? val("qa-ex") : c.ex, where = val("qa-where");
+    if (!en) { const m = $("#qa-mean"); if (m) m.focus(); return; }
+    const res = addCard({ en, es: c.es, ex, tag: qa.reading ? "lectura" : "calle" });
+    if (res === "need_fields") { toast(t(res)); return; }
+    const card = Object.values(S.cards).find((x) => norm(x.es) === norm(c.es));
+    if (card && res === "ok") { if (c.note) card.note = c.note; if (where) card.where = where; card.updated = Date.now(); }
+    const d = getDay();
+    if (card) d.words = [...new Set([...(d.words || []), card.id])];
+    let msg = res === "exists" ? t("qa_have", { w: esc(c.es) }) : t("qa_added", { w: esc(c.es) });
+    if (qa.reading) {
+      // A word you already have still counts: you found it in your book.
+      d.chunks = (d.chunks || 0) + 1;
+      if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) setBlock("reading", true);
+      msg = t("qa_added_reading", { w: esc(c.es), n: d.chunks });
+    }
+    save(); toast(msg);
+    qa.cur = null; $("#qa-res").innerHTML = ""; const inp = $("#qa-in"); if (inp) { inp.value = ""; inp.focus(); }
+    qaRecent();
+    if ($("#focus").classList.contains("on")) { renderOverlays(); updatePlants(); } else render();
   }
 
   // ---------- toast ----------
@@ -925,7 +1132,13 @@
     else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; render(); }
     else if (act === "times") timesModal();
-    else if (act === "save-word") saveWordModal();
+    else if (act === "save-word") quickAdd({ reading: true });
+    else if (act === "quick-add") quickAdd({ reading: runningStep() === "reading" });
+    else if (act === "qa-pick") { const inp = $("#qa-in"); if (inp) inp.value = el.dataset.w; qaLookup(el.dataset.w, true); }
+    else if (act === "qa-keep") qaManual(el.dataset.w);
+    else if (act === "qa-add") qaAdd();
+    else if (act === "vamos") vamos();
+    else if (act === "save-frase") saveFrase();
     else if (act === "struggle-modal") struggleModal();
     else if (act === "toggle-task") { showTask = !showTask; renderOverlays(); updatePlants(); }
     else if (act === "sound") {
@@ -957,6 +1170,7 @@
     const f = e.target.closest("[data-form]"); if (!f) return;
     e.preventDefault();
     const fd = new FormData(f), kind = f.dataset.form;
+    if (kind === "qa") { qaLookup(fd.get("q")); return; }
     if (kind === "word") {
       const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
       // A word you already have still counts: you found it in your book.
@@ -1012,6 +1226,7 @@
     }
   });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && route().page === "welcome" && !$("#modal").classList.contains("on") && !e.target.matches("input, textarea, button, a")) { vamos(); return; }
     if (e.key === "Escape") { if ($("#modal").classList.contains("on")) closeModal(); else if (focusOn) { focusOn = false; window.Sound.stopBg(); render(); } return; }
     if (route().page !== "review" || e.target.matches("input, textarea, select") || $("#modal").classList.contains("on")) return;
     if ((e.key === " " || e.key === "Enter") && !flipped && current) { e.preventDefault(); flip(); }
