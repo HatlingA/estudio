@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up C · Noche de juego</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Space+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#120f2a; --panel:#1d1940; --panel2:#262056; --pink:#ff4f9a; --teal:#19e3c6; --yellow:#ffd23f; --violet:#8b6cff; --text:#f3f0ff; --muted:#a59fd0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background: var(--bg); color: var(--text); font-family: "Space Grotesk", system-ui, sans-serif; min-height: 100vh;
+    background-image: radial-gradient(circle at 15% 0%, rgba(255,79,154,.25), transparent 40%), radial-gradient(circle at 90% 30%, rgba(25,227,198,.18), transparent 40%); }
+  .label { position: fixed; top: 10px; right: 10px; z-index: 10; background: #fff; color:#000; font: 600 12px system-ui; padding: 6px 10px; border-radius: 999px; opacity:.85 }
+  .app { max-width: 1120px; margin: 0 auto; display:grid; grid-template-columns: 220px 1fr 300px; gap: 20px; padding: 24px 18px; }
+  .brand { font: 800 26px "Bricolage Grotesque"; letter-spacing: -.5px; }
+  .brand i { color: var(--pink); font-style: normal; }
+  .side { display:flex; flex-direction:column; gap: 10px; }
+  .navi { display:flex; flex-direction:column; gap: 4px; margin: 14px 0 20px; }
+  .navi a { padding: 10px 12px; border-radius: 12px; color: var(--muted); font-weight: 600; }
+  .navi a.on { background: var(--panel2); color: var(--text); }
+  .wk { background: var(--panel); border-radius: 16px; padding: 12px; }
+  .wk h4 { margin: 0 0 8px; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+  .wk div { display:flex; justify-content: space-between; padding: 8px 6px; border-radius: 10px; font-size: 14px; }
+  .wk div b { color: var(--muted); width: 24px; }
+  .wk .today { background: var(--pink); color: #fff; } .wk .today b { color:#fff; }
+  /* center */
+  .hud { display:flex; gap: 12px; flex-wrap: wrap; }
+  .pill { background: var(--panel); border-radius: 999px; padding: 8px 14px; font-weight: 600; display:flex; gap: 8px; align-items:center; }
+  .pill .flame { font-size: 18px; }
+  .level { flex: 1; min-width: 220px; flex-direction: column; align-items: stretch; gap: 0; }
+  .bar { height: 10px; background: var(--panel2); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar i { display:block; height:100%; width: 34%; background: linear-gradient(90deg, var(--pink), var(--yellow)); }
+  .stage { background: var(--panel); border-radius: 28px; margin-top: 18px; padding: 30px 20px; text-align:center; position: relative; overflow:hidden; }
+  .stage h2 { font: 800 15px "Space Grotesk"; letter-spacing: .2em; text-transform: uppercase; color: var(--teal); margin: 0; }
+  .ringwrap { position: relative; width: 300px; height: 300px; margin: 18px auto 10px; }
+  .ring { width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(var(--teal) 0 29%, var(--panel2) 0); box-shadow: 0 0 60px rgba(25,227,198,.35); }
+  .ring::after { content:""; position:absolute; inset: 18px; border-radius: 50%; background: var(--panel); }
+  .ringtxt { position:absolute; inset:0; display:grid; place-items:center; z-index: 2; }
+  .ringtxt b { font: 800 84px/1 "Bricolage Grotesque"; letter-spacing: -2px; }
+  .ringtxt span { color: var(--muted); display:block; margin-top: 6px; }
+  .ctr { display:flex; justify-content:center; gap: 12px; }
+  .btn { border-radius: 16px; padding: 14px 20px; font-weight: 800; background: var(--panel2); }
+  .btn.go { background: var(--teal); color: var(--bg); box-shadow: 0 6px 0 #0c9c87; }
+  .goal { margin-top: 18px; display:flex; justify-content:center; gap: 8px; }
+  .goal i { width: 38px; height: 38px; border-radius: 12px; background: var(--panel2); display:grid; place-items:center; font-style: normal; font-weight: 800; }
+  .goal i.got { background: var(--yellow); color: var(--bg); }
+  .deck { display:grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-top: 18px; }
+  .lv { border-radius: 20px; padding: 16px; background: var(--panel); position: relative; min-height: 120px; }
+  .lv small { color: var(--muted); font-weight: 600; }
+  .lv h3 { margin: 8px 0 0; font: 800 20px "Bricolage Grotesque"; }
+  .lv.done { background: linear-gradient(135deg, #2b2570, #1d1940); }
+  .lv.done::after { content:"★ +40"; position:absolute; bottom: 14px; right: 14px; color: var(--yellow); font-weight: 800; }
+  .lv.now { outline: 3px solid var(--teal); box-shadow: 0 0 30px rgba(25,227,198,.3); }
+  .lv.lock { opacity: .85; }
+  /* right */
+  .rcol { display:flex; flex-direction:column; gap: 16px; }
+  .box { background: var(--panel); border-radius: 22px; padding: 18px; }
+  .box h4 { margin: 0 0 10px; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+  .grid { display:grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .grid i { aspect-ratio: 1; border-radius: 6px; background: var(--panel2); }
+  .grid .f { background: var(--pink); box-shadow: 0 0 12px rgba(255,79,154,.6); }
+  .grid .c { background: #7a3a63; }
+  .grid .t { outline: 2px solid var(--teal); }
+  .card { background: var(--text); color: var(--bg); border-radius: 18px; padding: 16px; text-align:center; }
+  .card .es { font: 800 26px "Bricolage Grotesque"; color: #d6246f; }
+  .rates { display:grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 12px; }
+  .rates span { border-radius: 10px; padding: 8px 2px; font-weight: 800; font-size: 13px; color:#fff; }
+  .brk { background: linear-gradient(135deg, var(--violet), var(--pink)); border-radius: 22px; padding: 18px; }
+  .brk b { font: 800 46px "Bricolage Grotesque"; display:block; }
+  .weak li { margin: 6px 0; } .weak span { color: var(--yellow); font-weight: 800; }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: 1fr; }
+    .side { order: 3; } .navi { display:none; }
+    .wk { display:grid; grid-template-columns: repeat(5,1fr); gap: 4px; } .wk h4 { grid-column: 1 / -1; }
+    .wk div { flex-direction: column; align-items:center; font-size: 11px; text-align:center; gap: 2px; }
+    .deck { grid-template-columns: 1fr 1fr; }
+    .ringwrap { width: 250px; height: 250px; }
+  }
+</style>
+</head>
+<body>
+<div class="label">C · Noche de juego</div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">estudio<i>.</i></div>
+    <nav class="navi"><a class="on">Hoy</a><a>Tarjetas</a><a>Acordeones</a><a>Progreso</a><a>EN / ES</a></nav>
+    <div class="wk"><h4>Esta semana</h4>
+      <div><b>L</b>Gramática escrita</div><div><b>M</b>Historias</div><div class="today"><b>Mi</b>Escritura</div><div><b>J</b>Gramática hablada</div><div><b>V</b>Grabar</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="hud">
+      <div class="pill"><span class="flame">🔥</span> 6 días</div>
+      <div class="pill">⏱ 90 min ▾</div>
+      <div class="pill level">Rumbo a B1 · 34%<div class="bar"><i></i></div></div>
+    </div>
+    <div class="stage">
+      <h2>Nivel 2 · Lectura</h2>
+      <div class="ringwrap"><div class="ring"></div><div class="ringtxt"><div><b>17:42</b><span>de 25 min</span></div></div></div>
+      <div class="ctr"><span class="btn">− 5</span><span class="btn go">PAUSA</span><span class="btn">+ 5</span></div>
+      <div class="goal"><i class="got">✓</i><i class="got">✓</i><i class="got">✓</i><i>4</i><i>5</i><span style="align-self:center;color:var(--muted);margin-left:6px">palabras o frases (+ las que quieras)</span></div>
+    </div>
+    <div class="deck">
+      <div class="lv done"><small>Nivel 1 · 20 min</small><h3>Tarjetas</h3></div>
+      <div class="lv now"><small>Nivel 2 · 25 min</small><h3>Lectura</h3></div>
+      <div class="lv lock"><small>Nivel 3 · 10 min</small><h3>Mis 3 verbos</h3></div>
+      <div class="lv lock"><small>Jefe final · 35 min</small><h3>Escritura</h3></div>
+    </div>
+  </main>
+
+  <aside class="rcol">
+    <div class="brk"><span>Descanso</span><b>0:47</b>Levántate y estírate. Dato: “¡aguas!” = ¡cuidado!</div>
+    <div class="card"><div style="font-size:13px;color:#6b6690">do the grocery shopping</div><div class="es">hacer el súper</div>
+      <div class="rates"><span style="background:#e0335f">Forgot</span><span style="background:#f08a24">Hard</span><span style="background:#13b39c">Got it</span><span style="background:#6a52e0">Easy</span></div></div>
+    <div class="box"><h4>Diciembre</h4><div class="grid">
+      <i></i><i class="f"></i><i class="f"></i><i class="c"></i><i class="f"></i>
+      <i class="f"></i><i class="f"></i><i></i><i class="f"></i><i class="c"></i>
+      <i class="f"></i><i class="f"></i><i class="t"></i><i></i><i></i></div></div>
+    <div class="box weak"><h4>Tus puntos débiles</h4><ol style="margin:0;padding-left:18px">
+      <li>pretérito de <b>tener</b> <span>×4</span></li><li>subjuntivo después de “ojalá” <span>×3</span></li><li>por / para <span>×2</span></li></ol></div>
+  </aside>
+</div>
+</body>
+</html>

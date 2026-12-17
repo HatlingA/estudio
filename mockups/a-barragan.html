@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up A · Muros de color</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --pink:#e6457f; --pinkdeep:#c42e66; --orange:#f08a24; --yellow:#ffc93c; --blue:#1d4fa3; --jade:#1f9e83; --purple:#6b3fa0; --cream:#fff6ea; --ink:#1d1a24; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--cream); }
+  .label { position: fixed; top: 10px; right: 10px; z-index: 10; background: #000; color:#fff; font: 600 12px Inter; padding: 6px 10px; border-radius: 999px; opacity:.8 }
+  section { padding: 48px 24px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1, h2, .serif { font-family: Fraunces, Georgia, serif; }
+
+  /* hero: pink wall */
+  .hero { background: var(--pink); color: var(--cream); position: relative; overflow: hidden; padding-top: 28px; }
+  .hero::after { content:""; position:absolute; right:-120px; top:-80px; width:420px; height:420px; border-radius:50%; background: var(--orange); opacity:.9; }
+  .hero::before { content:""; position:absolute; right:140px; bottom:-160px; width:260px; height:260px; background: var(--purple); transform: rotate(18deg); opacity:.85; }
+  .top { display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; font-weight:600; }
+  .top nav a { color: var(--cream); text-decoration:none; margin-left: 18px; opacity:.85; }
+  .lang { border:2px solid var(--cream); border-radius:999px; padding:2px 10px; margin-left:18px; }
+  .hero .content { position: relative; z-index: 2; padding: 40px 0 30px; }
+  .date { font-weight: 600; letter-spacing:.08em; text-transform: uppercase; opacity: .9; }
+  .hero h1 { font-size: clamp(56px, 11vw, 132px); line-height: .9; margin: 10px 0 18px; font-weight: 800; }
+  .hero h1 em { font-style: normal; color: var(--yellow); }
+  .dial { display:inline-flex; background: rgba(0,0,0,.18); border-radius: 999px; padding: 5px; gap: 4px; }
+  .dial span { padding: 8px 16px; border-radius: 999px; font-weight:700; }
+  .dial .on { background: var(--yellow); color: var(--ink); }
+  .start { display:inline-flex; align-items:center; gap:12px; margin-top: 26px; background: var(--yellow); color: var(--ink); border-radius: 999px; padding: 20px 36px; font: 800 24px Fraunces, serif; box-shadow: 0 8px 0 var(--pinkdeep); }
+
+  /* path */
+  .path { background: var(--orange); }
+  .stops { display:grid; grid-template-columns: repeat(4,1fr); gap: 14px; position: relative; }
+  .stop { background: var(--cream); border-radius: 22px; padding: 18px; min-height: 150px; display:flex; flex-direction:column; justify-content:space-between; }
+  .stop .n { width: 44px; height: 44px; border-radius: 50%; display:grid; place-items:center; font: 800 20px Fraunces; color: var(--cream); }
+  .stop h3 { margin: 10px 0 2px; font: 700 19px Fraunces; }
+  .stop small { opacity: .7; font-weight:600 }
+  .stop.done { background: #fde7c9; }
+  .stop.done .n { background: var(--jade); }
+  .stop.now { background: var(--blue); color: var(--cream); transform: translateY(-10px); box-shadow: 0 10px 0 rgba(0,0,0,.15); }
+  .stop.now .n { background: var(--yellow); color: var(--ink); }
+  .stop.next .n { background: var(--pink); }
+  .stamp { align-self:flex-start; border: 2px solid var(--jade); color: var(--jade); border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: 12px; transform: rotate(-6deg); }
+
+  /* focus: blue wall with timer */
+  .focus { background: var(--blue); color: var(--cream); }
+  .focus .grid { display:grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items:center; }
+  .big { font: 800 clamp(80px, 16vw, 168px)/0.9 Fraunces, serif; letter-spacing: -2px; }
+  .adj { display:flex; gap:10px; margin-top: 14px; }
+  .adj span { border: 2px solid rgba(255,255,255,.5); border-radius: 999px; padding: 8px 16px; font-weight:700; }
+  .adj .go { background: var(--yellow); color: var(--ink); border-color: var(--yellow); }
+  .card { background: var(--cream); color: var(--ink); border-radius: 24px; padding: 22px; }
+  .card h3 { margin:0 0 8px; font: 700 22px Fraunces; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin: 10px 0; }
+  .chip { background: #ffe3ef; color: var(--pinkdeep); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 14px; }
+  .chip.word { background: #dff3ee; color: var(--jade); }
+  .paper { background: var(--yellow); border-radius: 14px; padding: 10px 14px; font-weight: 600; margin-top: 12px; }
+
+  /* week + break */
+  .week { background: var(--jade); color: var(--cream); }
+  .days { display:grid; grid-template-columns: repeat(5,1fr); gap: 10px; }
+  .day { border-radius: 18px; padding: 16px 14px; color: var(--ink); min-height: 120px; }
+  .day b { font: 800 30px Fraunces; display:block; }
+  .day.mon { background: #ffd6e5 } .day.tue { background: #ffe1b8 } .day.wed { background: #fff1b3; outline: 4px solid var(--ink); } .day.thu { background: #cfe0ff } .day.fri { background: #e4d6f5 }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+  .break { background: var(--purple); border-radius: 24px; padding: 22px; }
+  .break .t { font: 800 54px Fraunces; color: var(--yellow); }
+  .flash { background: var(--cream); color: var(--ink); border-radius: 24px; padding: 22px; text-align:center; }
+  .flash .es { font: 800 30px Fraunces; color: var(--pink); }
+  .rates { display:grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 14px; }
+  .rates span { border-radius: 12px; padding: 10px 4px; font-weight: 700; color: #fff; }
+
+  /* mural */
+  .mural { background: var(--cream); }
+  .tiles { display:grid; grid-template-columns: repeat(10, 1fr); gap: 6px; max-width: 520px; }
+  .tile { aspect-ratio:1; border-radius: 6px; background: #e8d3bd; }
+  .tile.full { background:
+      radial-gradient(circle at 50% 50%, var(--yellow) 0 14%, #fff 15% 24%, var(--blue) 25% 34%, transparent 35%),
+      radial-gradient(circle at 0 0, var(--blue) 0 30%, transparent 31%),
+      radial-gradient(circle at 100% 0, var(--blue) 0 30%, transparent 31%),
+      radial-gradient(circle at 0 100%, var(--blue) 0 30%, transparent 31%),
+      radial-gradient(circle at 100% 100%, var(--blue) 0 30%, transparent 31%),
+      #fff; box-shadow: inset 0 0 0 2px var(--blue); }
+  .tile.half { background: radial-gradient(circle, var(--blue) 0 30%, #fff 31%); }
+  .tile.off { background: transparent; border: 1.5px dashed #d8c4ad; }
+  .muralgrid { display:grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items:center; }
+  h2 { font-size: 40px; margin: 0 0 14px; }
+  .note { opacity:.75; font-size: 14px; }
+  @media (max-width: 760px) {
+    .stops { grid-template-columns: 1fr 1fr; }
+    .focus .grid, .row2, .muralgrid { grid-template-columns: 1fr; }
+    .days { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .day { padding: 10px 8px; min-height: 96px; font-size: 12px; }
+    .day b { font-size: 22px; }
+    .top nav { display:none; }
+    .hero::after { width: 220px; height: 220px; right: -90px; top: -60px; }
+    .hero::before { right: -40px; }
+  }
+</style>
+</head>
+<body>
+<div class="label">A · Muros de color</div>
+
+<section class="hero"><div class="wrap">
+  <div class="top"><span class="serif" style="font-size:22px">Estudio</span><nav><a>Hoy</a><a>Tarjetas</a><a>Acordeones</a><a>Progreso</a><span class="lang">EN</span></nav></div>
+  <div class="content">
+    <div class="date">Miércoles 16 de diciembre · racha de 6 días</div>
+    <h1>Hoy:<br><em>90 minutos.</em></h1>
+    <div class="dial"><span>30</span><span>60</span><span class="on">90</span><span>120</span></div>
+    <div><span class="start">¡Empezamos! →</span></div>
+  </div>
+</div></section>
+
+<section class="path"><div class="wrap">
+  <div class="stops">
+    <div class="stop done"><span class="stamp">¡HECHO!</span><div><h3>Tarjetas</h3><small>20 min · 23 repasadas</small></div></div>
+    <div class="stop now"><span class="n">2</span><div><h3>Lectura</h3><small>25 min · 3 de 5 guardadas</small></div></div>
+    <div class="stop next"><span class="n">3</span><div><h3>Mis 3 verbos</h3><small>10 min</small></div></div>
+    <div class="stop next"><span class="n">4</span><div><h3>Escritura</h3><small>35 min</small></div></div>
+  </div>
+</div></section>
+
+<section class="focus"><div class="wrap grid">
+  <div>
+    <div class="date">Parada 2 · Lectura</div>
+    <div class="big">17:42</div>
+    <div class="adj"><span>− 5</span><span class="go">Pausa</span><span>+ 5</span></div>
+  </div>
+  <div class="card">
+    <h3>Guarda lo que encuentres</h3>
+    <p style="margin:0">Al menos 5 palabras o frases. Más, si quieres.</p>
+    <div class="chips"><span class="chip">darse por vencido</span><span class="chip">a regañadientes</span><span class="chip word">el andén</span></div>
+    <div class="paper">✎ A mano: copia cada frase con su oración del libro.</div>
+  </div>
+</div></section>
+
+<section class="week"><div class="wrap">
+  <h2>Tu semana</h2>
+  <div class="days">
+    <div class="day mon"><b>L</b>Gramática escrita</div>
+    <div class="day tue"><b>M</b>Contar historias</div>
+    <div class="day wed"><b>M</b>Escritura ← hoy</div>
+    <div class="day thu"><b>J</b>Gramática hablada</div>
+    <div class="day fri"><b>V</b>Grabar y revisar</div>
+  </div>
+  <div class="row2">
+    <div class="break"><div class="date">Descanso</div><div class="t">0:47</div><p>Párate. Toma agua.<br><b>Dato:</b> “ahorita” puede significar ahora… o nunca.</p></div>
+    <div class="flash"><div class="note">do the grocery shopping</div><div class="es">hacer el súper</div><div class="note"><i>Los sábados hacemos el súper.</i></div>
+      <div class="rates"><span style="background:#c9324d">Forgot</span><span style="background:var(--orange)">Hard</span><span style="background:var(--jade)">Got it</span><span style="background:var(--blue)">Easy</span></div></div>
+  </div>
+</div></section>
+
+<section class="mural"><div class="wrap muralgrid">
+  <div><h2>Tu mural de diciembre</h2><p>Cada día de estudio pone un azulejo. Un día completo es un azulejo pintado; solo tarjetas, uno sencillo.</p><p class="note">Este estilo: colores planos y fuertes, como las paredes de una casa de Barragán. Cada parada tiene su propio color.</p></div>
+  <div class="tiles">
+    <i class="tile off"></i><i class="tile off"></i><i class="tile full"></i><i class="tile full"></i><i class="tile half"></i>
+    <i class="tile full"></i><i class="tile full"></i><i class="tile full"></i><i class="tile"></i><i class="tile full"></i>
+    <i class="tile half"></i><i class="tile full"></i><i class="tile full"></i><i class="tile off"></i><i class="tile off"></i>
+    <i class="tile off"></i><i class="tile off"></i><i class="tile off"></i><i class="tile off"></i><i class="tile off"></i>
+  </div>
+</div></section>
+</body>
+</html>
