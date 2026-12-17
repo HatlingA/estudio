@@ -48,8 +48,9 @@ Deno.serve(async (req) => {
 
   // Only the signed-in owner may use it, so nobody else can spend the credit.
   const auth = req.headers.get("Authorization") || "";
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
-  const { data: { user } } = await sb.auth.getUser();
+  const apikey = req.headers.get("apikey") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, apikey, { global: { headers: { Authorization: auth } } });
+  const { data: { user } } = await sb.auth.getUser(auth.replace(/^Bearer\s+/i, ""));
   const allowed = (Deno.env.get("ALLOWED_EMAIL") || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   if (!user || !user.email || !allowed.includes(user.email.toLowerCase())) return reply({ error: "not_allowed" }, 403);
 
