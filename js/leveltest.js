@@ -6,7 +6,6 @@ window.LevelTest = (() => {
   const B = window.TEST_BANK, LV = B.levels;
   const SECS = ["grammar", "reading", "listening", "writing", "speaking"];
   const COLORS = { grammar: "blue", reading: "rosa", listening: "gold", writing: "jade", speaking: "terra" };
-  const PASS = 0.6;
   let api = null;
   const S = () => api.S();
   const esc = (s) => api.esc(s);
@@ -244,12 +243,13 @@ window.LevelTest = (() => {
     for (const it of items(x, sec)) { out[it.level][1]++; if (it.ans === 0) out[it.level][0]++; }
     return out;
   }
-  // Highest level passed in a row from A1 (60% or more), with a "+" when the next level is half right.
+  // Every right answer counts, at any level. Each level adds up to 1 point (A1 to C1, so 0 to 5),
+  // after taking away what random guessing would score (1 in 4). The total rounds down to a half
+  // level: 2.5 is A2+, 3 is B1. One or two slips on easy questions can no longer sink a whole skill.
   function skillNum(x, sec) {
-    const by = byLevel(x, sec).map(([c, n]) => c / n);
-    let i = -1; while (i + 1 < LV.length && by[i + 1] >= PASS) i++;
-    const plus = i + 1 < LV.length && i >= 0 && by[i + 1] >= 0.5 ? 0.5 : 0;
-    return i + 1 + plus;
+    const guess = 0.25;
+    const pts = byLevel(x, sec).reduce((sum, [c, n]) => sum + (n ? Math.max(0, (c / n - guess) / (1 - guess)) : 0), 0);
+    return Math.floor((pts + 1e-9) * 2) / 2;
   }
   const AI_LV = { "Pre-A1": 0, A1: 1, "A1+": 1.5, A2: 2, "A2+": 2.5, B1: 3, "B1+": 3.5, B2: 4, "B2+": 4.5, C1: 5, "C1+": 5.5, C2: 6 };
   function label(n) {
