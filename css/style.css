@@ -647,6 +647,9 @@ body.on-welcome .nav-qa { display: none; }
 .lt-strip div { flex: 1; } .lt-strip b, .lt-pl b { display:block; } .lt-strip small, .lt-pl small { color: var(--muted); font-size: 14px; }
 .lt-strip .arrow { color: var(--terra); font-weight: 600; font-size: 14px; }
 @media (max-width: 560px) { .lt-strip { flex-wrap: wrap; gap: 6px 14px; } .lt-strip .lvl { min-width: 0; font-size: 38px; } .lt-strip .arrow { flex-basis: 100%; padding-left: 2px; } }
+.lt-retake { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--hair); } .lt-retake h3 { margin: 0 0 4px; font-size: 15px; }
+.lt-retake .pills { justify-content: flex-start; margin: 10px 0 0; } .lt-retake .pill { cursor: pointer; color: var(--text); font: inherit; font-size: 14px; border-color: color-mix(in srgb, var(--c) 50%, var(--hair)); }
+.lt-retake .pill:hover { background: color-mix(in srgb, var(--c) 12%, var(--card)); } .lt-hist .row small { color: var(--muted); font-size: 13px; }
 .lt-hist { max-width: 680px; margin: 16px auto 0; } .lt-hist .row { display:flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--hair); }
 .lt-head { margin-bottom: 18px; }
 .lt-exit { color: var(--muted); font-size: 14px; }
