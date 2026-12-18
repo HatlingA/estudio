@@ -354,6 +354,44 @@
     return [0, 1, 2, 3, 4].map((i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
   }
 
+  // ---------- study time: timers (even unfinished), extra flashcards, and time you log ----------
+  function mondayOf(d = new Date()) { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return m; }
+  function studyMs(k) {
+    const d = S.days[k]; if (!d) return 0;
+    const timers = STEPS.reduce((n, s) => { const tm = (d.timers || {})[s]; return n + (tm ? Math.min(elapsedOf(tm), minsOf(s, k) * MIN) : 0); }, 0);
+    return timers + (d.extraMs || 0) + (d.logs || []).reduce((n, l) => n + (l.mins || 0) * MIN, 0);
+  }
+  function studyBetween(from, to) {
+    let ms = 0;
+    for (const k of Object.keys(S.days)) { const t0 = fromKey(k).getTime(); if (t0 >= from && t0 < to) ms += studyMs(k); }
+    return ms;
+  }
+  const fmtHM = (ms) => { const m = Math.round(ms / MIN); return m >= 60 ? `${Math.floor(m / 60)} h ${pad(m % 60)} m` : `${m} min`; };
+  const LOG_KINDS = ["reading", "cards", "talking", "listening", "writing", "other"];
+  function openLog() {
+    const logs = getDay().logs || [];
+    openModal(`<h3>${t("log_title")}</h3><p class="sub">${t("log_help")}</p>
+      <form class="stack" data-form="log">
+        <div class="pills">${LOG_KINDS.map((k, i) => `<label class="pill"><input type="radio" name="what" value="${k}" ${i ? "" : "checked"} hidden>${t("lk_" + k)}</label>`).join("")}</div>
+        <label>${t("log_mins")}<input name="mins" type="number" min="1" max="600" value="15" inputmode="numeric" required></label>
+        <div><button class="cta">${t("log_add")}</button></div></form>
+      ${logs.length ? `<div class="loglist"><small>${t("logged_today")}</small>${logs.map((l) => `<div class="row"><span>${t("lk_" + l.what)} · ${l.mins} min</span><a data-act="unlog" data-id="${l.id}">${t("log_remove")}</a></div>`).join("")}</div>` : ""}`);
+  }
+  // The four boxes at the top of Home and Progress.
+  function statTiles() {
+    const now = new Date(), { cur } = streaks(), V = window.PLANT_VARIETIES;
+    const mon = mondayOf(now).getTime(), weekMs = studyBetween(mon, mon + 7 * DAY);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const savedMonth = Object.values(S.cards).filter((c) => !c.starter && c.created >= monthStart).length;
+    const week = weekDays(now).map(dayKey);
+    return `<div class="tiles">
+      <div class="tile" style="--c:var(--blue)"><b>${fmtHM(weekMs)}</b><span>${t("t_time")}</span><a class="tlink" data-act="log-time">${t("log_time")}</a></div>
+      <a class="tile" href="#progress" style="--c:var(--terra)"><b>${cur}</b><span>${t("t_streak")}</span><div class="weekrow">${week.map((k) => { const st = dayStatus(k); return `<i class="${st === "full" ? "on" : st === "cards" ? "part" : ""}"></i>`; }).join("")}</div></a>
+      <a class="tile" href="#cards" style="--c:var(--rosa)"><b>${savedMonth}</b><span>${t("t_words", { month: esc(T().months[now.getMonth()]) })}</span></a>
+      <a class="tile" href="#patio" style="--c:var(--jade)"><b>${Object.keys(S.garden).length}<small> / ${V.length}</small></b><span>${t("t_plants")}</span></a>
+    </div>`;
+  }
+
   // ---------- the focus block of each weekday ----------
   const SHEET_FOR_TOPIC = ["pretimp", "subj", "serestar", "porpara", "pron", "gustar", "se", "subj", null, null, null, "subj"];
   function weekNumber(d = new Date()) {
@@ -733,7 +771,7 @@
   }
 
   // ----- Flashcards -----
-  let current = null, flipped = false, lastId = null, shownExample = "", practice = false;
+  let current = null, flipped = false, lastId = null, shownExample = "", practice = false, cardShownAt = 0;
   function renderReview() {
     if (getDay().blocks.cards || isWeekend(new Date())) practice = false;
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
@@ -767,6 +805,7 @@
     </section>`;
   }
   function pickExample() {
+    cardShownAt = Date.now();
     if (!current) { shownExample = ""; return; }
     const ex = current.examples || [];
     shownExample = ex.length ? ex[Math.floor(Math.random() * ex.length)] : "";
@@ -779,6 +818,8 @@
   function doGrade(g) {
     if (!current || !flipped) return;
     if (!practice) grade(current, g);
+    // Cards after today's 20 minutes (or on a weekend) still count as study time.
+    if (isWeekend(new Date()) || getDay().blocks.cards) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
     lastId = current.id; current = null; flipped = false;
     render();
   }
@@ -808,6 +849,7 @@
         ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
+        <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
         <p class="hint">${t("binaural_note")}</p></div>
       <div class="card" id="sync-box"></div>
@@ -934,7 +976,8 @@
     for (let dd = 1; dd <= dim; dd++) {
       const d = new Date(y, m - 1, dd); if (isWeekend(d)) continue;
       const st = dayStatus(dayKey(d));
-      cal += `<div class="d ${st}" title="${esc(t("legend_" + st))}">${dd}</div>`;
+      const ms = studyMs(dayKey(d));
+      cal += `<div class="d ${st}" title="${esc(t("legend_" + st))}${ms ? " · " + fmtHM(ms) : ""}">${dd}</div>`;
     }
 
     // where to focus
@@ -956,11 +999,7 @@
     const days = weekDays();
     app().innerHTML = `<section class="page"><div class="wrap">
       <div class="center"><h1>${t("progress_title")}</h1><p class="lede">${t("progress_lede")}</p></div>
-      <div class="tiles">
-        <div class="tile"><div class="n">${cur}</div><div class="l">${t("day_streak")}</div><div class="trend">${t("best_so_far", { n: best })}</div></div>
-        <div class="tile"><div class="n">${learned}</div><div class="l">${t("cards_learned")}</div><div class="trend">${t("new_this_week", { n: newThisWeek })}</div></div>
-        <div class="tile"><div class="n">${thisRate == null ? "–" : thisRate + "%"}</div><div class="l">${t("remembered")}</div><div class="trend">${rateTrend}</div></div>
-      </div>
+      ${statTiles()}
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
           <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
@@ -969,6 +1008,14 @@
           ${weak.length ? weak.map((w) => `<div class="row"><div>${w.html}</div><div class="bar"><i style="width:${Math.round(w.n / maxN * 100)}%"></i></div></div>`).join("") : `<p class="hint">${t("where_focus_none")}</p>`}</div>
       </div>
       <div class="cards2">
+        <div class="card studytime"><h3>${t("st_title")}</h3><p class="sub">${t("st_sub")}</p>
+          <div class="row"><span>${t("st_today")}</span><b>${fmtHM(studyMs(dayKey()))}</b></div>
+          <div class="row"><span>${t("st_week")}</span><b>${fmtHM(studyBetween(mondayOf().getTime(), mondayOf().getTime() + 7 * DAY))}</b></div>
+          <div class="row"><span>${t("st_month")}</span><b>${fmtHM(studyBetween(new Date(now.getFullYear(), now.getMonth(), 1).getTime(), new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()))}</b></div>
+          <div class="row"><span>${t("st_best")}</span><b>${best}</b></div>
+          <div class="row"><span>${t("cards_learned")}</span><b>${learned} <small>· ${t("new_this_week", { n: newThisWeek })}</small></b></div>
+          <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div>
+          <div><button class="btn" data-act="log-time">${t("log_time")}</button></div></div>
         <div class="card week"><h3>${t("this_week")}</h3><p class="sub">${t("this_week_sub")}</p>
           ${days.map((d) => { const k = dayKey(d), st = dayStatus(k), fi = focusInfo(k === dayKey() ? todaysFocusDow(k) : (S.days[k] && S.days[k].focusDay) || d.getDay(), d);
             return `<a class="row ${k === dayKey() ? "t" : ""}" href="${k === dayKey() ? "#today" : "#week"}"><b>${esc(T().weekday[d.getDay()])}</b><span>${esc(fi.title)}${st === "full" ? " ✓" : k === dayKey() ? " · " + t("today_word") : ""}</span></a>`; }).join("")}</div>
@@ -1037,65 +1084,44 @@
 
   // ----- Home: the master overview -----
   function renderHome() {
-    const now = new Date(), day = getDay(), weekend = isWeekend(now), { cur } = streaks();
-    const SC = window.EstudioScene, hi = SC.SCENES[SC.sceneFor(now.getHours())].hi.replace(/<\/?em>/g, "").replace(".", "<span>.</span>");
-    const V = window.PLANT_VARIETIES, cards = Object.values(S.cards), counts = queueCounts();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    const savedMonth = cards.filter((c) => !c.starter && c.created >= monthStart).length;
-    const learned = cards.filter((c) => c.state === "review").length;
-    const week = weekDays(now).map(dayKey);
+    const now = new Date(), day = getDay(), weekend = isWeekend(now);
+    const SC = window.EstudioScene, hi = SC.SCENES[SC.sceneFor(now.getHours())].hi.replace(/<\/?em>/g, "").replace(".", "");
+    const counts = queueCounts();
     const plants = weekend ? [] : dayPlants();
     const first = weekend ? -1 : STEPS.findIndex((s) => !day.blocks[s]);
     const fi = focusInfo(todaysFocusDow());
+    const name = (S.settings.name || "").trim();
     const doc = (s, i) => {
       let sub = "";
       if (s === "cards") sub = counts.due + counts.new ? t("doc_cards", { due: counts.due, new: counts.new }) : t("doc_cards_none");
       else if (s === "reading") sub = t("doc_reading");
       else if (s === "verbs") { const vs = (day.verbs || []).filter(Boolean); sub = t("doc_verbs") + (vs.length ? " " + t("doc_verbs_set", { verbs: esc(vs.join(", ")) }) : ""); }
-      else sub = esc(fi.desc.replace(/<[^>]+>/g, "").split(/(?<=[.!?])\s/)[0]);
-      const g = Math.max(growth(s), 0.12);
-      return `<div class="doc ${day.blocks[s] ? "done" : ""}" style="--c:var(--${["blue", "rosa", "gold", "jade"][i]})"><div class="ico">${plants[i] ? varietySvg(plants[i], g, bloomsFor(s)) : ""}</div>
-        <div class="txt"><b><em>${i + 1}.</em> ${esc(stepLabel(s))}${day.blocks[s] ? " ✓" : ""}</b><small>${sub}</small>${s === "focus" && fi.paper ? `<span class="pen">✎ ${esc(fi.paper.replace(/<[^>]+>/g, ""))}</span>` : ""}</div><span class="min">${minsOf(s)} ${t("min")}</span></div>`;
+      else sub = esc(fi.desc.replace(/<[^>]+>/g, "").split(/(?<=[.!?])\s(?=[A-ZÁÉÍÓÚÑ¿¡])/)[0]);
+      const g = Math.max(growth(s), 0.12), done = !!day.blocks[s];
+      const going = !done && elapsedOf(timer(s)) > 0;
+      return `<${done ? "div" : "button"} class="doc ${done ? "done" : ""}" ${done ? "" : `data-act="begin" data-id="${s}"`} style="--c:var(--${["blue", "rosa", "gold", "jade"][i]})">
+        <div class="ico">${plants[i] ? varietySvg(plants[i], g, bloomsFor(s)) : ""}</div>
+        <div class="txt"><b><em>${i + 1}.</em> ${esc(stepLabel(s))}${done ? " ✓" : ""}</b><small>${sub}</small>${s === "focus" && fi.paper ? `<span class="pen">✎ ${esc(fi.paper.replace(/<[^>]+>/g, ""))}</span>` : ""}
+        <span class="min">${minsOf(s)} ${t("min")}${done ? "" : going ? ` · ${fmtTime(remaining(s))} ${t("left_word")}` : ""}</span></div></${done ? "div" : "button"}>`;
     };
     const left = STEPS.filter((s) => !day.blocks[s]);
     const leftMs = left.reduce((n, s) => n + Math.max(0, blockDur(s) - elapsedOf(timer(s))), 0) + Math.max(0, left.length - 1) * BREAK_MS;
     const doneAt = new Date(Date.now() + leftMs).toLocaleTimeString(S.lang === "es" ? "es-MX" : "en-US", { hour: "numeric", minute: "2-digit" });
     const startBtn = first < 0 ? `<a class="cta" href="#today">${t("all_done_btn")}</a>`
       : `<button class="cta" data-act="begin" data-id="${STEPS[first]}">${t(elapsedOf(timer(STEPS[first])) > 0 || first > 0 ? "continue_step" : "start_step", { n: first + 1, name: esc(stepLabel(STEPS[first])) })}</button>`;
-    // this week
-    const weekMins = week.reduce((n, k) => n + (S.days[k] ? STEPS.filter((s) => S.days[k].blocks[s]).reduce((m, s) => m + minsOf(s, k), 0) : 0), 0);
-    const weekPlan = week.reduce((n, k) => n + totalMins(k), 0);
-    const hm = (m) => `${Math.floor(m / 60)} h ${pad(m % 60)} m`;
-    const mon = fromKey(week[0]).getTime();
-    const revs = S.log.filter((l) => l.rev && l.t >= mon), rate = revs.length ? Math.round(revs.filter((l) => l.g > 1).length / revs.length * 100) + "%" : "–";
-    const rounds = week.reduce((n, k) => n + ((S.days[k] && S.days[k].rounds) || []).length, 0);
-    const tricky = [...new Set(S.struggles.filter((x) => x.t > Date.now() - 14 * DAY).reverse().map((x) => x.form || x.text))].slice(0, 6);
     const f = SC.frase();
     app().innerHTML = `<section class="page"><div class="wrap">
-      <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))}</div>
-      <h1 class="hello">${hi}</h1>
-      <p class="lede" style="margin:0">${cur > 1 ? t("home_lede_streak", { n: cur }) : t("home_lede_start")}</p>
-      <div class="tiles">
-        <a class="tile" href="#progress" style="--c:var(--terra)"><b>${cur}</b><span>${t("t_streak")}</span><div class="weekrow">${week.map((k) => { const st = dayStatus(k); return `<i class="${st === "full" ? "on" : st === "cards" ? "part" : ""}"></i>`; }).join("")}</div></a>
-        <a class="tile" href="#cards" style="--c:var(--rosa)"><b>${savedMonth}</b><span>${t("t_words", { month: esc(T().months[now.getMonth()]) })}</span></a>
-        <a class="tile" href="#review" style="--c:var(--blue)"><b>${learned}</b><span>${t("t_cards", { n: counts.due })}</span></a>
-        <a class="tile" href="#patio" style="--c:var(--jade)"><b>${Object.keys(S.garden).length}<small> / ${V.length}</small></b><span>${t("t_plants")}</span></a>
-      </div>
-      <div class="homegrid">
-        ${weekend ? `<div class="hpanel"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span></span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
-        : `<div class="hpanel"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}</p>
-          ${STEPS.map(doc).join("")}
-          <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}</span>${startBtn}</div></div>`}
-        <div class="side">
-          <div class="hpanel"><h2>${t("this_week")}</h2><p class="sub">${t("weekends_off")}</p>
-            <div class="row"><span>${t("study_time")}</span><b>${hm(weekMins)} / ${hm(weekPlan)}</b></div>
-            <div class="row"><span>${t("cards_remembered")}</span><b>${rate}</b></div>
-            <div class="row"><span>${t("stories_told")}</span><b>${t("rounds_n", { n: rounds })}</b></div>
-            ${tricky.length ? `<div class="row" style="display:block"><span>${t("tricky")}</span><div class="tricky">${tricky.map((x) => `<span>${esc(x)}</span>`).join("")}</div></div>` : ""}
-          </div>
-          <div class="quote"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)} ${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></small></div>
-        </div>
-      </div></div></section>`;
+      <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))} · ${esc(hi)}</div>
+      <h1 class="hello plan">${weekend ? (name ? t("plan_h_weekend", { name: esc(name) }) : t("plan_h_weekend_noname")) : name ? t("plan_h", { name: esc(name) }) : t("plan_h_noname")}<span>.</span></h1>
+      ${name ? "" : `<p class="hint"><a data-act="set-name">${t("add_name")}</a></p>`}
+      ${statTiles()}
+      ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
+      : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
+        <div class="docs">${STEPS.map(doc).join("")}</div>
+        <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}</span>${startBtn}</div>
+        <p class="hint offdays">${t("weekends_off")}</p></div>`}
+      <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)} ${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></small></div>
+      </div></section>`;
   }
 
   // ----- Patio (the garden) -----
@@ -1216,6 +1242,9 @@
     const el = e.target.closest("[data-act]"); if (!el) return;
     const act = el.dataset.act, id = el.dataset.id;
     if (act === "begin") beginStep(id);
+    else if (act === "log-time") openLog();
+    else if (act === "unlog") { setField(dayKey(), "logs", (getDay().logs || []).filter((l) => l.id !== id)); save(); closeModal(); openLog(); render(); }
+    else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
     else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
     else if (act === "exit-focus") { focusOn = false; showTask = false; window.Sound.stopBg(); render(); }
     else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); render(); }
@@ -1268,6 +1297,12 @@
     e.preventDefault();
     const fd = new FormData(f), kind = f.dataset.form;
     if (kind === "qa") { qaLookup(fd.get("q")); return; }
+    if (kind === "log") {
+      const mins = Math.round(Number(fd.get("mins"))); if (!(mins > 0 && mins <= 600)) return;
+      setField(dayKey(), "logs", [...(getDay().logs || []), { id: uid(), at: Date.now(), mins, what: fd.get("what") || "other" }]);
+      save(); closeModal(); toast(t("logged", { n: mins })); render(); return;
+    }
+    if (kind === "name") { S.settings.name = String(fd.get("name") || "").trim().slice(0, 40); S.settings.at = Date.now(); save(); closeModal(); render(); return; }
     if (kind === "word") {
       const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
       // A word you already have still counts: you found it in your book.
