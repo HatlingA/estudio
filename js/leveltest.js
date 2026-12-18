@@ -1,4 +1,4 @@
-// The level test: five parts (grammar, reading, listening, writing, speaking), like a small DELE exam.
+// The level test: five parts (grammar, reading, listening, writing, speaking).
 // Grammar, reading and listening are graded right here. Writing and speaking go to Claude
 // (the "grade" function on Supabase). Results are saved in S.tests and sync like everything else.
 window.LevelTest = (() => {
@@ -15,8 +15,8 @@ window.LevelTest = (() => {
   const W = {
     en: {
       title: "Your level test", title_new: "First, let's find your level",
-      lede: "Five short parts, a bit like the DELE exam. About 45 minutes. You can stop any time and pick up where you left off.",
-      lede_new: "Before you start studying, take this test so the site knows where to begin. Five short parts, about 45 minutes. You can stop any time and come back.",
+      lede: "Five sections, about 45 minutes in all. Stop whenever you like and pick up right where you left off.",
+      lede_new: "Before you start studying, take this test so the site knows where to begin. Five sections, about 45 minutes in all, and you can stop and come back any time.",
       rules_h: "Before you start",
       rule1: "No dictionary or translator. This is to see where you are, not to get a perfect score.",
       rule2: "If you don't know an answer, tap <b>No sé</b> instead of guessing. It makes your level more accurate.",
@@ -84,8 +84,8 @@ window.LevelTest = (() => {
     },
     es: {
       title: "Tu examen de nivel", title_new: "Primero, vamos a ver tu nivel",
-      lede: "Cinco partes cortas, un poco como el DELE. Unos 45 minutos. Puedes parar cuando quieras y seguir después.",
-      lede_new: "Antes de empezar a estudiar, haz este examen para saber por dónde empezar. Cinco partes cortas, unos 45 minutos. Puedes parar y seguir después.",
+      lede: "Cinco secciones, unos 45 minutos en total. Para cuando quieras y sigue justo donde te quedaste.",
+      lede_new: "Antes de empezar a estudiar, haz este examen para saber por dónde empezar. Cinco secciones, unos 45 minutos en total, y puedes parar y volver cuando quieras.",
       rules_h: "Antes de empezar",
       rule1: "Sin diccionario ni traductor. Es para ver dónde estás, no para sacar todo perfecto.",
       rule2: "Si no sabes una respuesta, toca <b>No sé</b> en lugar de adivinar. Así tu nivel sale más exacto.",
@@ -308,7 +308,7 @@ window.LevelTest = (() => {
     const x = draft(), last = latest(), fresh = gate || isNew();
     const go = x ? nextSec(x) : null;
     root.innerHTML = `<section class="page lt"><div class="wrap">
-      <div class="center"><div class="eyebrow">DELE · A1–C1</div><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
+      <div class="center"><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
       ${last && !x ? resultStrip(last) : ""}
       ${x && Object.keys(x.fin).length ? soFarStrip(x) : ""}
       <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">

@@ -1,6 +1,7 @@
 /* Estudio: calm, clean, warm. Day and night themes switch with the time of day. */
 .day   { --bg:#f8f1e6; --bg2:#f0e3cf; --card:#fffaf2; --text:#2b1d16; --muted:#8a7465; --hair:rgba(80,40,20,.11); --accent:#c4562f; --accentsoft:#f6e0d4; --warn:#b5482a; --shadow:0 1px 2px rgba(60,30,10,.05), 0 12px 36px rgba(120,60,20,.08); --wood1:#d9b98f; --wood2:#c49d6e; --terra:#c4562f; --blue:#1f4f9e; --gold:#e09a22; --rosa:#d63b7a; --jade:#2f7a5a; --wall1:#eab89b; --wall2:#e3a383; --floor1:#c97a4e; --floor2:#bb6c42; }
 .night { --bg:#1a1626; --bg2:#231e33; --card:#262036; --text:#f6ecdf; --muted:#a99c8f; --hair:rgba(255,240,220,.1); --accent:#e57a50; --accentsoft:#3a2638; --warn:#ef8a6a; --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 36px rgba(0,0,0,.3); --wood1:#6b543d; --wood2:#54412f; --terra:#e57a50; --blue:#86a9ec; --gold:#f2b950; --rosa:#ef6ea3; --jade:#6cc39a; --wall1:#4a3047; --wall2:#3c273b; --floor1:#5a3628; --floor2:#4c2d21; }
+.day.afternoon { --bg:#eaf2f3; --bg2:#d9e8eb; --card:#fbfdfd; --text:#17303a; --muted:#5b7680; --hair:rgba(20,60,80,.12); --accentsoft:#f6e1d6; --shadow:0 1px 2px rgba(10,40,60,.05), 0 12px 36px rgba(20,70,100,.09); }
 * { box-sizing: border-box; }
 html { -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
 body { margin:0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif; letter-spacing: -.01em; transition: background .5s, color .5s; line-height: 1.45; }
@@ -720,3 +721,7 @@ body.on-welcome .nav-qa { display: none; }
   .lt-fixes .fx { grid-template-columns: 1fr; }
   .lt-bar, .lt-scale { grid-template-columns: 78px 1fr 46px; } .lt-scale { grid-template-columns: 78px repeat(5, 1fr) 46px; }
 }
+
+.themepick { display:flex; align-items:center; justify-content:center; flex-wrap: wrap; gap: 8px; margin: 34px auto 8px; color: var(--muted); font-size: 14px; }
+.themepick span { margin-right: 4px; } .themepick .pill { cursor: pointer; color: var(--text); }
+.themepick .pill.on { background: var(--text); color: var(--bg); border-color: var(--text); }

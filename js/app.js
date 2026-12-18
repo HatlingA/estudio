@@ -480,11 +480,17 @@
     const [page, a, b] = (location.hash.replace("#", "") || "welcome").split("/");
     return { page: page === "garden" ? "patio" : page || "welcome", a, b };
   }
+  // Colors follow the time of day (morning, afternoon, evening) unless you pick one at the bottom of Home.
+  const THEMES = ["auto", "morning", "afternoon", "evening"];
+  function themeNow() {
+    const pick = S.settings.theme || "auto", h = new Date().getHours();
+    return pick !== "auto" ? pick : h < 7 || h >= 19 ? "evening" : h < 12 ? "morning" : "afternoon";
+  }
   function setTheme() {
-    const h = new Date().getHours();
-    const night = h < 7 || h >= 19;
+    const th = themeNow(), night = th === "evening";
     document.body.classList.toggle("night", night); document.body.classList.toggle("day", !night);
-    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#1a1626" : "#f8f1e6";
+    document.body.classList.toggle("afternoon", th === "afternoon");
+    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#1a1626" : th === "afternoon" ? "#eaf2f3" : "#f8f1e6";
   }
   function render() {
     document.documentElement.lang = S.lang;
@@ -1148,6 +1154,7 @@
         <div class="docs">${STEPS.map(doc).join("")}</div>
         <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div></div>`}
       <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)}</small>${f.ex ? `<p class="fex"><i>${esc(f.ex)}</i><small>${esc(f.exen)}</small></p>` : ""}<a data-act="save-frase">${t("save_it")}</a></div>
+      <div class="themepick"><span>${t("theme_label")}</span>${THEMES.map((k) => `<button class="pill ${(S.settings.theme || "auto") === k ? "on" : ""}" data-act="theme" data-k="${k}">${t("theme_" + k)}</button>`).join("")}</div>
       </div></section>`;
   }
 
@@ -1277,6 +1284,7 @@
     else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
+    else if (act === "theme") { S.settings.theme = el.dataset.k; S.settings.at = Date.now(); save(); render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
     else if (act === "resume-cards") { startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
