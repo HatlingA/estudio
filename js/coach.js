@@ -1,0 +1,368 @@
+// Coach: talk with Claude in Spanish (Step 4 on Tue, Thu, Fri), get your writing corrected
+// (Step 4 on Mon and Wed, and the Diario), and save any correction as a flashcard.
+// Claude runs in the "coach" function on Supabase (see supabase/functions/coach).
+window.Coach = (() => {
+  "use strict";
+  let api = null;
+  const S = () => api.S(), esc = (s) => api.esc(s);
+
+  const TXT = {
+    en: {
+      talk_intro: "Claude starts. Answer out loud, like you're talking to a friend. When you're ready, tap \"I'm done\" to see your corrections.",
+      talk_start: "Start talking with Claude",
+      claude: "Claude", you: "You",
+      play: "Play again", show_en: "Show English", hide_en: "Hide English",
+      mic_tap: "Tap and speak", mic_on: "Listening… tap when you're done", type_link: "Type instead", speak_link: "Speak instead",
+      type_ph: "Escribe tu respuesta…", send: "Send", heard_nothing: "I didn't catch anything. Try again, a little closer to the mic.",
+      mic_blocked: "The microphone is blocked. Allow it in your browser's settings, or type instead.",
+      finish: "I'm done, show my corrections", reading_talk: "Claude is reading your conversation…",
+      need_more: "Say a little more first: at least two answers.",
+      again: "Start a new conversation", again_sure: "Start over? This conversation and its corrections will be cleared.",
+      nice: "Nice work.", fixes_n: "{n} things to fix", fixes_1: "1 thing to fix", no_fixes: "No mistakes worth fixing. ¡Excelente!", did_well: "What you did well",
+      you_said: "You said", you_wrote: "You wrote", better: "Better",
+      save: "+ Save as flashcard", saved: "✓ Saved to your flashcards", save_all: "Save all {n} as flashcards", all_saved: "✓ All saved to your flashcards",
+      card_note: "You said «{w}». {why}", card_note_w: "You wrote «{w}». {why}", fix_front: "Fix it: «{w}»",
+      toast_saved: "Saved to your flashcards", toast_have: "Already in your flashcards", toast_all: "Saved {n} flashcards",
+      correct_sentences: "Correct my sentences", correct_writing: "Correct my writing", correct_diario: "Correct my diario", correct_again: "Correct again",
+      correcting: "Claude is correcting…", corrected_h: "Your corrections", why_h: "Why",
+      sent_ph: "Type your 10 sentences here, one per line (after writing them by hand)…",
+      lines: "{n} sentences", words: "{n} words", empty_text: "Write something first.",
+      err_offline: "Claude isn't reachable right now. Check your internet connection. (Or the \"coach\" function isn't set up in Supabase yet.)",
+      err_missing: "Almost there: the \"coach\" function still needs to be added in Supabase. Your work is saved.",
+      err_signin: "Sign in to sync first (on My cards), then Claude can help.",
+      err_error: "Something went wrong. Try again.",
+      d_title: "Diario", d_lede: "3 to 5 sentences about your day, in Spanish. Claude corrects them right away.",
+      d_card_new: "Write 3 to 5 sentences about your day. Claude corrects them right away.",
+      d_card_done: "You wrote today. Tap to see it again.",
+      d_card_draft: "You started today's entry. Tap to finish it.",
+      d_ph: "Hoy…", d_earlier: "Earlier entries", d_ideas: "Ideas",
+      d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
+      from: { story: "From your Tuesday story", grammar: "From your Thursday conversation", retell: "From your Friday chat", sentences: "From your Monday sentences", writing: "From your Wednesday writing", diario: "From your diario", test: "From La Brújula" },
+    },
+    es: {
+      talk_intro: "Claude empieza. Contesta en voz alta, como si hablaras con un amigo. Cuando quieras, toca \"Ya terminé\" para ver tus correcciones.",
+      talk_start: "Empezar a hablar con Claude",
+      claude: "Claude", you: "Tú",
+      play: "Escuchar otra vez", show_en: "Ver en inglés", hide_en: "Ocultar inglés",
+      mic_tap: "Toca y habla", mic_on: "Escuchando… toca cuando termines", type_link: "Mejor escribir", speak_link: "Mejor hablar",
+      type_ph: "Escribe tu respuesta…", send: "Enviar", heard_nothing: "No escuché nada. Intenta otra vez, un poco más cerca del micrófono.",
+      mic_blocked: "El micrófono está bloqueado. Permítelo en la configuración del navegador, o escribe.",
+      finish: "Ya terminé, ver mis correcciones", reading_talk: "Claude está leyendo tu conversación…",
+      need_more: "Habla un poco más primero: al menos dos respuestas.",
+      again: "Empezar otra conversación", again_sure: "¿Empezar de nuevo? Se borran esta conversación y sus correcciones.",
+      nice: "Muy bien.", fixes_n: "{n} cosas que corregir", fixes_1: "1 cosa que corregir", no_fixes: "Nada importante que corregir. ¡Excelente!", did_well: "Lo que hiciste bien",
+      you_said: "Dijiste", you_wrote: "Escribiste", better: "Mejor",
+      save: "+ Guardar como tarjeta", saved: "✓ Guardada en tus tarjetas", save_all: "Guardar las {n} como tarjetas", all_saved: "✓ Todas guardadas en tus tarjetas",
+      card_note: "Dijiste «{w}». {why}", card_note_w: "Escribiste «{w}». {why}", fix_front: "Corrígelo: «{w}»",
+      toast_saved: "Guardada en tus tarjetas", toast_have: "Ya está en tus tarjetas", toast_all: "{n} tarjetas guardadas",
+      correct_sentences: "Corregir mis oraciones", correct_writing: "Corregir mi texto", correct_diario: "Corregir mi diario", correct_again: "Corregir otra vez",
+      correcting: "Claude está corrigiendo…", corrected_h: "Tus correcciones", why_h: "Por qué",
+      sent_ph: "Escribe aquí tus 10 oraciones, una por línea (después de escribirlas a mano)…",
+      lines: "{n} oraciones", words: "{n} palabras", empty_text: "Primero escribe algo.",
+      err_offline: "No se puede contactar a Claude ahorita. Revisa tu internet. (O la función \"coach\" todavía no está en Supabase.)",
+      err_missing: "Ya casi: falta agregar la función \"coach\" en Supabase. Tu trabajo está guardado.",
+      err_signin: "Primero inicia sesión para sincronizar (en Mis tarjetas) y así Claude te ayuda.",
+      err_error: "Algo salió mal. Intenta otra vez.",
+      d_title: "Diario", d_lede: "De 3 a 5 oraciones sobre tu día, en español. Claude las corrige al momento.",
+      d_card_new: "Escribe de 3 a 5 oraciones sobre tu día. Claude las corrige al momento.",
+      d_card_done: "Ya escribiste hoy. Toca para verlo otra vez.",
+      d_card_draft: "Empezaste la entrada de hoy. Toca para terminarla.",
+      d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_ideas: "Ideas",
+      d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
+      from: { story: "De tu historia del martes", grammar: "De tu conversación del jueves", retell: "De tu plática del viernes", sentences: "De tus oraciones del lunes", writing: "De tu texto del miércoles", diario: "De tu diario", test: "De La Brújula" },
+    },
+  };
+  const L = () => TXT[S().lang === "es" ? "es" : "en"];
+  const tr = (k, v = {}) => String(L()[k] ?? TXT.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+  const fromLabel = (from) => (L().from[from] || "");
+
+  const ICON = {
+    mic: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>',
+    spk: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  };
+
+  // ---------- calling Claude ----------
+  let busy = null; // "talk" | "finish" | a correction field, while waiting for Claude
+  const errs = {};   // area -> error message key
+  async function call(payload) {
+    if (!window.EstudioSync || !window.EstudioSync.coach) return { status: "offline" };
+    const res = await window.EstudioSync.coach({ lang: S().lang, ...payload });
+    if (res.data) delete res.data.usage;
+    return res;
+  }
+  const errKey = (res) => ({ offline: "err_offline", missing: "err_missing", signin: "err_signin" }[res.status] || "err_error");
+  const errBox = (area) => errs[area] ? `<p class="lt-warn co-err">${tr(errs[area])}</p>` : "";
+
+  // ---------- voice ----------
+  function spanishVoice() {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    return vs.find((v) => /^es[-_]MX/i.test(v.lang)) || vs.find((v) => /^es[-_]US/i.test(v.lang)) || vs.find((v) => /^es\b/i.test(v.lang)) || null;
+  }
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+  function speak(text) {
+    if (!window.speechSynthesis || S().settings.mute) return;
+    const voice = spanishVoice(); if (!voice) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- listening: the browser writes down what you say ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, recOn = false, recText = "", recInterim = "", typeMode = false;
+  function recStart() {
+    delete errs.talk;
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    recText = ""; recInterim = ""; recOn = true;
+    rec = new SR(); rec.lang = "es-MX"; rec.continuous = true; rec.interimResults = true;
+    let base = "";
+    rec.onresult = (e) => {
+      let fin = "", mid = "";
+      for (let i = 0; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript + " "; else mid += r[0].transcript; }
+      recText = (base + fin).replace(/\s+/g, " ").trim(); recInterim = mid;
+      const live = document.getElementById("co-live"); if (live) live.innerHTML = `${esc(recText)} <i>${esc(recInterim)}</i>`;
+    };
+    rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { errs.talk = "mic_blocked"; recOn = false; api.render(); } };
+    // Phones stop listening after a pause; keep going until you tap the button again.
+    rec.onend = () => { if (recOn) { base = recText + " "; try { rec.start(); } catch (e) { /* already running */ } } };
+    try { rec.start(); } catch (e) { errs.talk = "mic_blocked"; recOn = false; }
+    api.render();
+  }
+  function recStop(send) {
+    if (!recOn) return;
+    recOn = false;
+    try { rec.stop(); } catch (e) { /* ignore */ }
+    const text = (recText + " " + recInterim).replace(/\s+/g, " ").trim();
+    if (!send) return;
+    if (!text) { errs.talk = "heard_nothing"; api.render(); return; }
+    sendTurn(text, false);
+  }
+  function stopAll() { if (window.speechSynthesis) speechSynthesis.cancel(); recStop(false); }
+  addEventListener("hashchange", stopAll);
+
+  // ---------- the conversation (Step 4) ----------
+  const talkOf = (kind) => { const t = api.getDay().talk; return t && t.kind === kind ? t : { kind, msgs: [] }; };
+  let task = null; // { kind, prompt, topic } of the conversation on screen
+  const showEn = new Set();
+  function putTalk(t) { api.setField("talk", t); api.save(); }
+
+  async function claudeTurn() {
+    const t = talkOf(task.kind);
+    busy = "talk"; delete errs.talk; api.render();
+    const res = await call({ mode: "chat", task, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
+    busy = null;
+    if (res.status !== "ok") { errs.talk = errKey(res); api.render(); return; }
+    const t2 = talkOf(task.kind);
+    t2.msgs = [...t2.msgs, { r: "cl", es: res.data.es, en: res.data.en }];
+    putTalk(t2); api.render(); speak(res.data.es);
+  }
+  function sendTurn(text, typed) {
+    const t = talkOf(task.kind);
+    t.msgs = [...t.msgs, { r: "me", es: text, typed }];
+    putTalk(t); claudeTurn();
+  }
+  async function finishTalk() {
+    const t = talkOf(task.kind);
+    if (t.msgs.filter((m) => m.r === "me").length < 2) { errs.talk = "need_more"; api.render(); return; }
+    stopAll();
+    busy = "finish"; delete errs.talk; api.render();
+    const res = await call({ mode: "feedback", task, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
+    busy = null;
+    if (res.status !== "ok") { errs.talk = errKey(res); api.render(); return; }
+    const t2 = talkOf(task.kind); t2.fb = res.data; putTalk(t2); api.render();
+  }
+
+  function talkTool(kind, opts = {}) {
+    task = { kind, prompt: opts.prompt || "", topic: opts.topic || "" };
+    const t = talkOf(kind), msgs = t.msgs;
+    if (!msgs.length && busy !== "talk") {
+      return `<div class="co-talk"><p class="hint">${tr("talk_intro")}</p>
+        <button class="cta co-start" data-co="start">${tr("talk_start")}</button>${errBox("talk")}</div>`;
+    }
+    let last = "";
+    const bubbles = msgs.map((m, i) => {
+      const who = m.r !== last ? `<div class="who ${m.r === "me" ? "r" : ""}">${tr(m.r === "me" ? "you" : "claude")}</div>` : "";
+      last = m.r;
+      if (m.r === "me") return `${who}<div class="msg me">${esc(m.es)}</div>`;
+      return `${who}<div class="msg cl"><p lang="es">${esc(m.es)}</p>${showEn.has(i) ? `<p class="en">${esc(m.en)}</p>` : ""}
+        <div class="meta"><a data-co="play" data-i="${i}">${ICON.spk}${tr("play")}</a><a data-co="en" data-i="${i}">${tr(showEn.has(i) ? "hide_en" : "show_en")}</a></div></div>`;
+    }).join("");
+    const live = recOn ? `${last !== "me" ? `<div class="who r">${tr("you")}</div>` : ""}<div class="msg me live" id="co-live">${esc(recText)} <i>${esc(recInterim)}</i></div>` : "";
+    const dots = busy === "talk" ? `${last !== "cl" ? `<div class="who">${tr("claude")}</div>` : ""}<div class="msg cl co-dots"><span></span><span></span><span></span></div>` : "";
+    let below;
+    if (t.fb) below = feedbackCard(t.fb, kind) + `<p class="hint center"><a data-co="again">${tr("again")}</a></p>`;
+    else {
+      const canTalk = !!SR && !typeMode;
+      const controls = busy ? "" : canTalk
+        ? `<div class="talk"><button class="micbig ${recOn ? "on" : ""}" data-co="mic" aria-label="${tr(recOn ? "mic_on" : "mic_tap")}">${recOn ? ICON.stop : ICON.mic}</button>
+            <p class="hint">${tr(recOn ? "mic_on" : "mic_tap")}</p>${recOn ? "" : `<a class="hint" data-co="type">${tr("type_link")}</a>`}</div>`
+        : `<div class="co-type"><textarea id="co-input" rows="3" lang="es" placeholder="${tr("type_ph")}"></textarea>
+            <div class="co-type-row"><button class="btn" data-co="send">${tr("send")}</button>${SR ? `<a class="hint" data-co="speak">${tr("speak_link")}</a>` : ""}</div></div>`;
+      const meTurns = msgs.filter((m) => m.r === "me").length;
+      below = `${controls}${errBox("talk")}
+        ${busy === "finish" ? `<p class="hint center co-wait">${tr("reading_talk")}</p>` : meTurns >= 2 && !recOn && busy !== "talk" ? `<button class="done-btn" data-co="finish">${tr("finish")}</button>` : ""}`;
+    }
+    return `<div class="co-talk"><div class="chat">${bubbles}${live}${dots}</div>${below}</div>`;
+  }
+
+  // ---------- corrections: shared by every tool ----------
+  // Fixes on screen, by source, so a click can find the one to save.
+  const REG = {};
+  function fixRows(fixes, src, from, wrote) {
+    REG[src] = { fixes, from, wrote };
+    return `<div class="lt-fixes">${fixes.map((f, i) => {
+      const ok = api.hasCard(f.right);
+      return `<div class="fx"><span class="was"><small>${tr(wrote ? "you_wrote" : "you_said")}</small><s>${esc(f.wrong)}</s></span><span class="now"><small>${tr("better")}</small>${esc(f.right)}</span>${f.why ? `<p>${esc(f.why)}</p>` : ""}
+        <button class="save ${ok ? "ok" : ""}" data-co="save" data-src="${esc(src)}" data-i="${i}" ${ok ? "disabled" : ""}>${tr(ok ? "saved" : "save")}</button></div>`;
+    }).join("")}</div>`;
+  }
+  function saveAllBtn(fixes, src) {
+    if (fixes.length < 2) return "";
+    const all = fixes.every((f) => api.hasCard(f.right));
+    return `<button class="done-btn co-saveall ${all ? "ok" : ""}" data-co="saveall" data-src="${esc(src)}" ${all ? "disabled" : ""}>${all ? tr("all_saved") : tr("save_all", { n: fixes.length })}</button>`;
+  }
+  function saveFix(src, i) {
+    const r = REG[src]; if (!r || !r.fixes[i]) return "none";
+    const f = r.fixes[i];
+    return api.addFixCard({
+      en: f.en || tr("fix_front", { w: f.wrong }), es: f.right, from: r.from,
+      note: tr(r.wrote ? "card_note_w" : "card_note", { w: f.wrong, why: f.why || "" }).trim(),
+    });
+  }
+  const fixesTitle = (n) => n === 1 ? tr("fixes_1") : tr("fixes_n", { n });
+
+  function feedbackCard(fb, kind) {
+    const fixes = fb.fixes || [];
+    return `<div class="co-fb"><h3>${tr("nice")}</h3><p>${esc(fb.summary || "")}</p>
+      <h4>${fixes.length ? fixesTitle(fixes.length) : tr("no_fixes")}</h4>
+      ${fixes.length ? fixRows(fixes, "talk", kind, false) + saveAllBtn(fixes, "talk") : ""}
+      ${(fb.strengths || []).length ? `<h4>${tr("did_well")}</h4><ul class="co-well">${fb.strengths.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`;
+  }
+
+  // A word-by-word comparison of your text and the corrected text.
+  function diff(a, b) {
+    const tok = (s) => String(s || "").replace(/\r/g, "").replace(/\n/g, " \n ").split(/[ \t]+/).filter(Boolean);
+    const A = tok(a), B = tok(b), n = A.length, m = B.length;
+    if (n * m > 400000) return esc(b).replace(/\n/g, "<br>");
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    const out = []; let i = 0, j = 0, del = [], ins = [];
+    const word = (w) => w === "\n" ? "<br>" : esc(w);
+    const flush = () => {
+      if (del.length) out.push(`<del>${del.filter((w) => w !== "\n").map(esc).join(" ")}</del>`);
+      if (ins.length) out.push(`<ins>${ins.filter((w) => w !== "\n").map(esc).join(" ")}</ins>`);
+      if (ins.includes("\n")) out.push("<br>");
+      del = []; ins = [];
+    };
+    while (i < n || j < m) {
+      if (i < n && j < m && A[i] === B[j]) { flush(); out.push(word(A[i])); i++; j++; }
+      else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) ins.push(B[j++]);
+      else del.push(A[i++]);
+    }
+    flush();
+    return out.join(" ").replace(/ ?<br> ?/g, "<br>");
+  }
+
+  // ---------- written work: Mon sentences, Wed writing, the Diario ----------
+  const FIELDS = { sentences: ["sentences", "fixS"], writing: ["writing", "fixW"], diario: ["diario", "fixD"] };
+  const count = (kind, text) => {
+    const s = String(text || "").trim();
+    return kind === "sentences" ? tr("lines", { n: s ? s.split(/\n+/).filter((l) => l.trim()).length : 0 }) : tr("words", { n: s ? s.split(/\s+/).length : 0 });
+  };
+  async function correct(kind, opts) {
+    const [field, out] = FIELDS[kind];
+    const box = document.querySelector(`textarea[data-field="${field}"]`);
+    const text = (box ? box.value : api.getDay()[field] || "").trim();
+    if (box) { api.setField(field, box.value); api.save(); }
+    if (!text) { errs[out] = "empty_text"; api.render(); return; }
+    busy = out; delete errs[out]; api.render();
+    const res = await call({ mode: "correct", kind, prompt: opts.prompt || "", topic: opts.topic || "", text });
+    busy = null;
+    if (res.status !== "ok") { errs[out] = errKey(res); api.render(); return; }
+    api.setField(out, { text, res: res.data, at: Date.now() }); api.save(); api.render();
+  }
+  const writeOpts = {};
+  function resultCard(kind, r) {
+    const fixes = r.res.fixes || [], src = FIELDS[kind][1];
+    return `<div class="co-fb co-result"><h3>${tr("corrected_h")}</h3>${r.res.praise ? `<p>${esc(r.res.praise)}</p>` : ""}
+      <p class="diff" lang="es">${diff(r.text, r.res.corrected)}</p>
+      ${fixes.length ? `<h4>${tr("why_h")}</h4>${fixRows(fixes, src, kind, true)}${saveAllBtn(fixes, src)}` : `<h4>${tr("no_fixes")}</h4>`}</div>`;
+  }
+  function writeTool(kind, opts = {}) {
+    writeOpts[kind] = opts;
+    const [field, out] = FIELDS[kind], day = api.getDay(), text = day[field] || "", r = day[out];
+    const label = r ? tr("correct_again") : tr("correct_" + kind);
+    const stale = !r || r.text.trim() !== text.trim();
+    return `<textarea class="write ${kind === "diario" ? "dtxt" : ""}" data-field="${field}" data-co-count="${kind}" rows="${kind === "sentences" ? 10 : 9}" lang="es"
+        placeholder="${kind === "sentences" ? tr("sent_ph") : kind === "diario" ? tr("d_ph") : esc(opts.ph || "")}">${esc(text)}</textarea>
+      <div class="co-row"><span class="hint" data-co-wc>${count(kind, text)}</span>
+        ${busy === out ? `<span class="hint co-wait">${tr("correcting")}</span>` : `<button class="${kind === "diario" ? "cta" : "btn"} co-correct ${!stale ? "quiet" : ""}" data-co="correct" data-kind="${kind}">${label}</button>`}</div>
+      ${errBox(out)}${r ? resultCard(kind, r) : ""}`;
+  }
+
+  // ---------- the Diario ----------
+  function homeCard() {
+    const d = api.getDay(), done = !!d.fixD, draft = !done && String(d.diario || "").trim();
+    return `<a class="card dcard" href="#diario"><div><b>${tr("d_title")}</b><span>${tr(done ? "d_card_done" : draft ? "d_card_draft" : "d_card_new")}</span></div><em aria-hidden="true">→</em></a>`;
+  }
+  function renderDiario(el) {
+    const days = S().days || {}, today = api.dayKey();
+    const earlier = Object.keys(days).filter((k) => k < today && String(days[k].diario || "").trim()).sort().reverse().slice(0, 14);
+    const fmt = (k) => api.fmtKey(k);
+    el.innerHTML = `<section class="page narrow co-diario">
+      <div class="pageback"><a class="iconbtn" href="#home" aria-label="Back" title="Back">${ICON.back}</a></div>
+      <div class="eyebrow">${esc(fmt(today))}</div>
+      <h1>${tr("d_title")}.</h1><p class="lede">${tr("d_lede")}</p>
+      <div class="dprompt"><small>${tr("d_ideas")}</small>${L().d_prompts.map((p) => `<span lang="es">${esc(p)}</span>`).join("")}</div>
+      ${writeTool("diario")}
+      ${earlier.length ? `<h2 class="co-earlier">${tr("d_earlier")}</h2>${earlier.map((k) => {
+        const d = days[k], r = d.fixD;
+        return `<details class="card co-entry"><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
+          <p class="diff" lang="es">${r ? diff(r.text, r.res.corrected) : esc(d.diario).replace(/\n/g, "<br>")}</p></details>`;
+      }).join("")}` : ""}
+    </section>`;
+  }
+
+  // ---------- clicks and typing ----------
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-co]"); if (!b || !api) return;
+    const act = b.dataset.co, i = Number(b.dataset.i);
+    if (act === "start") { if (task) claudeTurn(); }
+    else if (act === "mic") { if (recOn) recStop(true); else recStart(); }
+    else if (act === "type") { typeMode = true; api.render(); const t = document.getElementById("co-input"); if (t) t.focus(); }
+    else if (act === "speak") { typeMode = false; api.render(); }
+    else if (act === "send") {
+      const t = document.getElementById("co-input"), v = t ? t.value.trim() : "";
+      if (v && task) sendTurn(v, true);
+    }
+    else if (act === "play") { const m = talkOf(task.kind).msgs[i]; if (m) speak(m.es); }
+    else if (act === "en") { showEn.has(i) ? showEn.delete(i) : showEn.add(i); api.render(); }
+    else if (act === "finish") finishTalk();
+    else if (act === "again") { if (confirm(tr("again_sure"))) { showEn.clear(); putTalk({ kind: task.kind, msgs: [] }); api.render(); } }
+    else if (act === "correct") correct(b.dataset.kind, writeOpts[b.dataset.kind] || {});
+    else if (act === "save") {
+      const res = saveFix(b.dataset.src, i);
+      if (res === "ok" || res === "exists") { api.toast(tr(res === "ok" ? "toast_saved" : "toast_have")); api.render(); }
+    }
+    else if (act === "saveall") {
+      const r = REG[b.dataset.src]; if (!r) return;
+      const n = r.fixes.map((_, k) => saveFix(b.dataset.src, k)).filter((x) => x === "ok").length;
+      api.toast(n ? tr("toast_all", { n }) : tr("toast_have")); api.render();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && e.target.id === "co-input") { e.preventDefault(); const v = e.target.value.trim(); if (v && task) sendTurn(v, true); }
+  });
+  document.addEventListener("input", (e) => {
+    const kind = e.target.dataset && e.target.dataset.coCount; if (!kind) return;
+    const wc = e.target.parentElement.querySelector("[data-co-wc]"); if (wc) wc.textContent = count(kind, e.target.value);
+  });
+
+  return {
+    init(a) { api = a; },
+    talkTool, writeTool, homeCard, renderDiario, fixRows, saveAllBtn, fromLabel, stopAll,
+    tr,
+  };
+})();

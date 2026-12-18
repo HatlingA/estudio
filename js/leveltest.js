@@ -594,6 +594,8 @@ window.LevelTest = (() => {
     const vals = Object.entries(sk).filter(([, v]) => v != null), low = vals.length ? vals.sort((a, b) => a[1] - b[1])[0][0] : null;
     const weak = weakTopics(x), ai = x.ai || {};
     const list = (arr) => (arr || []).filter(Boolean).map((s) => `<li>${esc(s)}</li>`).join("");
+    // With the coach module loaded, each correction gets a "Save as flashcard" button.
+    const saveable = (f, k, wrote) => window.Coach ? window.Coach.fixRows(f, `test-${x.id}-${k}`, "test", wrote) + window.Coach.saveAllBtn(f, `test-${x.id}-${k}`) : fixes(f, tr(wrote ? "you_wrote" : "you_said"));
     const fixes = (f, label1) => (f || []).length ? `<div class="lt-fixes">${f.map((r) => `<div class="fx"><span class="was"><small>${label1}</small><s>${esc(r.wrong)}</s></span><span class="now"><small>${tr("better")}</small>${esc(r.right)}</span><p>${esc(r.why)}</p></div>`).join("")}</div>` : "";
     const missed = items(x, "grammar").filter((it) => it.ans !== 0 && it.ans != null)
       .concat(items(x, "reading").filter((it) => it.ans !== 0 && it.ans != null), items(x, "listening").filter((it) => it.ans !== 0 && it.ans != null));
@@ -623,8 +625,8 @@ window.LevelTest = (() => {
         <div class="card"><h3>${tr("strengths")}</h3>${ai.summary ? `<p>${esc(ai.summary)}</p>` : ""}<ul>${list([...(ai.writing.strengths || []), ...(ai.speaking.strengths || [])].slice(0, 6))}</ul></div>
         <div class="card"><h3>${secName("writing")} · ${esc(ai.writing.level)}</h3><p>${esc(ai.writing.summary)}</p><h3 class="mt">${secName("speaking")} · ${esc(ai.speaking.level)}</h3><p>${esc(ai.speaking.summary)}</p></div>
       </div>
-      ${(ai.writing.fixes || []).length ? `<div class="card"><h3>${tr("fixes_w")}</h3>${fixes(ai.writing.fixes, tr("you_wrote"))}</div>` : ""}
-      ${(ai.speaking.fixes || []).length ? `<div class="card"><h3>${tr("fixes_s")}</h3>${fixes(ai.speaking.fixes, tr("you_said"))}</div>` : ""}` : ""}
+      ${(ai.writing.fixes || []).length ? `<div class="card"><h3>${tr("fixes_w")}</h3>${saveable(ai.writing.fixes, "w", true)}</div>` : ""}
+      ${(ai.speaking.fixes || []).length ? `<div class="card"><h3>${tr("fixes_s")}</h3>${saveable(ai.speaking.fixes, "s", false)}</div>` : ""}` : ""}
       ${missed.length ? `<details class="card lt-review"><summary><h3>${tr("review_h")} (${missed.length})</h3><p class="sub">${tr("review_sub")}</p></summary>
         ${missed.map((it) => { const q = it.g || it.q, opts = q.opts;
           return `<div class="rv"><p>${esc(it.g ? it.g.q : (it.p.title ? it.p.title + " · " : "") + it.q.q)}</p><span class="was">${tr("your_answer")}: ${it.ans === -1 ? tr("nose") : esc(opts[it.ans])}</span><span class="now">${tr("right_answer")}: <b>${esc(opts[0])}</b></span>${it.g ? `<small>${esc(it.g.why)}</small>` : ""}</div>`; }).join("")}</details>` : ""}

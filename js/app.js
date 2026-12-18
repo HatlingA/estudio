@@ -471,6 +471,17 @@
   }
 
   // ---------- cards ----------
+  const hasCard = (es) => Object.values(S.cards).some((c) => cardKey(c.es) === cardKey(es));
+  // A correction from Claude becomes a flashcard: front = the English meaning, back = the right Spanish,
+  // with what you said and why underneath.
+  function addFixCard({ en, es, note, from }) {
+    const res = addCard({ en, es, tag: "fixes" });
+    if (res === "ok") {
+      const c = Object.values(S.cards).find((x) => cardKey(x.es) === cardKey(es));
+      if (c) { c.note = note; c.from = from; c.updated = Date.now(); save(); }
+    }
+    return res;
+  }
   function addCard({ en, es, ex, tag }) {
     en = String(en || "").trim(); es = String(es || "").trim(); ex = String(ex || "").trim();
     if (!en || !es) return "need_fields";
@@ -531,6 +542,7 @@
     else if (r.page === "patio") renderGarden();
     else if (r.page === "week") renderWeek();
     else if (r.page === "test") window.LevelTest.render(app(), r.a, r.b);
+    else if (r.page === "diario") window.Coach.renderDiario(app());
     else if ((r.page === "home" || r.page === "today") && window.LevelTest.isNew()) window.LevelTest.renderGate(app());
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
@@ -703,19 +715,24 @@
     // focus
     const dow = fi.dow;
     let tool = "";
+    const C = window.CONTENT, wk = weekNumber(), topic = C.grammar[wk % C.grammar.length];
+    let talk = "";
+    if (dow === 1) tool = window.Coach.writeTool("sentences", { topic });
     if (dow === 2) {
       const done = day.rounds || [];
       tool = `<div class="rounds">${[4, 3, 2].map((m, i) => `<button class="roundbtn ${done.includes(i) ? "done" : ""} ${roundState && roundState.n === i ? "on" : ""}" data-act="round" data-n="${i}" data-m="${m}"><b>${m}:00</b><small>${roundState && roundState.n === i ? `<span data-round></span>` : done.includes(i) ? "✓" : t("round_n", { n: i + 1 })}</small></button>`).join("")}</div>
         <p class="hint">${t("rounds_hint")}</p>
         <div class="chips">${window.CONTENT.connectors.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
+      talk = window.Coach.talkTool("story", { prompt: C.stories[(wk + (new Date().getMonth() * 3)) % C.stories.length] });
     } else if (dow === 3) {
-      const words = (day.writing || "").trim().split(/\s+/).filter(Boolean).length;
-      tool = `<textarea class="write" data-field="writing" rows="9" placeholder="${t("write_ph")}">${esc(day.writing || "")}</textarea><p class="hint"><span data-wc>${t("word_count", { n: words })}</span></p>`;
+      tool = window.Coach.writeTool("writing", { prompt: C.writing[wk % C.writing.length], ph: t("write_ph") });
     } else if (dow === 4) {
       const n = day.count || 0;
       tool = `<button class="counter" data-act="count"><b>${n}</b><small>${t("count_of", { n: 15 })}</small></button><p class="hint">${t("count_hint")} · <a data-act="count-reset">${t("reset")}</a></p>`;
+      talk = window.Coach.talkTool("grammar", { topic });
     } else if (dow === 5) {
-      tool = `<textarea class="write" data-field="notes" rows="4" placeholder="${t("fri_ph")}">${esc(day.notes || "")}</textarea>` + struggleBox();
+      talk = window.Coach.talkTool("retell", {});
+      tool = struggleBox();
     }
     const swapped = day.focusDay && day.focusDay !== new Date().getDay();
     // Same layout as My 3 verbs: one card for the task, one for the practice tool, one for the notebook.
@@ -723,7 +740,9 @@
     const sec = (title, inner) => `<section class="vsec"><h3><span>${++n}</span>${title}</h3>${inner}</section>`;
     return `<div class="vsecs fsecs">
         ${sec(t("fs_task"), `<p class="assign">${fi.desc}</p>${fi.sheet ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : ""}`)}
-        ${tool ? sec(t("fs_do"), tool) : ""}
+        ${dow === 5 && talk ? sec(t("fs_talk"), talk) : ""}
+        ${tool ? sec(dow === 5 ? t("struggle_label") : dow === 1 || dow === 3 ? t("fs_type") : t("fs_do"), tool) : ""}
+        ${dow !== 5 && talk ? sec(t("fs_talk"), talk) : ""}
         ${fi.paper ? sec(t("fs_hand"), `<p class="ptxt">${fi.paper}</p>`) : ""}
       </div>
       <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
@@ -928,7 +947,7 @@
     app().innerHTML = `<section class="page narrow">${head}
       ${timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
       <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
-        <p class="tag">${esc(topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
+        <p class="tag">${esc(c.from ? window.Coach.fromLabel(c.from) || topicName(c.tag) : topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
         ${flipped ? `<div class="back"><p class="es">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}${c.note || c.where ? `<p class="hint">${esc([c.note, c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t("say_it")}</p>`}
       </div>
@@ -1281,6 +1300,7 @@
       ${(() => { const g = greeting(name); return `<h1 class="hello plan" title="${esc(g.en)}">${esc(g.es)}</h1><p class="greet-en">${esc(g.en)}</p>`; })()}
       <p class="lede plan-lede">${weekend ? t("plan_h_weekend_noname") : t("plan_h_noname")}.${name ? "" : ` <a data-act="set-name">${t("add_name")}</a>`}</p>
       ${statTiles()}
+      ${window.Coach.homeCard()}
       ${window.LevelTest.homeCard()}
       ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
       : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
@@ -1564,6 +1584,8 @@
   setInterval(setTheme, 60 * 1000);
 
   // Time spent working on the level test counts as study time for the day it happened.
+  window.Coach.init({ S: () => S, save, esc, toast, render, getDay: () => getDay(), dayKey: () => dayKey(), setField: (f, v) => setField(dayKey(), f, v),
+    hasCard, addFixCard, fmtKey: (k) => cap(fmtDate(fromKey(k), { weekday: "long", month: "long", day: "numeric" })) });
   window.LevelTest.init({ S: () => S, save, esc, toast, render, addStudy: (ms) => setField(dayKey(), "testMs", (getDay().testMs || 0) + ms) });
   checkTimers(true);
   render();

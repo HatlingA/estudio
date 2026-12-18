@@ -255,8 +255,24 @@
       return data && !data.error ? { status: "ok", data } : { status: "error", code: data && data.error };
     } catch (e) { return { status: "error" }; }
   }
+  // Conversation and corrections: the "coach" function on Supabase.
+  async function coach(payload) {
+    if (!client) return { status: "offline" };
+    if (!user) return { status: "signin" };
+    try {
+      const { data, error } = await client.functions.invoke("coach", { body: payload });
+      if (error) {
+        let code = "";
+        try { const j = await error.context.json(); code = j && j.error; } catch (e) { /* no body */ }
+        if (error.context && error.context.status === 404) return { status: "missing" };
+        const missing = error.name === "FunctionsFetchError" || code === "not_set_up";
+        return { status: missing ? "offline" : "error", code };
+      }
+      return data && !data.error ? { status: "ok", data } : { status: "error", code: data && data.error };
+    } catch (e) { return { status: "error" }; }
+  }
   window.EstudioSync = {
-    lookup, grade,
+    lookup, grade, coach,
     changed, syncNow, merge, renderBox,
     needsSignIn: () => configured && !!client && !user,
   };
