@@ -23,6 +23,8 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const fmtTime = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
   const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+  // For spotting repeats: ignore capitals, punctuation (¿? ¡! . , …) and extra spaces.
+  const cardKey = (s) => norm(String(s || "").normalize("NFC").replace(/[¿?¡!.,;:"'«»…()]/g, " "));
   const hashStr = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rng = (seed) => { let s = seed || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 | 0) >>> 0) / 4294967296; };
 
@@ -417,7 +419,7 @@
   function addCard({ en, es, ex, tag }) {
     en = String(en || "").trim(); es = String(es || "").trim(); ex = String(ex || "").trim();
     if (!en || !es) return "need_fields";
-    const dup = Object.values(S.cards).find((c) => norm(c.es) === norm(es));
+    const dup = Object.values(S.cards).find((c) => cardKey(c.es) === cardKey(es));
     if (dup) {
       if (ex && !dup.examples.some((e) => norm(e) === norm(ex))) { dup.examples.push(ex); dup.updated = Date.now(); save(); return "merged"; }
       return "exists";
@@ -795,7 +797,7 @@
       <div class="card"><h3>${t("add_card")}</h3>
         <form class="stack" data-form="add">
           <input name="en" placeholder="${t("f_en")}" required autocomplete="off"><input name="es" placeholder="${t("f_es")}" required autocomplete="off"><input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
-          <select name="tag">${["mine", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
+          <select name="tag">${["mine", "conectores", "expresiones", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
           <div><button class="cta">${t("add")}</button></div></form></div>
       <div class="card"><h3>${t("import_title")}</h3><p class="sub">${t("import_help")}</p>
         <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv"><textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>

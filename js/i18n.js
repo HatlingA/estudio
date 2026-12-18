@@ -81,7 +81,7 @@ window.I18N = {
     f_en: "English (front)", f_es: "Spanish chunk (back)", f_ex: "Example sentence (optional)",
     add: "Add", added: "Added. It will show up as a new card.", exists: "You already have that card.", need_fields: "English and Spanish are both needed.",
     import_title: "Import a CSV", import_help: "One card per line: english, spanish, example, topic. The example and topic are optional. Exports from Anki or Google Sheets work.",
-    import_paste: "…or paste the lines here", import_btn: "Import", imported: "Imported {n} cards ({s} skipped).",
+    import_paste: "…or paste the lines here", import_btn: "Import", imported: "Added {n} new cards. {s} were already in your cards, so they were skipped.",
     search: "Search…", st_new: "new", st_learning: "learning", due_in: "next: {d}",
     settings_title: "Your usual times", settings_help: "Every weekday starts with these. You can still change any day on its own.",
     sound_default: "Focus sound", binaural_note: "Binaural beats only work with headphones.",
@@ -148,7 +148,7 @@ window.I18N = {
     email: "Email", password: "Password (8+ characters)",
     check_email: "Almost done: open the email we sent you and click the link. Then sign in here.",
     sync_off: "Sync off", sync_signedout: "Not signed in", sync_syncing: "Syncing…", sync_ok: "Synced", sync_error: "Couldn't sync. Your work is safe on this device and will sync later.",
-    topics: { calle: "Out and about", frases: "Phrases of the day", casa: "House & errands", familia: "Family", opiniones: "Feelings & opinions", historias: "Storytelling", diario: "Everyday", mine: "My cards", lectura: "From my reading", verbos: "Verb forms" },
+    topics: { calle: "Out and about", frases: "Phrases of the day", casa: "House & errands", familia: "Family", opiniones: "Feelings & opinions", historias: "Storytelling", diario: "Everyday", mine: "My cards", conectores: "Connectors", expresiones: "Expressions & slang", lectura: "From my reading", verbos: "Verb forms" },
   },
   es: {
     nav_today: "Hoy", nav_review: "Tarjetas", nav_sheets: "Acordeones", nav_progress: "Progreso", nav_garden: "Jardín",
@@ -229,7 +229,7 @@ window.I18N = {
     f_en: "Inglés (frente)", f_es: "Frase en español (reverso)", f_ex: "Oración de ejemplo (opcional)",
     add: "Agregar", added: "Listo. Aparecerá como tarjeta nueva.", exists: "Ya tienes esa tarjeta.", need_fields: "Se necesitan el inglés y el español.",
     import_title: "Importar un CSV", import_help: "Una tarjeta por línea: inglés, español, ejemplo, tema. El ejemplo y el tema son opcionales. Sirven las exportaciones de Anki o Google Sheets.",
-    import_paste: "…o pega las líneas aquí", import_btn: "Importar", imported: "Se importaron {n} tarjetas ({s} omitidas).",
+    import_paste: "…o pega las líneas aquí", import_btn: "Importar", imported: "Se agregaron {n} tarjetas nuevas. {s} ya estaban en tus tarjetas y se omitieron.",
     search: "Buscar…", st_new: "nueva", st_learning: "aprendiendo", due_in: "próxima: {d}",
     settings_title: "Tus tiempos de siempre", settings_help: "Cada día entre semana empieza con estos. Puedes cambiar cualquier día por separado.",
     sound_default: "Sonido de enfoque", binaural_note: "Los tonos binaurales solo funcionan con audífonos.",
@@ -290,7 +290,7 @@ window.I18N = {
     email: "Correo", password: "Contraseña (8+ caracteres)",
     check_email: "Casi listo: abre el correo que te enviamos y haz clic en el enlace. Luego inicia sesión aquí.",
     sync_off: "Sin sincronizar", sync_signedout: "Sin sesión", sync_syncing: "Sincronizando…", sync_ok: "Sincronizado", sync_error: "No se pudo sincronizar. Tu trabajo está seguro en este dispositivo y se sincronizará después.",
-    topics: { calle: "En la calle", frases: "Frases del día", casa: "Casa y mandados", familia: "Familia", opiniones: "Sentimientos y opiniones", historias: "Contar historias", diario: "Día a día", mine: "Mis tarjetas", lectura: "De mi lectura", verbos: "Formas verbales" },
+    topics: { calle: "En la calle", frases: "Frases del día", casa: "Casa y mandados", familia: "Familia", opiniones: "Sentimientos y opiniones", historias: "Contar historias", diario: "Día a día", mine: "Mis tarjetas", conectores: "Conectores", expresiones: "Expresiones", lectura: "De mi lectura", verbos: "Formas verbales" },
   },
 };
 
