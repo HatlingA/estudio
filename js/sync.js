@@ -7,6 +7,7 @@
   const configured = !!(cfg.supabaseUrl && cfg.supabaseKey);
   const E = () => window.__estudio;
   const t = (k, v) => E().t(k, v);
+  let pwOpen = false, pwMsg = "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LAST = "estudio.lastSync";
 
@@ -123,7 +124,18 @@
       box.innerHTML = `<h3>${t("sync_title")}</h3>
         <p class="small">${t("sync_signed_in", { email: esc(user.email) })}<br>
         <span class="muted">${status === "error" ? `${t("sync_error")} <small>(${esc(message)})</small>` : status === "syncing" ? t("sync_syncing") : lastSyncText() ? t("sync_last", { when: esc(lastSyncText()) }) : ""}</span></p>
-        <div class="row wrap"><button class="btn" data-sync="now">${t("sync_now")}</button><button class="btn" data-sync="out">${t("sign_out")}</button></div>`;
+        <div class="row wrap"><button class="btn" data-sync="now">${t("sync_now")}</button><button class="btn" data-sync="pw">${t("change_pw")}</button><button class="btn" data-sync="out">${t("sign_out")}</button></div>
+        ${pwOpen ? `<form id="pw-form" class="stack" style="margin-top:14px"><input name="pw" type="password" autocomplete="new-password" placeholder="${t("new_pw")}" minlength="8" required><div class="row wrap"><button class="cta" type="submit">${t("save_pw")}</button></div></form>` : ""}
+        ${pwMsg ? `<p class="small">${esc(pwMsg)}</p>` : ""}`;
+      const pf = document.getElementById("pw-form");
+      if (pf) {
+        pf.querySelector("input").focus();
+        pf.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const { error } = await client.auth.updateUser({ password: String(new FormData(pf).get("pw")) });
+          pwMsg = error ? error.message : t("pw_changed"); if (!error) pwOpen = false; renderBox();
+        });
+      }
       return;
     }
     box.innerHTML = `<h3>${t("sync_title")}</h3>
@@ -133,6 +145,7 @@
         <input name="password" type="password" autocomplete="current-password" placeholder="${t("password")}" minlength="8" required>
         <div class="row wrap"><button class="cta" type="submit" data-mode="in">${t("sign_in")}</button><button type="submit" data-mode="up" class="btn">${t("create_account")}</button></div>
         ${message ? `<p class="small">${esc(message)}</p>` : ""}
+        <p class="hint"><a data-sync="forgot">${t("forgot_pw")}</a></p>
       </form>`;
     const form = document.getElementById("auth-form");
     form.addEventListener("submit", async (e) => {
@@ -153,6 +166,13 @@
     const b = e.target.closest("[data-sync]"); if (!b) return;
     if (b.dataset.sync === "now") syncNow();
     if (b.dataset.sync === "out") { await client.auth.signOut(); }
+    if (b.dataset.sync === "pw") { pwOpen = !pwOpen; pwMsg = ""; renderBox(); }
+    if (b.dataset.sync === "forgot") {
+      const el = document.querySelector('#auth-form [name="email"]'), email = el ? el.value.trim() : "";
+      if (!email) { message = t("forgot_need_email"); renderBox(); return; }
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname + "#cards" });
+      message = error ? error.message : t("reset_sent"); renderBox();
+    }
   });
 
   // ---------- start ----------
@@ -161,6 +181,8 @@
     if (!window.supabase || !window.supabase.createClient) { setStatus("error"); message = "Could not load the sync library."; return; }
     client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     client.auth.onAuthStateChange((_event, session) => {
+      // Arriving from a "reset password" email: open the new-password box on the cards page.
+      if (_event === "PASSWORD_RECOVERY") { pwOpen = true; pwMsg = ""; if (location.hash !== "#cards") location.hash = "#cards"; }
       const was = user && user.id;
       user = session ? session.user : null;
       setStatus(user ? "ok" : "signedout");
