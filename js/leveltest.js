@@ -1,4 +1,4 @@
-// The level test: five parts (grammar, reading, listening, writing, speaking).
+// La Brújula, the level test: five parts (grammar, reading, listening, writing, speaking).
 // Grammar, reading and listening are graded right here. Writing and speaking go to Claude
 // (the "grade" function on Supabase). Results are saved in S.tests and sync like everything else.
 window.LevelTest = (() => {
@@ -14,14 +14,14 @@ window.LevelTest = (() => {
   // ---------- words on the page ----------
   const W = {
     en: {
-      title: "Your level test", title_new: "First, let's find your level",
+      title: "La Brújula", tagline: "🧭 Your Spanish level check", title_new: "First, let's find your level",
       lede: "Five sections, about 45 minutes in all. Stop whenever you like and pick up right where you left off.",
-      lede_new: "Before you start studying, take this test so the site knows where to begin. Five sections, about 45 minutes in all, and you can stop and come back any time.",
+      lede_new: "Before you start studying, take La Brújula so the site knows where to begin. Five sections, about 45 minutes in all, and you can stop and come back any time.",
       rules_h: "Before you start",
       rule1: "No dictionary or translator. This is to see where you are, not to get a perfect score.",
       rule2: "If you don't know an answer, tap <b>No sé</b> instead of guessing. It makes your level more accurate.",
       rule3: "Turn your sound on for listening, and find a quiet spot with a microphone for speaking.",
-      start: "Start the test", cont: "Continue: {part}", again: "Take the test again", see_results: "See your results",
+      start: "Start La Brújula", cont: "Continue: {part}", again: "Take La Brújula again", see_results: "See your results",
       part_n: "Part {n} of 5", min_n: "about {n} min", done_tick: "Done", in_progress: "Started", not_started: "Not started",
       s_grammar: "Grammar", s_reading: "Reading", s_listening: "Listening", s_writing: "Writing", s_speaking: "Speaking",
       d_grammar: "20 quick fill-in-the-blank questions, from easy to hard.",
@@ -44,7 +44,7 @@ window.LevelTest = (() => {
       sp_type_link: "Type my answer instead", sp_need: "Answer first (record or type) to go on.",
       sp_blocked: "The microphone is blocked. Allow it in your browser settings, or type your answer.",
       sp_empty: "The microphone didn't catch anything. Try again a little closer, or type your answer.",
-      res_title: "Your level", res_sub: "Test taken {date}.", res_skills: "Your five skills",
+      res_title: "Your level", res_sub: "Taken {date}.", res_skills: "Your five skills",
       res_overall_note: "Your level is the average of your five skills.",
       res_partial: "This level is from grammar, reading and listening only. Writing and speaking are still waiting for Claude.",
       grading: "Claude is grading your writing and speaking. This takes about a minute…",
@@ -61,7 +61,7 @@ window.LevelTest = (() => {
       tip_listening: "Listen to Spanish every day: a podcast, a show, or your partner talking. Try it without subtitles.",
       tip_writing: "On Wednesdays, write a little more each week, and reread it out loud.",
       tip_speaking: "Talk out loud every day, even alone. Tuesday's storytelling is perfect for this.",
-      home: "Back to Home", history: "Earlier tests", none_yet: "No test yet.",
+      home: "Back to Home", history: "Earlier results", none_yet: "No test yet.",
       lv_pre: "Just starting: you know some words and phrases.",
       lv_A1: "Beginner: simple, familiar phrases, introducing yourself, basic questions.",
       lv_A2: "Elementary: you get by in everyday situations like shopping, plans and simple chats.",
@@ -69,11 +69,11 @@ window.LevelTest = (() => {
       lv_B2: "Upper intermediate: you talk with native speakers with ease and can explain your point of view.",
       lv_C1: "Advanced: you express yourself fluently and flexibly, even about complex topics.",
       lv_C2: "Mastery: you understand almost everything and express yourself precisely.",
-      card_h: "Your level", card_take: "Take the level test", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
-      card_cont: "Continue your level test", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
+      card_h: "Your level", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
+      card_cont: "Continue La Brújula", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
-      pending: "waiting", from_test: "level test",
-      leave_q: "Leave the test? Your answers are saved.",
+      pending: "waiting", from_test: "La Brújula",
+      leave_q: "Leave La Brújula? Your answers are saved.",
       so_far_h: "Your results so far", so_far_sub: "{n} of 5 parts done.", see_so_far: "See results so far",
       so_far_level: "This level is only from the parts you've finished so far.",
       so_far_note: "Finish all five parts to get your full level. Claude grades your writing and speaking at the end.",
@@ -83,14 +83,14 @@ window.LevelTest = (() => {
       time_spent: "Time spent working: {t}", t_min: "{n} min", t_hr: "{h} hr {m} min", t_lt1: "less than a minute",
     },
     es: {
-      title: "Tu examen de nivel", title_new: "Primero, vamos a ver tu nivel",
+      title: "La Brújula", tagline: "🧭 Tu examen de nivel de español", title_new: "Primero, vamos a ver tu nivel",
       lede: "Cinco secciones, unos 45 minutos en total. Para cuando quieras y sigue justo donde te quedaste.",
-      lede_new: "Antes de empezar a estudiar, haz este examen para saber por dónde empezar. Cinco secciones, unos 45 minutos en total, y puedes parar y volver cuando quieras.",
+      lede_new: "Antes de empezar a estudiar, haz La Brújula para saber por dónde empezar. Cinco secciones, unos 45 minutos en total, y puedes parar y volver cuando quieras.",
       rules_h: "Antes de empezar",
       rule1: "Sin diccionario ni traductor. Es para ver dónde estás, no para sacar todo perfecto.",
       rule2: "Si no sabes una respuesta, toca <b>No sé</b> en lugar de adivinar. Así tu nivel sale más exacto.",
       rule3: "Sube el volumen para la parte de escuchar y busca un lugar tranquilo con micrófono para la de hablar.",
-      start: "Empezar el examen", cont: "Seguir: {part}", again: "Hacer el examen otra vez", see_results: "Ver tus resultados",
+      start: "Empezar La Brújula", cont: "Seguir: {part}", again: "Hacer La Brújula otra vez", see_results: "Ver tus resultados",
       part_n: "Parte {n} de 5", min_n: "unos {n} min", done_tick: "Listo", in_progress: "Empezada", not_started: "Sin empezar",
       s_grammar: "Gramática", s_reading: "Lectura", s_listening: "Comprensión auditiva", s_writing: "Escritura", s_speaking: "Expresión oral",
       d_grammar: "20 preguntas rápidas para completar, de fáciles a difíciles.",
@@ -113,7 +113,7 @@ window.LevelTest = (() => {
       sp_type_link: "Mejor escribir mi respuesta", sp_need: "Contesta primero (grabando o escribiendo) para seguir.",
       sp_blocked: "El micrófono está bloqueado. Permítelo en tu navegador o escribe tu respuesta.",
       sp_empty: "El micrófono no oyó nada. Intenta otra vez más cerca o escribe tu respuesta.",
-      res_title: "Tu nivel", res_sub: "Examen del {date}.", res_skills: "Tus cinco habilidades",
+      res_title: "Tu nivel", res_sub: "Del {date}.", res_skills: "Tus cinco habilidades",
       res_overall_note: "Tu nivel es el promedio de tus cinco habilidades.",
       res_partial: "Este nivel sale solo de gramática, lectura y comprensión auditiva. La escritura y la expresión oral esperan a Claude.",
       grading: "Claude está calificando tu escritura y tu expresión oral. Tarda como un minuto…",
@@ -130,7 +130,7 @@ window.LevelTest = (() => {
       tip_listening: "Escucha español todos los días: un pódcast, una serie o a tu pareja. Intenta sin subtítulos.",
       tip_writing: "Los miércoles, escribe un poco más cada semana y léelo en voz alta.",
       tip_speaking: "Habla en voz alta todos los días, aunque sea a solas. El cuento del martes es perfecto para esto.",
-      home: "Volver al inicio", history: "Exámenes anteriores", none_yet: "Todavía no hay examen.",
+      home: "Volver al inicio", history: "Resultados anteriores", none_yet: "Todavía no hay resultados.",
       lv_pre: "Empezando: conoces algunas palabras y frases.",
       lv_A1: "Principiante: frases sencillas y conocidas, presentarte, preguntas básicas.",
       lv_A2: "Básico: te defiendes en situaciones de todos los días, como compras, planes y pláticas sencillas.",
@@ -138,11 +138,11 @@ window.LevelTest = (() => {
       lv_B2: "Intermedio alto: platicas con nativos con soltura y explicas tu punto de vista.",
       lv_C1: "Avanzado: te expresas con fluidez y flexibilidad, incluso sobre temas complejos.",
       lv_C2: "Maestría: entiendes casi todo y te expresas con precisión.",
-      card_h: "Tu nivel", card_take: "Haz el examen de nivel", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
-      card_cont: "Sigue con tu examen de nivel", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
+      card_h: "Tu nivel", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
+      card_cont: "Sigue con La Brújula", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
-      pending: "pendiente", from_test: "examen de nivel",
-      leave_q: "¿Salir del examen? Tus respuestas están guardadas.",
+      pending: "pendiente", from_test: "La Brújula",
+      leave_q: "¿Salir de La Brújula? Tus respuestas están guardadas.",
       so_far_h: "Tus resultados hasta ahora", so_far_sub: "{n} de 5 partes listas.", see_so_far: "Ver resultados hasta ahora",
       so_far_level: "Este nivel sale solo de las partes que ya terminaste.",
       so_far_note: "Termina las cinco partes para ver tu nivel completo. Claude califica tu escritura y expresión oral al final.",
@@ -308,7 +308,7 @@ window.LevelTest = (() => {
     const x = draft(), last = latest(), fresh = gate || isNew();
     const go = x ? nextSec(x) : null;
     root.innerHTML = `<section class="page lt"><div class="wrap">
-      <div class="center"><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
+      <div class="center"><div class="eyebrow">${tr("tagline")}</div><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
       ${last && !x ? resultStrip(last) : ""}
       ${x && Object.keys(x.fin).length ? soFarStrip(x) : ""}
       <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">
