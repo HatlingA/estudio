@@ -82,7 +82,7 @@
     const d = getDay(); d.blocks[id] = on; d.bupd = Date.now();
     if (on) {
       const v = dayPlants()[STEPS.indexOf(id)];
-      if (v && !S.garden[v.id]) { S.garden[v.id] = dayKey(); toast(t("new_plant", { name: plantName(v) })); }
+      if (v && !S.garden[v.id]) { S.garden[v.id] = dayKey(); (S.gardenAt = S.gardenAt || {})[v.id] = Date.now(); toast(t("new_plant", { name: plantName(v) })); }
     }
   }
   const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || S.settings.mins)[id] ?? DEFAULT_MINS[id];
@@ -138,6 +138,8 @@
     ease = ease + 0.15; return review(Math.max(ivl + 2, ivl * ease * 1.3));
   }
   function grade(c, g) {
+    const day = getDay(); day.before = day.before || {};
+    if (!day.before[c.id]) day.before[c.id] = { state: c.state, ivl: c.ivl, ease: c.ease, due: c.due, reps: c.reps, lapses: c.lapses };
     const r = schedule(c, g);
     const wasNew = c.state === "new", wasReview = c.state === "review";
     c.state = r.state; c.ivl = r.ivl; c.ease = r.ease;
@@ -172,6 +174,12 @@
     const soon = cards.filter((c) => c.state === "learning" && c.due <= now + 20 * MIN).sort((a, b) => a.due - b.due);
     if (soon.length) return soon[0];
     if (excludeId && S.cards[excludeId] && S.cards[excludeId].state === "learning" && S.cards[excludeId].due <= now + 20 * MIN) return S.cards[excludeId];
+    if (practice) {
+      // Extra practice: cards you've already met, the ones coming back soonest first (answers don't change their schedule).
+      const met = cards.filter((c) => c.state !== "new").sort((a, b) => a.due - b.due);
+      const pool = met.length ? met.slice(0, 30) : cards;
+      return pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    }
     return null;
   }
 
@@ -473,6 +481,8 @@
     }).join("")}</div>
       <div class="today-meta"><a data-act="times"><b>${t("minutes_today", { n: totalMins() })}</b> · ${t("change")}</a> · <a href="#week">${t("see_week")}</a></div>`;
 
+    const resetLink = `<p class="hint reset-today"><a data-act="reset-today">${t("reset_today")}</a></p>`;
+
     if (idx < 0 && allDone) {
       // end of the day: recall, then done
       if (!day.recallDone) {
@@ -483,7 +493,7 @@
           <form class="recall" data-form="recall"><textarea name="recall" rows="6" placeholder="${t("recall_ph")}">${esc(day.recall || "")}</textarea>
           <div class="controls"><button class="cta">${t("recall_check")}</button></div></form>
           <p class="hint">${t("recall_count", { n: saved.length })}</p>
-          ${stepsRow}</section>`;
+          ${stepsRow}${resetLink}</section>`;
         return;
       }
       app().innerHTML = `<section class="page center">
@@ -492,7 +502,7 @@
         <div class="mini-shelf">${plants.map((v, i) => `<div><div class="pot">${window.drawVariety(v, 1)}</div><small>${esc(plantName(v))}</small></div>`).join("")}</div>
         ${recallReview()}
         <div class="controls"><a class="cta" href="#garden">${t("see_garden")}</a><a class="ghostbtn" href="#progress">${t("see_progress")}</a></div>
-        ${stepsRow}</section>`;
+        ${stepsRow}${resetLink}</section>`;
       return;
     }
     if (idx < 0) idx = 0;
@@ -505,7 +515,7 @@
       const nxt = STEPS.findIndex((s) => !day.blocks[s]);
       cta = nxt >= 0 ? `<a class="cta" href="#today/${nxt + 1}">${t("next_step", { name: esc(nxt === 3 ? fi.title : stepName(STEPS[nxt])) })} →</a>` : `<a class="cta" href="#today">${t("finish_day")} →</a>`;
     } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta pause" data-act="pause" data-id="${id}"><span class="ic">❚❚</span>${t("pause")}</button>`;
-    else if (el >= blockDur(id)) cta = `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
+    else if (el >= blockDur(id)) cta = id === "reading" ? `<button class="cta" data-act="save-word">+ ${t("save_word")}</button>` : `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
     else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `<span class="ic">▶</span>${t("resume")}` : t("start_focus")}</button>`;
     const paused = !done && !running && el > 0 && el < blockDur(id);
 
@@ -516,11 +526,11 @@
       <div class="stage" data-plant="${id}" title="${esc(plantName(plants[idx]))}"></div>
       <div class="timer" ${done ? "" : `data-timer="${id}"`}>${done ? "✓" : fmtTime(blockDur(id) - el)}</div>
       <div class="of ${paused ? "paused" : ""}">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : paused ? t("paused") : t("of_minutes", { n: minsOf(id) })}</div>
-      <div class="controls">${done ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
+      <div class="controls">${done || el > 0 ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
       ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
-      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id !== "cards" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : el > 0 && !running ? `<p class="hint"><a data-act="done" data-id="${id}">${t("mark_done")}</a></p>` : ""}
+      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id !== "cards" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
-      ${stepsRow}
+      ${stepsRow}${resetLink}
     </section>`;
   }
   function todaysWords() {
@@ -643,7 +653,7 @@
           <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
           <div class="fx-ctl"><span class="fx-side"></span>
             <button class="fx-main ${running ? "down" : ""}" data-act="${running ? "pause" : "resume"}" data-id="${id}">${running ? t("pause") : t("resume")}</button>
-            <span class="fx-side"><button class="fx-skip" data-act="skip" data-id="${id}" title="${t("skip_step")}" aria-label="${t("skip_step")}">${ICON.skip}</button></span></div>
+            <span class="fx-side"></span></div>
         </div>
         <div class="fx-what"><b>${esc(label)}</b>${sub ? `<span>${sub}</span>` : ""}${running ? "" : `<span class="paused">${t("paused")}</span>`}</div>
         ${action}
@@ -711,25 +721,29 @@
   }
 
   // ----- Flashcards -----
-  let current = null, flipped = false, lastId = null, shownExample = "";
+  let current = null, flipped = false, lastId = null, shownExample = "", practice = false;
   function renderReview() {
+    if (getDay().blocks.cards || isWeekend(new Date())) practice = false;
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
     const counts = queueCounts(), weekday = !isWeekend(new Date());
     const tm = timer("cards"), timeUp = weekday && elapsedOf(tm) >= blockDur("cards");
     const head = weekday ? `<div class="cardbar">
         <div class="mini" data-plant="cards"></div>
-        <div class="grow"><b>${getDay().blocks.cards ? t("cards_done_today") : tm.since ? `<span data-timer="cards">${fmtTime(remaining("cards"))}</span> ${t("left_word")}` : t("cards_timer_hint")}</b><small>${t("left", { n: counts.due + counts.new })}</small></div>
+        <div class="grow"><b>${getDay().blocks.cards ? t("cards_done_today") : tm.since ? `<span data-timer="cards">${fmtTime(remaining("cards"))}</span> ${t("left_word")}` : elapsedOf(tm) > 0 ? `${fmtTime(remaining("cards"))} ${t("left_word")} · ${t("paused_short")}` : t("cards_timer_hint")}</b><small>${t("left", { n: counts.due + counts.new })}</small></div>
         ${tm.since ? `<button class="round" data-act="pause" data-id="cards">❚❚</button>` : !getDay().blocks.cards && elapsedOf(tm) > 0 && !timeUp ? `<button class="round" data-act="resume-cards">▶</button>` : ""}
         </div>` : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
+    if (!current && weekday && !getDay().blocks.cards && Object.keys(S.cards).length) {
+      // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
+      practice = true; current = nextCard(lastId); flipped = false; pickExample();
+    }
     if (!current) {
-      if (weekday && !getDay().blocks.cards) { setBlock("cards", true); pauseTimer("cards"); save(); window.Sound.end(); }
       app().innerHTML = `<section class="page center narrow">${head}<h1>${t("review_done_title")}</h1><p class="lede">${t("review_done_body")}</p>
         <div class="controls"><a class="cta" href="#today">${t("back_today")}</a></div></section>`;
       return;
     }
     const c = current;
     app().innerHTML = `<section class="page narrow">${head}
-      ${timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : ""}
+      ${timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
       <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
         <p class="tag">${esc(topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
@@ -752,7 +766,7 @@
   }
   function doGrade(g) {
     if (!current || !flipped) return;
-    grade(current, g);
+    if (!practice) grade(current, g);
     lastId = current.id; current = null; flipped = false;
     render();
   }
@@ -949,6 +963,30 @@
         <div class="card"><h3>${t("verbs_practiced")}</h3><p class="sub">${t("verbs_practiced_sub")}</p>
           ${verbs.length ? `<div class="chips">${verbs.map(([v, n]) => `<a class="chip" href="#sheets/verbs/${encodeURIComponent(v)}">${esc(v)}<em>×${n}</em></a>`).join("")}</div>` : `<p class="hint">${t("verbs_none")}</p>`}</div>
       </div></div></section>`;
+  }
+
+  // ----- Start today over: clears today's timers, steps and answers (cards and words you added stay) -----
+  function resetToday() {
+    if (!confirm(t("reset_confirm"))) return;
+    const k = dayKey(), from = startOfDay(), now = Date.now(), d = getDay(), before = d.before || {};
+    const todays = S.log.filter((l) => l.t >= from);
+    for (const id of new Set(todays.map((l) => l.id))) {
+      const c = S.cards[id]; if (!c) continue;
+      if (before[id]) Object.assign(c, before[id]);
+      else if (todays.some((l) => l.id === id && l.nw)) Object.assign(c, { state: "new", due: 0, ivl: 0, reps: 0 });
+      else { c.due = c.state === "learning" ? now : Math.min(c.due, from); c.reps = Math.max(0, c.reps - todays.filter((l) => l.id === id).length); }
+      c.updated = now;
+    }
+    S.log = S.log.filter((l) => l.t < from);
+    S.struggles = S.struggles.filter((x) => x.t < from);
+    S.plantsGone = S.plantsGone || {};
+    for (const [id, day] of Object.entries(S.garden)) if (day === k) { delete S.garden[id]; S.plantsGone[id] = now; }
+    (S.resets = S.resets || []).push({ day: k, from, to: now });
+    delete S.days[k]; getDay().resetAt = now;
+    breakState = null; roundState = null; focusOn = false; lastSession = null; practice = false; current = null; flipped = false;
+    window.Sound.alarmStop(); window.Sound.stopBg();
+    save(); toast(t("reset_done"));
+    if (location.hash !== "#today") location.hash = "#today"; else render();
   }
 
   // ----- Welcome: the first page of the day -----
@@ -1170,12 +1208,12 @@
     else if (act === "exit-focus") { focusOn = false; showTask = false; window.Sound.stopBg(); render(); }
     else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
-    else if (act === "skip") { window.Sound.alarmStop(); setBlock(id, true); pauseTimer(id); save(); lastRing = { id, t: Date.now() }; window.Sound.stopBg(); onFinished(id); render(); }
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
     else if (act === "resume-cards") { startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
-    else if (act === "done") { setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
+    else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
+    else if (act === "reset-today") resetToday();
     else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();
