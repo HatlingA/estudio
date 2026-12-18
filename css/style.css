@@ -568,3 +568,11 @@ body.session .qa-fab { display: none; }
 .overlay.brk .hint a { color: var(--muted); }
 .overlay.brk .fx-card { padding-top: 40px; }
 @media (max-width: 760px) { .overlay .fx-card .stage { width: 200px; height: 240px; } .overlay .fx-card .timer { font-size: 92px; } }
+
+/* logo: dahlia + estudio */
+.word { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 600; font-size: 22px; letter-spacing: -.02em; color: var(--text); display: inline-flex; align-items: center; gap: 8px; line-height: 1; }
+.word .dalia { width: 28px; height: 28px; flex: none; }
+.land .top .word { color: #fff; font-size: 26px; }
+.land .top .word .dalia { width: 34px; height: 34px; filter: drop-shadow(0 1px 6px rgba(0,0,0,.15)); }
+@media (max-width: 720px) { .word { font-size: 20px; } .word .dalia { width: 26px; height: 26px; } }
+.nav .word { gap: 9px; }
