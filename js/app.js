@@ -501,6 +501,8 @@
     else if (r.page === "progress") renderProgress(r.a);
     else if (r.page === "patio") renderGarden();
     else if (r.page === "week") renderWeek();
+    else if (r.page === "test") window.LevelTest.render(app(), r.a, r.b);
+    else if ((r.page === "home" || r.page === "today") && window.LevelTest.isNew()) window.LevelTest.renderGate(app());
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
@@ -987,6 +989,7 @@
       tally[key] = tally[key] || { n: 0, s, forms: new Set() }; tally[key].n++; if (s.form) tally[key].forms.add(s.form);
     }
     const weak = Object.values(tally).map((x) => ({ n: x.n, html: x.s.kind === "verb" ? `${esc(tenseName(x.s.tense))} · <b>${esc(x.s.inf)}</b> <span>(${esc([...x.forms].slice(0, 3).join(", "))})</span>` : `<b>${esc(x.s.text)}</b>` }))
+      .concat(window.LevelTest.focusRows())
       .concat(cards.filter((c) => c.lapses >= 2).map((c) => ({ n: c.lapses, html: `<b>${esc(c.es)}</b> <span>(${t("flashcard")})</span>` })))
       .sort((a, b) => b.n - a.n).slice(0, 7);
     const maxN = Math.max(1, ...weak.map((w) => w.n));
@@ -1000,6 +1003,7 @@
     app().innerHTML = `<section class="page"><div class="wrap">
       <div class="center"><h1>${t("progress_title")}</h1><p class="lede">${t("progress_lede")}</p></div>
       ${statTiles()}
+      ${window.LevelTest.progressCard()}
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
           <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
@@ -1132,6 +1136,7 @@
       ${(() => { const g = greeting(name); return `<h1 class="hello plan" title="${esc(g.en)}">${esc(g.es)}</h1><p class="greet-en">${esc(g.en)}</p>`; })()}
       <p class="lede plan-lede">${weekend ? t("plan_h_weekend_noname") : t("plan_h_noname")}.${name ? "" : ` <a data-act="set-name">${t("add_name")}</a>`}</p>
       ${statTiles()}
+      ${window.LevelTest.homeCard()}
       ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
       : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
         <div class="docs">${STEPS.map(doc).join("")}</div>
@@ -1396,6 +1401,7 @@
   window.addEventListener("storage", (e) => { if (e.key === KEY) { S = load(); render(); } });
   setInterval(setTheme, 60 * 1000);
 
+  window.LevelTest.init({ S: () => S, save, esc, toast, render });
   checkTimers(true);
   render();
   window.__estudio = {

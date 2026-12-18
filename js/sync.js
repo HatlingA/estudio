@@ -75,6 +75,11 @@
     }
     out.log = log.sort((x, y) => x.t - y.t);
 
+    // Level tests: keep every test; for the same test, the most recently changed copy wins.
+    const tests = {};
+    for (const x of [...(a.tests || []), ...(b.tests || [])]) if (!tests[x.id] || (x.upd || 0) > (tests[x.id].upd || 0)) tests[x.id] = x;
+    out.tests = Object.values(tests).sort((x, y) => x.started - y.started);
+
     out.settings = ((b.settings || {}).at || 0) > ((a.settings || {}).at || 0) ? b.settings : (a.settings || b.settings);
     out.garden = { ...(b.garden || {}) };
     for (const [id, d] of Object.entries(a.garden || {})) if (!out.garden[id] || d < out.garden[id]) out.garden[id] = d;
@@ -235,8 +240,23 @@
       return data && !data.error ? { status: "ok", data } : { status: "error", code: data && data.error };
     } catch (e) { return { status: "error" }; }
   }
+  // Level test: Claude grades the writing and speaking parts (the "grade" function on Supabase).
+  async function grade(payload) {
+    if (!client) return { status: "offline" };
+    if (!user) return { status: "signin" };
+    try {
+      const { data, error } = await client.functions.invoke("grade", { body: payload });
+      if (error) {
+        let code = "";
+        try { const j = await error.context.json(); code = j && j.error; } catch (e) { /* no body */ }
+        const missing = error.name === "FunctionsFetchError" || code === "not_set_up" || (error.context && error.context.status === 404);
+        return { status: missing ? "offline" : "error", code };
+      }
+      return data && !data.error ? { status: "ok", data } : { status: "error", code: data && data.error };
+    } catch (e) { return { status: "error" }; }
+  }
   window.EstudioSync = {
-    lookup,
+    lookup, grade,
     changed, syncNow, merge, renderBox,
     needsSignIn: () => configured && !!client && !user,
   };

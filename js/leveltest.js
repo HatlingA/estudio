@@ -1,0 +1,577 @@
+// The level test: five parts (grammar, reading, listening, writing, speaking), like a small DELE exam.
+// Grammar, reading and listening are graded right here. Writing and speaking go to Claude
+// (the "grade" function on Supabase). Results are saved in S.tests and sync like everything else.
+window.LevelTest = (() => {
+  "use strict";
+  const B = window.TEST_BANK, LV = B.levels;
+  const SECS = ["grammar", "reading", "listening", "writing", "speaking"];
+  const COLORS = { grammar: "blue", reading: "rosa", listening: "gold", writing: "jade", speaking: "terra" };
+  const PASS = 0.6;
+  let api = null;
+  const S = () => api.S();
+  const esc = (s) => api.esc(s);
+
+  // ---------- words on the page ----------
+  const W = {
+    en: {
+      title: "Your level test", title_new: "First, let's find your level",
+      lede: "Five short parts, a bit like the DELE exam. About 45 minutes. You can stop any time and pick up where you left off.",
+      lede_new: "Before you start studying, take this test so the site knows where to begin. Five short parts, about 45 minutes. You can stop any time and come back.",
+      rules_h: "Before you start",
+      rule1: "No dictionary or translator. This is to see where you are, not to get a perfect score.",
+      rule2: "If you don't know an answer, tap <b>No sé</b> instead of guessing. It makes your level more accurate.",
+      rule3: "Turn your sound on for listening, and find a quiet spot with a microphone for speaking.",
+      start: "Start the test", cont: "Continue: {part}", again: "Take the test again", see_results: "See your results",
+      part_n: "Part {n} of 5", min_n: "about {n} min", done_tick: "Done", in_progress: "Started", not_started: "Not started",
+      s_grammar: "Grammar", s_reading: "Reading", s_listening: "Listening", s_writing: "Writing", s_speaking: "Speaking",
+      d_grammar: "20 quick fill-in-the-blank questions, from easy to hard.",
+      d_reading: "5 short texts, from a text message to an opinion piece. 3 questions each.",
+      d_listening: "5 short audios read by a Spanish voice. You can play each one twice.",
+      d_writing: "One email to a friend. Write as much and as well as you can.",
+      d_speaking: "3 questions. Answer out loud; the microphone writes down what you say.",
+      begin_part: "Start {part}", next: "Next", back: "Back", finish_part: "Finish this part", nose: "No sé",
+      q_of: "Question {n} of {m}", text_of: "Text {n} of {m}", audio_of: "Audio {n} of {m}", task_of: "Question {n} of {m}",
+      part_done: "{part} done. Nice work.", stopped_early: "We stopped {part} a little early so it wouldn't get frustrating. That's normal, and it still counts.",
+      play: "Play the audio", play_again: "Play it again", plays_left: "{n} plays left", play_left: "1 play left", no_plays: "No plays left",
+      playing: "Playing…", no_voice: "Your browser doesn't have a Spanish voice, so here's the text to read instead:",
+      choose_all: "Answer every question to go on (No sé is fine).",
+      w_help: "Aim for 80 to 200 words. Write in Spanish, without a translator.", words: "{n} words",
+      w_short: "Write a little more first (at least 20 words).", w_send: "Save and go on",
+      sp_help: "Take a moment to think. Then tap the button and answer out loud, 1 to 2 minutes.",
+      sp_start: "Start talking", sp_stop: "I'm done", sp_redo: "Record again", sp_listening: "Listening…",
+      sp_heard: "What the microphone heard:", sp_fix: "If the microphone got a word wrong, you can fix it. Please don't improve your Spanish.",
+      sp_type: "Your browser can't listen, so type what you would say instead:",
+      sp_type_link: "Type my answer instead", sp_need: "Answer first (record or type) to go on.",
+      sp_blocked: "The microphone is blocked. Allow it in your browser settings, or type your answer.",
+      sp_empty: "The microphone didn't catch anything. Try again a little closer, or type your answer.",
+      res_title: "Your level", res_sub: "Test taken {date}.", res_skills: "Your five skills",
+      res_overall_note: "Your level is the average of your five skills.",
+      res_partial: "This level is from grammar, reading and listening only. Writing and speaking are still waiting for Claude.",
+      grading: "Claude is grading your writing and speaking. This takes about a minute…",
+      grade_now: "Grade my writing and speaking", grade_retry: "Try again",
+      grade_offline: "Claude grading isn't set up yet. Your answers are saved, so you can grade them later.",
+      grade_signin: "Sign in to sync first (on My cards), then Claude can grade your writing and speaking.",
+      grade_error: "Something went wrong while grading. Your answers are saved.",
+      strengths: "What you do well", practice: "What to practice next", fixes_w: "Your writing: small fixes", fixes_s: "Your speaking: small fixes",
+      you_wrote: "You wrote", you_said: "You said", better: "Better",
+      review_h: "Questions you missed", review_sub: "The right answer and why.", your_answer: "Your answer", right_answer: "Right answer",
+      topic_link: "Open the cheat sheet", lowest: "Your lowest skill right now is {skill}.",
+      tip_grammar: "Spend Monday and Thursday's grammar focus on the topics below.",
+      tip_reading: "Keep reading every day, and save the words you don't know.",
+      tip_listening: "Listen to Spanish every day: a podcast, a show, or your partner talking. Try it without subtitles.",
+      tip_writing: "On Wednesdays, write a little more each week, and reread it out loud.",
+      tip_speaking: "Talk out loud every day, even alone. Tuesday's storytelling is perfect for this.",
+      home: "Back to Home", history: "Earlier tests", none_yet: "No test yet.",
+      lv_pre: "Just starting: you know some words and phrases.",
+      lv_A1: "Beginner: simple, familiar phrases, introducing yourself, basic questions.",
+      lv_A2: "Elementary: you get by in everyday situations like shopping, plans and simple chats.",
+      lv_B1: "Intermediate: you handle most everyday situations and can talk about experiences and plans.",
+      lv_B2: "Upper intermediate: you talk with native speakers with ease and can explain your point of view.",
+      lv_C1: "Advanced: you express yourself fluently and flexibly, even about complex topics.",
+      lv_C2: "Mastery: you understand almost everything and express yourself precisely.",
+      card_h: "Your level", card_take: "Take the level test", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
+      card_cont: "Continue your level test", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
+      card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
+      pending: "waiting", from_test: "level test",
+      leave_q: "Leave the test? Your answers are saved.",
+    },
+    es: {
+      title: "Tu examen de nivel", title_new: "Primero, vamos a ver tu nivel",
+      lede: "Cinco partes cortas, un poco como el DELE. Unos 45 minutos. Puedes parar cuando quieras y seguir después.",
+      lede_new: "Antes de empezar a estudiar, haz este examen para saber por dónde empezar. Cinco partes cortas, unos 45 minutos. Puedes parar y seguir después.",
+      rules_h: "Antes de empezar",
+      rule1: "Sin diccionario ni traductor. Es para ver dónde estás, no para sacar todo perfecto.",
+      rule2: "Si no sabes una respuesta, toca <b>No sé</b> en lugar de adivinar. Así tu nivel sale más exacto.",
+      rule3: "Sube el volumen para la parte de escuchar y busca un lugar tranquilo con micrófono para la de hablar.",
+      start: "Empezar el examen", cont: "Seguir: {part}", again: "Hacer el examen otra vez", see_results: "Ver tus resultados",
+      part_n: "Parte {n} de 5", min_n: "unos {n} min", done_tick: "Listo", in_progress: "Empezada", not_started: "Sin empezar",
+      s_grammar: "Gramática", s_reading: "Lectura", s_listening: "Comprensión auditiva", s_writing: "Escritura", s_speaking: "Expresión oral",
+      d_grammar: "20 preguntas rápidas para completar, de fáciles a difíciles.",
+      d_reading: "5 textos cortos, desde un mensaje hasta un texto de opinión. 3 preguntas cada uno.",
+      d_listening: "5 audios cortos con voz en español. Puedes oír cada uno dos veces.",
+      d_writing: "Un correo a un amigo o amiga. Escribe todo lo que puedas, lo mejor que puedas.",
+      d_speaking: "3 preguntas. Contesta en voz alta; el micrófono escribe lo que dices.",
+      begin_part: "Empezar: {part}", next: "Siguiente", back: "Atrás", finish_part: "Terminar esta parte", nose: "No sé",
+      q_of: "Pregunta {n} de {m}", text_of: "Texto {n} de {m}", audio_of: "Audio {n} de {m}", task_of: "Pregunta {n} de {m}",
+      part_done: "{part}: lista. ¡Bien hecho!", stopped_early: "Terminamos {part} un poco antes para que no se volviera frustrante. Es normal y cuenta igual.",
+      play: "Escuchar el audio", play_again: "Escucharlo otra vez", plays_left: "Te quedan {n}", play_left: "Te queda 1", no_plays: "Ya no quedan reproducciones",
+      playing: "Reproduciendo…", no_voice: "Tu navegador no tiene voz en español, así que aquí está el texto para leer:",
+      choose_all: "Contesta todas las preguntas para seguir (No sé también vale).",
+      w_help: "Entre 80 y 200 palabras. En español y sin traductor.", words: "{n} palabras",
+      w_short: "Escribe un poco más primero (por lo menos 20 palabras).", w_send: "Guardar y seguir",
+      sp_help: "Piénsalo un momento. Luego toca el botón y contesta en voz alta, de 1 a 2 minutos.",
+      sp_start: "Empezar a hablar", sp_stop: "Ya terminé", sp_redo: "Grabar otra vez", sp_listening: "Escuchando…",
+      sp_heard: "Lo que oyó el micrófono:", sp_fix: "Si el micrófono se equivocó en una palabra, puedes corregirla. Por favor no mejores tu español.",
+      sp_type: "Tu navegador no puede escuchar, así que escribe lo que dirías:",
+      sp_type_link: "Mejor escribir mi respuesta", sp_need: "Contesta primero (grabando o escribiendo) para seguir.",
+      sp_blocked: "El micrófono está bloqueado. Permítelo en tu navegador o escribe tu respuesta.",
+      sp_empty: "El micrófono no oyó nada. Intenta otra vez más cerca o escribe tu respuesta.",
+      res_title: "Tu nivel", res_sub: "Examen del {date}.", res_skills: "Tus cinco habilidades",
+      res_overall_note: "Tu nivel es el promedio de tus cinco habilidades.",
+      res_partial: "Este nivel sale solo de gramática, lectura y comprensión auditiva. La escritura y la expresión oral esperan a Claude.",
+      grading: "Claude está calificando tu escritura y tu expresión oral. Tarda como un minuto…",
+      grade_now: "Calificar escritura y expresión oral", grade_retry: "Intentar otra vez",
+      grade_offline: "La calificación con Claude todavía no está lista. Tus respuestas están guardadas para calificarlas después.",
+      grade_signin: "Primero inicia sesión para sincronizar (en Mis tarjetas) y así Claude puede calificar.",
+      grade_error: "Algo salió mal al calificar. Tus respuestas están guardadas.",
+      strengths: "Lo que haces bien", practice: "Qué practicar ahora", fixes_w: "Tu escritura: pequeñas correcciones", fixes_s: "Tu expresión oral: pequeñas correcciones",
+      you_wrote: "Escribiste", you_said: "Dijiste", better: "Mejor",
+      review_h: "Preguntas que fallaste", review_sub: "La respuesta correcta y por qué.", your_answer: "Tu respuesta", right_answer: "Respuesta correcta",
+      topic_link: "Abrir el acordeón", lowest: "Tu habilidad más baja ahora es {skill}.",
+      tip_grammar: "Usa el enfoque de gramática del lunes y del jueves para los temas de abajo.",
+      tip_reading: "Sigue leyendo todos los días y guarda las palabras que no conoces.",
+      tip_listening: "Escucha español todos los días: un pódcast, una serie o a tu pareja. Intenta sin subtítulos.",
+      tip_writing: "Los miércoles, escribe un poco más cada semana y léelo en voz alta.",
+      tip_speaking: "Habla en voz alta todos los días, aunque sea a solas. El cuento del martes es perfecto para esto.",
+      home: "Volver al inicio", history: "Exámenes anteriores", none_yet: "Todavía no hay examen.",
+      lv_pre: "Empezando: conoces algunas palabras y frases.",
+      lv_A1: "Principiante: frases sencillas y conocidas, presentarte, preguntas básicas.",
+      lv_A2: "Básico: te defiendes en situaciones de todos los días, como compras, planes y pláticas sencillas.",
+      lv_B1: "Intermedio: te manejas en casi todas las situaciones diarias y hablas de experiencias y planes.",
+      lv_B2: "Intermedio alto: platicas con nativos con soltura y explicas tu punto de vista.",
+      lv_C1: "Avanzado: te expresas con fluidez y flexibilidad, incluso sobre temas complejos.",
+      lv_C2: "Maestría: entiendes casi todo y te expresas con precisión.",
+      card_h: "Tu nivel", card_take: "Haz el examen de nivel", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
+      card_cont: "Sigue con tu examen de nivel", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
+      card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
+      pending: "pendiente", from_test: "examen de nivel",
+      leave_q: "¿Salir del examen? Tus respuestas están guardadas.",
+    },
+  };
+  const tr = (k, v) => {
+    let s = (W[S().lang] || W.en)[k] ?? W.en[k] ?? k;
+    if (v) for (const x in v) s = s.replaceAll(`{${x}}`, v[x]);
+    return s;
+  };
+  const secName = (s) => tr("s_" + s);
+  const MINS = { grammar: 8, reading: 10, listening: 8, writing: 15, speaking: 6 };
+
+  // ---------- saved tests ----------
+  const tests = () => (S().tests = S().tests || []);
+  const draft = () => tests().find((x) => !x.done && !x.gone);
+  const finished = () => tests().filter((x) => x.done && !x.gone).sort((a, b) => a.done - b.done);
+  const latest = () => { const f = finished(); return f[f.length - 1] || null; };
+  const byId = (id) => tests().find((x) => x.id === id);
+  function touch(x) { x.upd = Date.now(); api.save(); }
+  function newTest() {
+    const x = { id: "t" + Date.now().toString(36), started: Date.now(), upd: Date.now(), done: 0, g: {}, r: {}, l: {}, plays: {}, w: { text: "", secs: 0 }, s: [], fin: {}, stop: {} };
+    tests().push(x); touch(x); return x;
+  }
+  const nextSec = (x) => SECS.find((s) => !x.fin[s]);
+
+  // Options are shown in a mixed order that stays the same for this test.
+  function order(x, key, n) {
+    let h = 2166136261; for (const ch of x.id + key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+    const a = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  // ---------- scoring ----------
+  // Every objective item, by section: { key, level, right }
+  function items(x, sec) {
+    if (sec === "grammar") return B.grammar.map((g) => ({ key: g.id, level: g.level, ans: x.g[g.id], topic: g.topic, g }));
+    const bank = sec === "reading" ? B.reading : B.listening, store = sec === "reading" ? x.r : x.l;
+    return bank.flatMap((p) => p.qs.map((q, i) => ({ key: `${p.id}.${i}`, level: p.level, ans: store[`${p.id}.${i}`], p, q })));
+  }
+  function byLevel(x, sec) {
+    const out = LV.map(() => [0, 0]);
+    for (const it of items(x, sec)) { out[it.level][1]++; if (it.ans === 0) out[it.level][0]++; }
+    return out;
+  }
+  // Highest level passed in a row from A1 (60% or more), with a "+" when the next level is half right.
+  function skillNum(x, sec) {
+    const by = byLevel(x, sec).map(([c, n]) => c / n);
+    let i = -1; while (i + 1 < LV.length && by[i + 1] >= PASS) i++;
+    const plus = i + 1 < LV.length && i >= 0 && by[i + 1] >= 0.5 ? 0.5 : 0;
+    return i + 1 + plus;
+  }
+  const AI_LV = { "Pre-A1": 0, A1: 1, "A1+": 1.5, A2: 2, "A2+": 2.5, B1: 3, "B1+": 3.5, B2: 4, "B2+": 4.5, C1: 5, "C1+": 5.5, C2: 6 };
+  function label(n) {
+    if (n == null) return "–";
+    if (n >= 6) return "C2";
+    if (n < 1) return "Pre-A1";
+    return LV[Math.floor(n) - 1] + (n % 1 ? "+" : "");
+  }
+  function skills(x) {
+    const ai = x.ai || {};
+    return {
+      grammar: x.fin.grammar ? skillNum(x, "grammar") : null,
+      reading: x.fin.reading ? skillNum(x, "reading") : null,
+      listening: x.fin.listening ? skillNum(x, "listening") : null,
+      writing: ai.writing && ai.writing.level in AI_LV ? AI_LV[ai.writing.level] : null,
+      speaking: ai.speaking && ai.speaking.level in AI_LV ? AI_LV[ai.speaking.level] : null,
+    };
+  }
+  function overall(x) {
+    const v = Object.values(skills(x)).filter((n) => n != null);
+    if (!v.length) return null;
+    return Math.floor((v.reduce((a, b) => a + b, 0) / v.length) * 2) / 2;
+  }
+  const descFor = (n) => n == null ? "" : n < 1 ? tr("lv_pre") : tr("lv_" + (n >= 6 ? "C2" : LV[Math.floor(n) - 1]));
+
+  // Grammar topics missed at or below one level above your own: what to work on.
+  function weakTopics(x) {
+    if (!x || !x.fin.grammar) return [];
+    const lvl = Math.max(1, Math.floor(skillNum(x, "grammar")));
+    const tally = {};
+    for (const it of items(x, "grammar")) if (it.ans !== 0 && it.level <= lvl) tally[it.topic] = (tally[it.topic] || 0) + 1;
+    return Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([topic, n]) => ({ topic, n, ...B.topics[topic] }));
+  }
+
+  // ---------- pages ----------
+  let root = null;
+  function render(el, a, b) {
+    root = el;
+    if (a === "results") return renderResults(b);
+    if (SECS.includes(a)) {
+      const x = draft(); if (!x) { location.hash = "#test"; return; }
+      return b === undefined ? renderSectionIntro(x, a) : renderScreen(x, a, Number(b) || 0);
+    }
+    renderIntro();
+  }
+
+  function sectionStatus(x, s) {
+    if (!x) return "";
+    if (x.fin[s]) return `<em class="ok">✓ ${tr("done_tick")}</em>`;
+    const started = s === "writing" ? !!x.w.text : s === "speaking" ? x.s.length > 0 : items(x, s).some((it) => it.ans != null);
+    return `<em>${tr(started ? "in_progress" : "not_started")}</em>`;
+  }
+  function renderIntro(gate = false) {
+    const x = draft(), last = latest(), fresh = gate || isNew();
+    const go = x ? nextSec(x) : null;
+    root.innerHTML = `<section class="page lt"><div class="wrap">
+      <div class="center"><div class="eyebrow">DELE · A1–C1</div><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
+      ${last && !x ? resultStrip(last) : ""}
+      <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">
+        <span class="n">${i + 1}</span><div><b>${secName(s)}</b><small>${tr("d_" + s)}</small></div><span class="m">${tr("min_n", { n: MINS[s] })}${sectionStatus(x, s)}</span></${x ? "a" : "div"}>`).join("")}</div>
+      <div class="card lt-rules"><h3>${tr("rules_h")}</h3><ul><li>${tr("rule1")}</li><li>${tr("rule2")}</li><li>${tr("rule3")}</li></ul></div>
+      <div class="center lt-go">${x ? `<a class="cta" href="#test/${go}">${tr("cont", { part: secName(go) })}</a>` : `<button class="cta" data-lt="new">${tr(last ? "again" : "start")}</button>`}</div>
+      ${finished().length ? historyList() : ""}
+    </div></section>`;
+  }
+  function resultStrip(x) {
+    const n = overall(x);
+    return `<a class="card lt-strip" href="#test/results/${x.id}"><span class="lvl">${label(n)}</span><div><b>${tr("res_title")}</b><small>${esc(tr("res_sub", { date: fmt(x.done) }))}</small></div><span class="arrow">${tr("see_results")} →</span></a>`;
+  }
+  function historyList() {
+    return `<div class="card lt-hist"><h3>${tr("history")}</h3>${finished().slice().reverse().map((x) => `<a class="row" href="#test/results/${x.id}"><span>${esc(fmt(x.done))}</span><b>${label(overall(x))}</b></a>`).join("")}</div>`;
+  }
+  const fmt = (ts) => new Date(ts).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "long", day: "numeric", year: "numeric" });
+
+  function head(x, sec, sub) {
+    const i = SECS.indexOf(sec);
+    return `<div class="lt-head" style="--c:var(--${COLORS[sec]})"><a class="lt-exit" href="#test">← ${tr("title")}</a>
+      <div class="lt-steps">${SECS.map((s, j) => `<i class="${x.fin[s] ? "done" : j === i ? "on" : ""}"></i>`).join("")}</div>
+      <div class="lt-where"><b>${tr("part_n", { n: i + 1 })} · ${secName(sec)}</b>${sub ? `<span>${sub}</span>` : ""}</div></div>`;
+  }
+  function renderSectionIntro(x, sec) {
+    const i = SECS.indexOf(sec), prev = SECS[i - 1];
+    const note = prev && x.fin[prev] ? (x.stop[prev] != null ? tr("stopped_early", { part: secName(prev) }) : tr("part_done", { part: secName(prev) })) : "";
+    if (x.fin[sec]) { root.innerHTML = `<section class="page lt narrow">${head(x, sec)}<div class="card center"><p>✓ ${tr("part_done", { part: secName(sec) })}</p><a class="cta" href="#test/${nextSec(x) || "results/" + x.id}">${tr("next")}</a></div></section>`; return; }
+    root.innerHTML = `<section class="page lt narrow">${head(x, sec)}
+      ${note ? `<p class="lt-note">${note}</p>` : ""}
+      <div class="lt-intro" style="--c:var(--${COLORS[sec]})"><span class="n">${i + 1}</span><h2>${secName(sec)}</h2><p>${tr("d_" + sec)}</p><p class="hint">${tr("min_n", { n: MINS[sec] })}</p>
+      <a class="cta" href="#test/${sec}/${resumeAt(x, sec)}">${tr("begin_part", { part: secName(sec) })}</a></div></section>`;
+  }
+  // First screen without an answer, so you continue where you stopped.
+  function resumeAt(x, sec) {
+    if (sec === "grammar") { const i = B.grammar.findIndex((g) => x.g[g.id] == null); return Math.max(0, i); }
+    if (sec === "reading" || sec === "listening") {
+      const bank = sec === "reading" ? B.reading : B.listening, st = sec === "reading" ? x.r : x.l;
+      const i = bank.findIndex((p) => p.qs.some((_, k) => st[`${p.id}.${k}`] == null)); return Math.max(0, i);
+    }
+    if (sec === "speaking") return Math.min(x.s.length, B.speaking.length - 1);
+    return 0;
+  }
+
+  function optList(x, key, opts, chosen, name) {
+    const ord = order(x, key, opts.length);
+    return `<div class="lt-opts" role="radiogroup">${ord.map((k) => `<button type="button" class="lt-opt ${chosen === k ? "on" : ""}" data-lt="pick" data-key="${esc(key)}" data-v="${k}" data-store="${name}">${esc(opts[k])}</button>`).join("")}
+      <button type="button" class="lt-opt nose ${chosen === -1 ? "on" : ""}" data-lt="pick" data-key="${esc(key)}" data-v="-1" data-store="${name}">${tr("nose")}</button></div>`;
+  }
+  function renderScreen(x, sec, n) {
+    if (x.fin[sec]) { location.hash = `#test/${sec}`; return; }
+    if (sec === "grammar") return screenGrammar(x, n);
+    if (sec === "reading" || sec === "listening") return screenPassage(x, sec, n);
+    if (sec === "writing") return screenWriting(x);
+    return screenSpeaking(x, n);
+  }
+  function navRow(sec, n, ready, last) {
+    return `<div class="lt-nav">${n > 0 ? `<a class="btn" href="#test/${sec}/${n - 1}">← ${tr("back")}</a>` : "<span></span>"}
+      <button class="cta" data-lt="next" data-sec="${sec}" data-n="${n}" ${ready ? "" : "disabled"}>${last ? tr("finish_part") : tr("next")}</button></div>`;
+  }
+  function screenGrammar(x, n) {
+    const g = B.grammar[n]; if (!g) { location.hash = "#test/grammar"; return; }
+    const q = esc(g.q).replace("___", `<span class="blank">${x.g[g.id] >= 0 ? esc(g.opts[x.g[g.id]]) : "_____"}</span>`);
+    root.innerHTML = `<section class="page lt narrow">${head(x, "grammar", tr("q_of", { n: n + 1, m: B.grammar.length }))}
+      <div class="card lt-q"><p class="lt-big">${q}</p>${optList(x, g.id, g.opts, x.g[g.id], "g")}</div>
+      ${navRow("grammar", n, x.g[g.id] != null, n === B.grammar.length - 1)}</section>`;
+  }
+  function screenPassage(x, sec, n) {
+    const bank = sec === "reading" ? B.reading : B.listening, st = sec === "reading" ? x.r : x.l, p = bank[n];
+    if (!p) { location.hash = `#test/${sec}`; return; }
+    const ready = p.qs.every((_, k) => st[`${p.id}.${k}`] != null);
+    const name = sec === "reading" ? "r" : "l";
+    let body;
+    if (sec === "reading") body = `<div class="lt-text"><h3>${esc(p.title)}</h3>${esc(p.text).split("\n").map((l) => `<p>${l}</p>`).join("")}</div>`;
+    else {
+      const used = x.plays[p.id] || 0, left = Math.max(0, 2 - used), fallback = x.noVoice && x.noVoice[p.id];
+      body = fallback ? `<div class="lt-text"><p class="hint">${tr("no_voice")}</p><p>${esc(p.text)}</p></div>`
+        : `<div class="lt-audio"><button class="lt-play" data-lt="play" data-id="${p.id}" ${left ? "" : "disabled"}><span class="ic">▶</span>${tr(used ? "play_again" : "play")}</button>
+          <span class="hint" id="lt-plays">${left ? tr(left === 1 ? "play_left" : "plays_left", { n: left }) : tr("no_plays")}</span></div>`;
+    }
+    root.innerHTML = `<section class="page lt narrow">${head(x, sec, tr(sec === "reading" ? "text_of" : "audio_of", { n: n + 1, m: bank.length }))}
+      <div class="card lt-q">${body}
+      ${p.qs.map((q, k) => `<div class="lt-sub"><p class="lt-qq"><b>${k + 1}.</b> ${esc(q.q)}</p>${optList(x, `${p.id}.${k}`, q.opts, st[`${p.id}.${k}`], name)}</div>`).join("")}</div>
+      ${ready ? "" : `<p class="hint center">${tr("choose_all")}</p>`}
+      ${navRow(sec, n, ready, n === bank.length - 1)}</section>`;
+  }
+  const wc = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
+  let wStart = 0;
+  function screenWriting(x) {
+    wStart = Date.now();
+    root.innerHTML = `<section class="page lt narrow">${head(x, "writing")}
+      <div class="card lt-q"><p class="lt-prompt">${esc(B.writing.es).replace(/\n/g, "<br>")}</p><p class="hint">${esc(B.writing.en)}</p>
+      <p class="hint">${tr("w_help")}</p>
+      <textarea id="lt-w" rows="12" lang="es" spellcheck="false" autocapitalize="sentences" placeholder="Hola, …">${esc(x.w.text)}</textarea>
+      <p class="hint" id="lt-wc">${tr("words", { n: wc(x.w.text) })}</p></div>
+      <div class="lt-nav"><span></span><button class="cta" data-lt="next" data-sec="writing" data-n="0">${tr("w_send")}</button></div></section>`;
+  }
+
+  // ---------- speaking: the browser writes down what you say ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, recOn = false, recText = "", recInterim = "", recStart = 0, recTick = null, recErr = "", typeMode = false;
+  function screenSpeaking(x, n) {
+    const q = B.speaking[n]; if (!q) { location.hash = "#test/speaking"; return; }
+    const a = x.s[n], canTalk = !!SR && !typeMode && !(a && a.typed);
+    let box;
+    if (recOn) box = `<div class="lt-rec on"><button class="lt-mic on" data-lt="rec-stop"><span class="dot"></span>${tr("sp_stop")}</button><span class="hint" id="lt-rt">0:00 · ${tr("sp_listening")}</span>
+        <p class="lt-live" id="lt-live">${esc(recText)} <i>${esc(recInterim)}</i></p></div>`;
+    else if (canTalk) box = `<div class="lt-rec"><button class="lt-mic" data-lt="rec-start">🎙 ${tr(a && a.text ? "sp_redo" : "sp_start")}</button>
+        ${recErr ? `<p class="lt-warn">${tr(recErr)}</p>` : ""}
+        ${a && a.text ? `<p class="hint">${tr("sp_heard")}</p><textarea id="lt-s" rows="6" lang="es" data-n="${n}">${esc(a.text)}</textarea><p class="hint">${tr("sp_fix")}</p>` : ""}
+        <p class="hint"><a data-lt="type">${tr("sp_type_link")}</a></p></div>`;
+    else box = `<div class="lt-rec"><p class="hint">${tr("sp_type")}</p><textarea id="lt-s" rows="7" lang="es" data-n="${n}" data-typed="1">${esc(a ? a.text : "")}</textarea></div>`;
+    root.innerHTML = `<section class="page lt narrow">${head(x, "speaking", tr("task_of", { n: n + 1, m: B.speaking.length }))}
+      <div class="card lt-q"><p class="lt-prompt">${esc(q.es)}</p><p class="hint">${esc(q.en)}</p><p class="hint">${tr("sp_help")}</p>${box}</div>
+      ${navRow("speaking", n, !recOn && !!(a && a.text && a.text.trim()), n === B.speaking.length - 1)}
+      ${!recOn && !(a && a.text) ? `<p class="hint center">${tr("sp_need")}</p>` : ""}</section>`;
+  }
+  function recStartFn(x, n) {
+    recErr = ""; recText = ""; recInterim = ""; recOn = true; recStart = Date.now();
+    rec = new SR(); rec.lang = "es-MX"; rec.continuous = true; rec.interimResults = true;
+    let base = "";
+    rec.onresult = (e) => {
+      let fin = "", mid = "";
+      for (let i = 0; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript + " "; else mid += r[0].transcript; }
+      recText = (base + fin).replace(/\s+/g, " ").trim(); recInterim = mid;
+      const live = document.getElementById("lt-live"); if (live) live.innerHTML = `${esc(recText)} <i>${esc(recInterim)}</i>`;
+    };
+    rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { recErr = "sp_blocked"; recOn = false; render(root, "speaking", String(n)); } };
+    // Phones stop listening after a pause; keep going until you tap "I'm done".
+    rec.onend = () => { if (recOn) { base = recText + " "; try { rec.start(); } catch (e) { /* already running */ } } };
+    try { rec.start(); } catch (e) { recErr = "sp_blocked"; recOn = false; }
+    clearInterval(recTick);
+    recTick = setInterval(() => {
+      const el = document.getElementById("lt-rt"); if (!recOn) { clearInterval(recTick); return; }
+      const s = Math.floor((Date.now() - recStart) / 1000);
+      if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} · ${tr("sp_listening")}`;
+      if (s >= 180) recStopFn(x, n);
+    }, 500);
+    render(root, "speaking", String(n));
+  }
+  function recStopFn(x, n) {
+    if (!recOn) return;
+    recOn = false; clearInterval(recTick);
+    try { rec.stop(); } catch (e) { /* ignore */ }
+    const text = (recText + " " + recInterim).replace(/\s+/g, " ").trim();
+    if (!text) recErr = "sp_empty";
+    else { x.s[n] = { text, secs: Math.round((Date.now() - recStart) / 1000), typed: false }; touch(x); }
+    render(root, "speaking", String(n));
+  }
+
+  // ---------- listening: the browser's Spanish voice ----------
+  function spanishVoice() {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    return vs.find((v) => /^es[-_]MX/i.test(v.lang)) || vs.find((v) => /^es[-_]US/i.test(v.lang)) || vs.find((v) => /^es\b/i.test(v.lang)) || null;
+  }
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+  function stopAudio() { if (window.speechSynthesis) speechSynthesis.cancel(); if (recOn) { recOn = false; clearInterval(recTick); try { rec.stop(); } catch (e) { /* ignore */ } } }
+  function play(x, id) {
+    const p = B.listening.find((c) => c.id === id); if (!p) return;
+    const voice = spanishVoice();
+    if (!voice) { x.noVoice = { ...(x.noVoice || {}), [id]: true }; touch(x); api.render(); return; }
+    if ((x.plays[id] || 0) >= 2) return;
+    x.plays[id] = (x.plays[id] || 0) + 1; touch(x);
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(p.text); u.voice = voice; u.lang = voice.lang; u.rate = p.rate || 1;
+    const btn = root.querySelector(".lt-play");
+    if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ic">♪</span>${tr("playing")}`; }
+    u.onend = u.onerror = () => { if (location.hash.startsWith("#test/listening")) api.render(); };
+    speechSynthesis.speak(u);
+  }
+
+  // ---------- moving through the test ----------
+  function next(x, sec, n) {
+    if (sec === "writing") {
+      const ta = document.getElementById("lt-w"), text = ta ? ta.value : x.w.text;
+      if (wc(text) < 20) { api.toast(tr("w_short")); return; }
+      x.w.text = text; x.w.secs = (x.w.secs || 0) + Math.round((Date.now() - wStart) / 1000);
+      return finishSec(x, sec);
+    }
+    if (sec === "speaking") {
+      const ta = document.getElementById("lt-s");
+      if (ta && ta.value.trim()) x.s[n] = { ...(x.s[n] || { secs: 0 }), text: ta.value.trim(), typed: !!ta.dataset.typed || !!(x.s[n] && x.s[n].typed) };
+      touch(x); recErr = ""; typeMode = false;
+      if (n + 1 < B.speaking.length) { location.hash = `#test/speaking/${n + 1}`; return; }
+      return finishSec(x, sec);
+    }
+    // grammar, reading, listening: after each level, stop early if this level and the one before were mostly wrong
+    const isEnd = sec === "grammar" ? (n + 1) % 4 === 0 : true;
+    const level = sec === "grammar" ? B.grammar[n].level : (sec === "reading" ? B.reading : B.listening)[n].level;
+    const total = sec === "grammar" ? B.grammar.length : (sec === "reading" ? B.reading : B.listening).length;
+    if (isEnd && level >= 1) {
+      const by = byLevel(x, sec).map(([c, m]) => c / m);
+      if (by[level] < 0.5 && by[level - 1] < 0.5 && n + 1 < total) { x.stop[sec] = level; return finishSec(x, sec); }
+    }
+    if (n + 1 < total) { location.hash = `#test/${sec}/${n + 1}`; return; }
+    finishSec(x, sec);
+  }
+  function finishSec(x, sec) {
+    x.fin[sec] = Date.now();
+    const nx = nextSec(x);
+    if (!nx) { x.done = Date.now(); touch(x); location.hash = `#test/results/${x.id}`; return; }
+    touch(x); location.hash = `#test/${nx}`;
+  }
+
+  // ---------- results ----------
+  const grading = {};
+  function renderResults(id) {
+    const x = id ? byId(id) : latest();
+    if (!x || !x.done) { location.hash = "#test"; return; }
+    const sk = skills(x), n = overall(x), aiDone = !!(x.ai && x.ai.writing);
+    if (!aiDone && !grading[x.id] && !x.aiErr) grade(x);
+    const bar = (s) => { const v = sk[s]; const pct = v == null ? 0 : Math.min(100, (v / 5) * 100);
+      return `<div class="lt-bar" style="--c:var(--${COLORS[s]})"><span>${secName(s)}</span><div class="track">${LV.map(() => "<i></i>").join("")}<b style="width:${pct}%"></b></div><em>${v == null ? `<small>${tr("pending")}</small>` : label(v)}</em></div>`; };
+    const vals = Object.entries(sk).filter(([, v]) => v != null), low = vals.length ? vals.sort((a, b) => a[1] - b[1])[0][0] : null;
+    const weak = weakTopics(x), ai = x.ai || {};
+    const list = (arr) => (arr || []).filter(Boolean).map((s) => `<li>${esc(s)}</li>`).join("");
+    const fixes = (f, label1) => (f || []).length ? `<div class="lt-fixes">${f.map((r) => `<div class="fx"><span class="was"><small>${label1}</small><s>${esc(r.wrong)}</s></span><span class="now"><small>${tr("better")}</small>${esc(r.right)}</span><p>${esc(r.why)}</p></div>`).join("")}</div>` : "";
+    const missed = items(x, "grammar").filter((it) => it.ans !== 0 && it.ans != null)
+      .concat(items(x, "reading").filter((it) => it.ans !== 0 && it.ans != null), items(x, "listening").filter((it) => it.ans !== 0 && it.ans != null));
+    let status = "";
+    if (!aiDone) {
+      if (grading[x.id]) status = `<div class="card lt-wait"><span class="spin"></span>${tr("grading")}</div>`;
+      else if (x.aiErr) status = `<div class="card lt-wait"><p>${tr(x.aiErr === "offline" ? "grade_offline" : x.aiErr === "signin" ? "grade_signin" : "grade_error")}</p><button class="btn" data-lt="grade" data-id="${x.id}">${tr(x.aiErr === "error" ? "grade_retry" : "grade_now")}</button></div>`;
+    }
+    root.innerHTML = `<section class="page lt"><div class="wrap">
+      <div class="center"><div class="eyebrow">${esc(tr("res_sub", { date: fmt(x.done) }))}</div><h1 class="lt-level">${label(n)}</h1>
+        <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(aiDone ? "res_overall_note" : "res_partial")}</p></div>
+      ${status}
+      <div class="cards2">
+        <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}
+          ${low ? `<p class="hint">${tr("lowest", { skill: secName(low).toLowerCase() })} ${tr("tip_" + low)}</p>` : ""}</div>
+        <div class="card"><h3>${tr("practice")}</h3>
+          ${weak.length ? `<ul class="lt-topics">${weak.map((w) => `<li><b>${esc(S().lang === "es" ? w.es : w.en)}</b>${w.sheet ? ` <a href="#sheets/${w.sheet}">${tr("topic_link")} →</a>` : ""}</li>`).join("")}</ul>` : ""}
+          ${aiDone ? `<ul>${list([...(ai.writing.practice || []), ...(ai.speaking.practice || [])].slice(0, 6))}</ul>` : ""}
+          ${!weak.length && !aiDone ? `<p class="hint">${tr("tip_" + (low || "reading"))}</p>` : ""}</div>
+      </div>
+      ${aiDone ? `<div class="cards2">
+        <div class="card"><h3>${tr("strengths")}</h3>${ai.summary ? `<p>${esc(ai.summary)}</p>` : ""}<ul>${list([...(ai.writing.strengths || []), ...(ai.speaking.strengths || [])].slice(0, 6))}</ul></div>
+        <div class="card"><h3>${secName("writing")} · ${esc(ai.writing.level)}</h3><p>${esc(ai.writing.summary)}</p><h3 class="mt">${secName("speaking")} · ${esc(ai.speaking.level)}</h3><p>${esc(ai.speaking.summary)}</p></div>
+      </div>
+      ${(ai.writing.fixes || []).length ? `<div class="card"><h3>${tr("fixes_w")}</h3>${fixes(ai.writing.fixes, tr("you_wrote"))}</div>` : ""}
+      ${(ai.speaking.fixes || []).length ? `<div class="card"><h3>${tr("fixes_s")}</h3>${fixes(ai.speaking.fixes, tr("you_said"))}</div>` : ""}` : ""}
+      ${missed.length ? `<details class="card lt-review"><summary><h3>${tr("review_h")} (${missed.length})</h3><p class="sub">${tr("review_sub")}</p></summary>
+        ${missed.map((it) => { const q = it.g || it.q, opts = q.opts;
+          return `<div class="rv"><p>${esc(it.g ? it.g.q : (it.p.title ? it.p.title + " · " : "") + it.q.q)}</p><span class="was">${tr("your_answer")}: ${it.ans === -1 ? tr("nose") : esc(opts[it.ans])}</span><span class="now">${tr("right_answer")}: <b>${esc(opts[0])}</b></span>${it.g ? `<small>${esc(it.g.why)}</small>` : ""}</div>`; }).join("")}</details>` : ""}
+      <div class="center lt-go"><a class="cta" href="#home">${tr("home")}</a></div>
+      ${finished().length > 1 ? historyList() : ""}
+    </div></section>`;
+  }
+
+  async function grade(x) {
+    if (!window.EstudioSync || !window.EstudioSync.grade) { x.aiErr = "offline"; return; }
+    grading[x.id] = true; delete x.aiErr;
+    const payload = {
+      lang: S().lang,
+      writing: { prompt: B.writing.es, text: x.w.text, minutes: Math.round((x.w.secs || 0) / 60) },
+      speaking: B.speaking.map((q, i) => ({ prompt: q.es, transcript: (x.s[i] || {}).text || "", seconds: (x.s[i] || {}).secs || 0, typed: !!(x.s[i] || {}).typed })),
+    };
+    const res = await window.EstudioSync.grade(payload);
+    delete grading[x.id];
+    const cur = byId(x.id) || x;
+    if (res.status === "ok") { cur.ai = res.data; delete cur.aiErr; }
+    else cur.aiErr = res.status === "offline" ? "offline" : res.status === "signin" ? "signin" : "error";
+    touch(cur);
+    if (location.hash.startsWith("#test/results")) api.render();
+  }
+
+  // ---------- for other pages ----------
+  // A brand-new account (nothing studied yet) starts with the test.
+  function isNew() {
+    const s = S();
+    if (finished().length) return false;
+    if ((s.log || []).length) return false;
+    if (Object.values(s.cards || {}).some((c) => !c.starter)) return false;
+    return !Object.values(s.days || {}).some((d) => d.blocks && Object.values(d.blocks).some(Boolean));
+  }
+  function homeCard() {
+    const x = draft(), last = latest();
+    if (x) { const i = SECS.indexOf(nextSec(x)) + 1; return `<a class="hpanel lt-card" href="#test/${nextSec(x)}"><b>${tr("card_cont")}</b><span>${tr("card_cont_sub", { n: i })}</span><em>→</em></a>`; }
+    if (!last) return `<a class="hpanel lt-card" href="#test"><b>${tr("card_take")}</b><span>${tr("card_take_sub")}</span><em>→</em></a>`;
+    return "";
+  }
+  function progressCard() {
+    const last = latest(), x = draft();
+    if (!last) return `<div class="card lt-pcard"><h3>${tr("card_h")}</h3><p class="sub">${tr("card_take_sub")}</p><a class="btn" href="#test">${tr(x ? "card_cont" : "card_take")} →</a></div>`;
+    const sk = skills(last), L = (k) => sk[k] == null ? "–" : label(sk[k]);
+    return `<div class="card lt-pcard"><h3>${tr("card_h")}</h3><a class="lt-pl" href="#test/results/${last.id}"><span class="lvl">${label(overall(last))}</span><span><b>${esc(descFor(overall(last)))}</b><small>${esc(tr("res_sub", { date: fmt(last.done) }))}</small></span></a>
+      <p class="hint">${tr("card_skills", { g: L("grammar"), r: L("reading"), l: L("listening"), w: L("writing"), s: L("speaking") })}</p>
+      ${finished().length > 1 ? `<p class="hint">${finished().map((t) => `${esc(new Date(t.done).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "short", day: "numeric" }))}: <b>${label(overall(t))}</b>`).join(" → ")}</p>` : ""}
+      <a class="btn" href="#test">${tr(x ? "card_cont" : "again")} →</a></div>`;
+  }
+  // For "Where to focus": the grammar topics you missed on your latest test.
+  function focusRows() {
+    return weakTopics(latest()).map((w) => ({ n: w.n, html: `<b>${esc(S().lang === "es" ? w.es : w.en)}</b> <span>(${tr("from_test")})</span>` }));
+  }
+
+  // ---------- clicks and typing ----------
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-lt]"); if (!el || !api) return;
+    const act = el.dataset.lt;
+    if (act === "new") { newTest(); location.hash = "#test/grammar"; return; }
+    if (act === "grade") { const x = byId(el.dataset.id); if (x) { delete x.aiErr; grade(x); api.render(); } return; }
+    const x = draft(); if (!x) return;
+    const r = location.hash.replace("#", "").split("/");
+    if (act === "pick") {
+      const store = x[el.dataset.store]; store[el.dataset.key] = Number(el.dataset.v); touch(x); api.render();
+    } else if (act === "next") next(x, el.dataset.sec, Number(el.dataset.n));
+    else if (act === "play") play(x, el.dataset.id);
+    else if (act === "rec-start") recStartFn(x, Number(r[2]) || 0);
+    else if (act === "rec-stop") recStopFn(x, Number(r[2]) || 0);
+    else if (act === "type") { typeMode = true; api.render(); }
+  });
+  let typing = null;
+  document.addEventListener("input", (e) => {
+    const x = draft(); if (!x) return;
+    if (e.target.id === "lt-w") {
+      const c = document.getElementById("lt-wc"); if (c) c.textContent = tr("words", { n: wc(e.target.value) });
+      clearTimeout(typing); const v = e.target.value; typing = setTimeout(() => { x.w.text = v; touch(x); }, 500);
+    } else if (e.target.id === "lt-s") {
+      const n = Number(e.target.dataset.n), v = e.target.value;
+      const btn = root && root.querySelector('[data-lt="next"]'); if (btn) btn.disabled = !v.trim();
+      clearTimeout(typing); typing = setTimeout(() => { x.s[n] = { ...(x.s[n] || { secs: 0 }), text: v, typed: !!e.target.dataset.typed || !!(x.s[n] && x.s[n].typed) }; touch(x); }, 500);
+    }
+  });
+  // Leaving a screen stops any audio or recording.
+  addEventListener("hashchange", () => { stopAudio(); recErr = ""; typeMode = false; });
+
+  return {
+    init(a) { api = a; },
+    render, isNew, homeCard, progressCard, focusRows,
+    renderGate(el) { root = el; renderIntro(true); },
+    _internals: { skills, overall, label, weakTopics },
+  };
+})();
