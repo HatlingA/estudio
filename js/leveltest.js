@@ -14,7 +14,7 @@ window.LevelTest = (() => {
   // ---------- words on the page ----------
   const W = {
     en: {
-      title: "La Brújula", tagline: "🧭 Your Spanish level check", title_new: "First, let's find your level",
+      title: "La Brújula", tagline: "Your Spanish level check", title_new: "First, let's find your level",
       lede: "Five sections, about 45 minutes in all. Stop whenever you like and pick up right where you left off.",
       lede_new: "Before you start studying, take La Brújula so the site knows where to begin. Five sections, about 45 minutes in all, and you can stop and come back any time.",
       rules_h: "Before you start",
@@ -83,7 +83,7 @@ window.LevelTest = (() => {
       time_spent: "Time spent working: {t}", t_min: "{n} min", t_hr: "{h} hr {m} min", t_lt1: "less than a minute",
     },
     es: {
-      title: "La Brújula", tagline: "🧭 Tu examen de nivel de español", title_new: "Primero, vamos a ver tu nivel",
+      title: "La Brújula", tagline: "Tu examen de nivel de español", title_new: "Primero, vamos a ver tu nivel",
       lede: "Cinco secciones, unos 45 minutos en total. Para cuando quieras y sigue justo donde te quedaste.",
       lede_new: "Antes de empezar a estudiar, haz La Brújula para saber por dónde empezar. Cinco secciones, unos 45 minutos en total, y puedes parar y volver cuando quieras.",
       rules_h: "Antes de empezar",
