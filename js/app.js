@@ -323,7 +323,9 @@
   function beginStep(id) {
     breakState = null; window.Sound.alarmStop();
     if (id === "cards") { startTimer("cards"); location.hash = "#review"; return; }
-    if (route().page !== "today") location.hash = "#today";
+    // Open that step's own page under the focus screen, so "Exit focus" lands there.
+    const own = "#today/" + (STEPS.indexOf(id) + 1);
+    if (location.hash !== own) location.hash = own;
     startTimer(id); focusOn = true;
     if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound);
     render();
@@ -610,6 +612,47 @@
       <p class="hint">${t("recall_note")}</p></div>`;
   }
 
+  // ----- My 3 verbs: little sentences to say out loud, tap a blank to peek at the answer -----
+  const DRILL_TENSES = [["pres", "Presente", "Hoy"], ["pret", "Pretérito", "Ayer"], ["imp", "Imperfecto", "Antes"], ["subj", "Subjuntivo", "Ojalá que"]];
+  const THIRD = ["él", "ella", "usted", "mi mamá", "Lupita", "Memo", "Sofía", "Diego", "mi vecina", "el maestro"];
+  const THIRD_PL = ["ellos", "ellas", "ustedes", "mis amigos", "mis papás", "los niños"];
+  const drillSt = { v: 0, t: 0, open: new Set() };
+  function drill() {
+    const vs = (getDay().verbs || []).filter(Boolean);
+    if (!vs.length) return `<p class="hint">${t("drill_none")}</p>`;
+    if (drillSt.v >= vs.length) drillSt.v = 0;
+    const inf = vs[drillSt.v], v = window.VERBS.find(inf), [tk, tname, cue] = DRILL_TENSES[drillSt.t];
+    const r = rng(hashStr(dayKey() + inf + tk));
+    const who = ["yo", "tú", THIRD[Math.floor(r() * THIRD.length)], "nosotros", THIRD_PL[Math.floor(r() * THIRD_PL.length)]];
+    const key = (p) => `${inf}|${tk}|${p}`;
+    const allOpen = v && who.every((_, p) => drillSt.open.has(key(p)));
+    const last = drillSt.t === DRILL_TENSES.length - 1;
+    const nextLbl = !last ? DRILL_TENSES[drillSt.t + 1][1] : vs.length > 1 ? vs[(drillSt.v + 1) % vs.length] : DRILL_TENSES[0][1];
+    return `<div class="drill">
+      ${vs.length > 1 ? `<div class="dpills">${vs.map((x, i) => `<button class="pill ${i === drillSt.v ? "on" : ""}" data-act="drill-v" data-n="${i}">${esc(x)}</button>`).join("")}</div>` : ""}
+      <div class="dhead"><b>${esc(inf)}</b>${v ? `<span>${esc(v.en)}</span>` : ""}</div>
+      <div class="dtenses">${DRILL_TENSES.map(([k, name, c], i) => `<button class="${i === drillSt.t ? "on" : ""}" data-act="drill-t" data-n="${i}">${name}<small>${c.toLowerCase()}</small></button>`).join("")}</div>
+      <div class="dlines">${who.map((w, p) => { const open = v && drillSt.open.has(key(p));
+        return `<button class="dline" ${v ? `data-act="peek" data-k="${esc(key(p))}"` : "disabled"}><em>${esc(cue)}</em> ${esc(w)} <span class="blank ${open ? "show" : ""}">${open ? esc(v.forms[tk][p]) : ""}</span></button>`; }).join("")}</div>
+      <div class="dfoot"><span class="hint">${v ? t("drill_tip") : t("drill_unknown")}${v ? ` <a data-act="peek-all">${t(allOpen ? "hide_all" : "show_all")}</a>` : ""}</span>
+        <button class="btn" data-act="drill-next">${t("drill_next", { x: esc(nextLbl) })} →</button></div>
+    </div>`;
+  }
+  function drillMove(act, el) {
+    const vs = (getDay().verbs || []).filter(Boolean), inf = vs[drillSt.v], tk = DRILL_TENSES[drillSt.t][0];
+    if (act === "drill-v") drillSt.v = Number(el.dataset.n);
+    else if (act === "drill-t") drillSt.t = Number(el.dataset.n);
+    else if (act === "peek") { const k = el.dataset.k; drillSt.open.has(k) ? drillSt.open.delete(k) : drillSt.open.add(k); }
+    else if (act === "peek-all") {
+      const ks = [0, 1, 2, 3, 4].map((p) => `${inf}|${tk}|${p}`), all = ks.every((k) => drillSt.open.has(k));
+      ks.forEach((k) => (all ? drillSt.open.delete(k) : drillSt.open.add(k)));
+    } else if (act === "drill-next") {
+      if (drillSt.t < DRILL_TENSES.length - 1) drillSt.t++; else { drillSt.t = 0; drillSt.v = (drillSt.v + 1) % Math.max(1, vs.length); }
+    }
+    // redraw only the practice card, so nothing else on the page jumps
+    $$(".drill").forEach((d) => { d.outerHTML = drill(); });
+  }
+
   function paperNote(txt) { return txt ? `<p class="paper"><span>✎</span> <b>${t("by_hand")}</b> ${txt}</p>` : ""; }
   function stepPanel(id, fi) {
     const day = getDay();
@@ -621,11 +664,14 @@
     if (id === "reading") return readingBits() + paperNote(t("paper_reading"));
     if (id === "verbs") {
       const vs = day.verbs || [];
-      return `<p>${t("verbs_how")}</p>
-        <form class="verbs3" data-form="verbs">${[0, 1, 2].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
-        <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
-        <p class="hint"><a data-act="choose-verbs">${t("choose_for_me")}</a> · <a href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></p>
-        ${struggleBox()}${paperNote(t("paper_verbs"))}`;
+      return `<div class="vsecs">
+        <section class="vsec"><h3><span>1</span>${t("vs_pick")}</h3>
+          <form class="verbs3" data-form="verbs">${[0, 1, 2].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
+          <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
+          <div class="vacts"><button class="pill" data-act="choose-verbs">🎲 ${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">📖 ${t("open_charts")}</a></div></section>
+        <section class="vsec"><h3><span>2</span>${t("vs_practice")}</h3><p class="vhow">${t("verbs_how")}</p>${drill()}</section>
+        <section class="vsec"><h3><span>3</span>${t("struggle_label")}</h3>${struggleBox()}${paperNote(t("paper_verbs"))}</section>
+      </div>`;
     }
     // focus
     const dow = fi.dow;
@@ -688,6 +734,13 @@
     return `<div class="fx-tabs">${STEPS.map((s, i) => `<span class="${s === cur ? "on" : ""} ${d.blocks[s] ? "done" : ""}">${d.blocks[s] ? "✓ " : ""}${esc(stepName(s))}</span>`).join("")}</div>`;
   }
   function sessionStep() { return runningStep() || lastSession; }
+  // Leaving focus mode shows the page of the step you were working on.
+  function exitFocus() {
+    const s = sessionStep();
+    focusOn = false; showTask = false; window.Sound.stopBg();
+    const own = s && s !== "cards" ? "#today/" + (STEPS.indexOf(s) + 1) : null;
+    if (own && location.hash !== own) location.hash = own; else render();
+  }
   let lastSession = null;
   function renderOverlays() {
     const f = $("#focus"), b = $("#break");
@@ -708,9 +761,10 @@
       if (id === "focus") action = `<button class="fx-extra" data-act="toggle-task">${showTask ? t("hide_task") : t("show_task")}</button>`;
       const sub = id === "reading" ? t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS }) : id === "verbs" ? esc((getDay().verbs || []).filter(Boolean).join(" · ")) : "";
       f.setAttribute("style", tint(id));
+      f.classList.toggle("fx-verbs", id === "verbs");
       f.innerHTML = `<div class="fx-top"><button class="iconbtn" data-act="exit-focus">${ICON.back}<span>${t("exit_focus")}</span></button>
           <div class="fx-right"><button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>${muteBtn()}</div></div>
-        <div class="fx-card">
+        <div class="fx-body"><div class="fx-main-col"><div class="fx-card">
           ${stepTabs(id)}
           <div class="stage" data-plant="${id}"></div>
           <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
@@ -720,7 +774,8 @@
         </div>
         <div class="fx-what"><b>${esc(label)}</b>${sub ? `<span>${sub}</span>` : ""}${running ? "" : `<span class="paused">${t("paused")}</span>`}</div>
         ${action}
-        ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}`;
+        ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}</div>
+        ${id === "verbs" ? `<div class="fx-drill">${drill()}</div>` : ""}</div>`;
     } else if (f.innerHTML) { f.innerHTML = ""; f.removeAttribute("style"); }
 
     b.classList.toggle("on", !!breakState);
@@ -1280,7 +1335,8 @@
     else if (act === "unlog") { setField(dayKey(), "logs", (getDay().logs || []).filter((l) => l.id !== id)); save(); closeModal(); openLog(); render(); }
     else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
     else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
-    else if (act === "exit-focus") { focusOn = false; showTask = false; window.Sound.stopBg(); render(); }
+    else if (act === "exit-focus") exitFocus();
+    else if (["drill-v", "drill-t", "peek", "peek-all", "drill-next"].includes(act)) drillMove(act, el);
     else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
@@ -1394,7 +1450,7 @@
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && route().page === "welcome" && !$("#modal").classList.contains("on") && !e.target.matches("input, textarea, button, a")) { vamos(); return; }
-    if (e.key === "Escape") { if ($("#modal").classList.contains("on")) closeModal(); else if (focusOn) { focusOn = false; window.Sound.stopBg(); render(); } return; }
+    if (e.key === "Escape") { if ($("#modal").classList.contains("on")) closeModal(); else if (focusOn) exitFocus(); return; }
     if (route().page !== "review" || e.target.matches("input, textarea, select") || $("#modal").classList.contains("on")) return;
     if ((e.key === " " || e.key === "Enter") && !flipped && current) { e.preventDefault(); flip(); }
     else if (flipped && ["1", "2", "3", "4"].includes(e.key)) doGrade(Number(e.key));

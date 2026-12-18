@@ -725,3 +725,62 @@ body.on-welcome .nav-qa { display: none; }
 .themepick { display:flex; align-items:center; justify-content:center; flex-wrap: wrap; gap: 8px; margin: 34px auto 8px; color: var(--muted); font-size: 14px; }
 .themepick span { margin-right: 4px; } .themepick .pill { cursor: pointer; color: var(--text); }
 .themepick .pill.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ----- Step 3 · My 3 verbs: three clear sections ----- */
+.vsecs { display:flex; flex-direction: column; gap: 18px; }
+.vsec { background: var(--card); border-radius: 18px; padding: 20px 20px 22px; box-shadow: var(--shadow); border-top: 4px solid var(--gold); }
+.vsec > h3 { display:flex; align-items:center; gap: 10px; margin: 0 0 14px; font-size: 17px; }
+.vsec > h3 span { width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: #1a1626; display:grid; place-items:center; font-size: 13px; font-weight: 700; flex: none; }
+.vsec .vhow { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 16px; }
+.vsec .verbs3 { gap: 12px; }
+.vsec .vnote { margin-top: 2px; }
+.vacts { display:flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.vacts .pill { cursor: pointer; color: var(--text); }
+.vsec .struggle { margin: 0; padding: 0; border: 0; }
+.vsec .struggle .lbl { display: none; }
+.vsec .struggle .hint { text-align: left; margin-top: 10px; }
+.vsec .paper { margin-top: 16px !important; }
+
+/* the practice card */
+.drill { text-align: left; }
+.dpills { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.dpills .pill { cursor: pointer; color: var(--text); font-weight: 600; }
+.dpills .pill.on { background: var(--gold); border-color: var(--gold); color: #1a1626; }
+.dhead { display:flex; align-items: baseline; gap: 10px; margin: 2px 0 14px; }
+.dhead b { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: 34px; line-height: 1; }
+.dhead span { color: var(--muted); font-size: 15px; }
+.dtenses { display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--bg2); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.dtenses button { border: 0; background: none; color: var(--text); border-radius: 9px; padding: 8px 4px; font-size: 14px; font-weight: 600; display:flex; flex-direction: column; align-items:center; gap: 1px; cursor: pointer; }
+.dtenses button small { font-weight: 400; font-style: italic; color: var(--muted); font-size: 12px; }
+.dtenses button.on { background: var(--gold); color: #1a1626; } .dtenses button.on small { color: #1a1626; opacity: .75; }
+.dlines { display:flex; flex-direction: column; gap: 4px; }
+.dline { display:flex; align-items: baseline; gap: 8px; border: 0; background: none; color: var(--text); font-size: 21px; padding: 7px 2px; text-align: left; cursor: pointer; border-radius: 8px; }
+.dline:hover:not([disabled]) { background: var(--bg2); }
+.dline em { font-style: normal; color: var(--muted); }
+.dline .blank { display:inline-block; min-width: 130px; border-bottom: 2px dashed var(--muted); height: 1.2em; text-align: center; }
+.dline .blank.show { color: var(--jade); border-bottom-color: var(--jade); font-weight: 600; height: auto; }
+.dfoot { display:flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.dfoot .hint { margin: 0; font-size: 14px; color: var(--muted); flex: 1 1 220px; }
+.dfoot .hint a { color: var(--text); text-decoration: underline; cursor: pointer; }
+
+/* focus screen: the practice card sits next to the timer (below it on a phone) */
+.fx-body { width: 100%; display:flex; flex-direction: column; align-items: center; }
+.fx-main-col { width: 100%; max-width: 480px; display:flex; flex-direction: column; align-items: center; }
+.fx-drill { width: 100%; max-width: 520px; margin-top: 26px; background: var(--card); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); color: var(--text); }
+@media (min-width: 980px) {
+  .overlay.fx-verbs .fx-top { max-width: 1060px; }
+  .overlay.fx-verbs .fx-body { flex-direction: row; justify-content: center; align-items: flex-start; gap: 32px; }
+  .overlay.fx-verbs .fx-drill { margin-top: 0; }
+}
+@media (max-width: 560px) {
+  .dtenses { grid-template-columns: repeat(2, 1fr); }
+  .dline { font-size: 19px; }
+  .vsec { padding: 18px 16px 20px; }
+}
+/* verbs focus on a phone or small window: a smaller plant and timer, so the practice card is close */
+@media (max-width: 979px) {
+  .overlay.fx-verbs .fx-card .stage { width: 120px; height: 145px; margin-top: 8px; }
+  .overlay.fx-verbs .fx-card .timer { font-size: 72px; margin: 6px 0 14px; }
+  .overlay.fx-verbs .fx-top { margin-bottom: 14px; }
+}
+.overlay.fx-verbs .fx-what span:not(.paused) { display: none; } /* the verbs are already on the practice card */
