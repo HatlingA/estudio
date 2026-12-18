@@ -514,7 +514,7 @@
     const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
     const r = route();
-    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", patio: "nav_patio" };
+    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", test: "nav_test", patio: "nav_patio" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
     const page0 = r.page === "cards" ? "review" : r.page === "week" ? "today" : r.page;

@@ -21,6 +21,9 @@ textarea { resize: vertical; line-height: 1.5; }
 .word span { color: var(--accent); }
 .tabs { display:flex; gap: 24px; }
 .nav a.tab { color: var(--muted); white-space: nowrap; } .nav a.tab.on { color: var(--text); font-weight: 500; }
+@media (max-width: 1000px) and (min-width: 761px) { .tabs { gap: 14px; } .nav a.tab { font-size: 14px; } }
+@media (max-width: 900px) and (min-width: 761px) { .nav-qa { padding: 0; width: 34px; height: 34px; justify-content: center; } .nav-qa span { display: none; } .nav-qa b { font-size: 22px; margin-top: -2px; } .tabs { gap: 12px; } .nav a.tab { font-size: 13.5px; } }
+@media (max-width: 820px) and (min-width: 761px) { .tabs { gap: 9px; } .nav a.tab { font-size: 13px; } .nav .in { gap: 12px; padding: 0 16px; } }
 .streakpill { color: var(--muted); white-space: nowrap; }
 .lang { border: 1px solid var(--hair); border-radius: 999px; padding: 3px 10px; color: var(--muted); background: none; font-size: 12px; }
 .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
@@ -272,9 +275,7 @@ tbody th { color: var(--muted); font-weight: 500; font-size: 13px; }
 }
 
 /* ===================== Warm Mexican colors (Dec 2026) ===================== */
-/* Papel picado edge: repeating color bands with a scalloped bottom */
-.ribbon { height: 12px; background: repeating-linear-gradient(90deg, var(--rosa) 0 26px, var(--gold) 26px 52px, var(--jade) 52px 78px, var(--blue) 78px 104px, var(--terra) 104px 130px);
-  -webkit-mask: radial-gradient(circle 5px at 6.5px 12px, transparent 98%, #000) 0 0/13px 12px repeat-x; mask: radial-gradient(circle 5px at 6.5px 12px, transparent 98%, #000) 0 0/13px 12px repeat-x; }
+.ribbon { height: 4px; background: linear-gradient(90deg, var(--rosa) 0 20%, var(--gold) 20% 40%, var(--jade) 40% 60%, var(--blue) 60% 80%, var(--terra) 80%); }
 .nav .in { padding-top: 0; }
 .word span { color: var(--terra); }
 .streakpill { color: var(--terra); font-weight: 600; }
@@ -645,6 +646,7 @@ body.on-welcome .nav-qa { display: none; }
 .lt-strip .lvl, .lt-pl .lvl { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: 44px; color: var(--terra); min-width: 80px; text-align: center; }
 .lt-strip div { flex: 1; } .lt-strip b, .lt-pl b { display:block; } .lt-strip small, .lt-pl small { color: var(--muted); font-size: 14px; }
 .lt-strip .arrow { color: var(--terra); font-weight: 600; font-size: 14px; }
+@media (max-width: 560px) { .lt-strip { flex-wrap: wrap; gap: 6px 14px; } .lt-strip .lvl { min-width: 0; font-size: 38px; } .lt-strip .arrow { flex-basis: 100%; padding-left: 2px; } }
 .lt-hist { max-width: 680px; margin: 16px auto 0; } .lt-hist .row { display:flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--hair); }
 .lt-head { margin-bottom: 18px; }
 .lt-exit { color: var(--muted); font-size: 14px; }

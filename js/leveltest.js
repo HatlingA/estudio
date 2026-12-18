@@ -69,7 +69,7 @@ window.LevelTest = (() => {
       lv_B2: "Upper intermediate: you talk with native speakers with ease and can explain your point of view.",
       lv_C1: "Advanced: you express yourself fluently and flexibly, even about complex topics.",
       lv_C2: "Mastery: you understand almost everything and express yourself precisely.",
-      card_h: "Your level", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
+      card_h: "Your level", card_res: "La Brújula: your level is {lvl}", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
       card_cont: "Continue La Brújula", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
       pending: "waiting", from_test: "La Brújula",
@@ -138,7 +138,7 @@ window.LevelTest = (() => {
       lv_B2: "Intermedio alto: platicas con nativos con soltura y explicas tu punto de vista.",
       lv_C1: "Avanzado: te expresas con fluidez y flexibilidad, incluso sobre temas complejos.",
       lv_C2: "Maestría: entiendes casi todo y te expresas con precisión.",
-      card_h: "Tu nivel", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
+      card_h: "Tu nivel", card_res: "La Brújula: tu nivel es {lvl}", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
       card_cont: "Sigue con La Brújula", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
       pending: "pendiente", from_test: "La Brújula",
@@ -299,7 +299,7 @@ window.LevelTest = (() => {
   }
 
   function sectionStatus(x, s) {
-    if (!x) return `<em>${tr("not_started")}</em>`;
+    if (!x) return finished().length ? "" : `<em>${tr("not_started")}</em>`;
     if (x.fin[s]) return `<em class="ok">✓ ${tr("done_tick")}</em>`;
     const started = s === "writing" ? !!x.w.text : s === "speaking" ? x.s.length > 0 : items(x, s).some((it) => it.ans != null);
     return `<em class="${started ? "go" : ""}">${tr(started ? "in_progress" : "not_started")}</em>`;
@@ -606,7 +606,7 @@ window.LevelTest = (() => {
     const x = draft(), last = latest();
     if (x) { const i = SECS.indexOf(nextSec(x)) + 1; return `<a class="hpanel lt-card" href="#test/${nextSec(x)}"><b>${tr("card_cont")}</b><span>${tr("card_cont_sub", { n: i })}</span><em>→</em></a>`; }
     if (!last) return `<a class="hpanel lt-card" href="#test"><b>${tr("card_take")}</b><span>${tr("card_take_sub")}</span><em>→</em></a>`;
-    return "";
+    return `<a class="hpanel lt-card" href="#test/results/${last.id}"><b>${tr("card_res", { lvl: label(overall(last)) })}</b><span>${esc(tr("res_sub", { date: fmt(last.done) }))} ${tr("see_results")}.</span><em>→</em></a>`;
   }
   function progressCard() {
     const last = latest(), x = draft();
