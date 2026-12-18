@@ -74,6 +74,9 @@ window.LevelTest = (() => {
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
       pending: "waiting", from_test: "level test",
       leave_q: "Leave the test? Your answers are saved.",
+      so_far_h: "Your results so far", so_far_sub: "{n} of 5 parts done.", see_so_far: "See results so far",
+      so_far_level: "This level is only from the parts you've finished so far.",
+      so_far_note: "Finish all five parts to get your full level. Claude grades your writing and speaking at the end.",
       pause: "Pause", paused_h: "Paused", paused_p: "Your clock is stopped at {t}. Your answers are saved.",
       resume: "Resume", save_leave: "Save and come back later", saved_toast: "Saved. Pick up where you left off any time.",
       clock_title: "Time spent working (stops when you pause or leave)",
@@ -140,6 +143,9 @@ window.LevelTest = (() => {
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
       pending: "pendiente", from_test: "examen de nivel",
       leave_q: "¿Salir del examen? Tus respuestas están guardadas.",
+      so_far_h: "Tus resultados hasta ahora", so_far_sub: "{n} de 5 partes listas.", see_so_far: "Ver resultados hasta ahora",
+      so_far_level: "Este nivel sale solo de las partes que ya terminaste.",
+      so_far_note: "Termina las cinco partes para ver tu nivel completo. Claude califica tu escritura y expresión oral al final.",
       pause: "Pausa", paused_h: "En pausa", paused_p: "Tu reloj está detenido en {t}. Tus respuestas están guardadas.",
       resume: "Seguir", save_leave: "Guardar y seguir después", saved_toast: "Guardado. Sigue donde te quedaste cuando quieras.",
       clock_title: "Tiempo trabajando (se detiene cuando pausas o sales)",
@@ -162,7 +168,7 @@ window.LevelTest = (() => {
   const byId = (id) => tests().find((x) => x.id === id);
   function touch(x) { x.upd = Date.now(); api.save(); }
   function newTest() {
-    const x = { id: "t" + Date.now().toString(36), started: Date.now(), upd: Date.now(), done: 0, g: {}, r: {}, l: {}, plays: {}, w: { text: "", secs: 0 }, s: [], fin: {}, stop: {} };
+    const x = { id: "t" + Date.now().toString(36), started: Date.now(), upd: Date.now(), done: 0, g: {}, r: {}, l: {}, plays: {}, w: { text: "", secs: 0 }, s: [], fin: {}, stop: {}, dayLogged: true };
     tests().push(x); touch(x); return x;
   }
   const nextSec = (x) => SECS.find((s) => !x.fin[s]);
@@ -184,9 +190,13 @@ window.LevelTest = (() => {
     const x = byId(run.id), t = Math.floor((Date.now() - run.t0) / 1000);
     if (!t) return;
     run.t0 += t * 1000;
-    if (x) { x.secs = (x.secs || 0) + t; x.secBy = x.secBy || {}; x.secBy[run.sec] = (x.secBy[run.sec] || 0) + t; touch(x); }
+    if (x) { x.secs = (x.secs || 0) + t; x.secBy = x.secBy || {}; x.secBy[run.sec] = (x.secBy[run.sec] || 0) + t; logOld(); api.addStudy(t * 1000); touch(x); }
   }
   function clockStop() { bank(); run = null; clearInterval(clockTick); }
+  // Tests timed before study time counted them: add that time to today once.
+  function logOld() {
+    for (const x of tests()) if (!x.dayLogged) { x.dayLogged = true; if (x.secs) { api.addStudy(x.secs * 1000); touch(x); } }
+  }
   function clockStart(x, sec) {
     if (paused || document.hidden || !x) return;
     if (run && run.id === x.id && run.sec === sec) return;
@@ -278,6 +288,7 @@ window.LevelTest = (() => {
   let root = null;
   function render(el, a, b) {
     root = el;
+    logOld();
     if (!(SECS.includes(a) && b !== undefined)) { clockStop(); paused = false; }
     if (a === "results") return renderResults(b);
     if (SECS.includes(a)) {
@@ -299,6 +310,7 @@ window.LevelTest = (() => {
     root.innerHTML = `<section class="page lt"><div class="wrap">
       <div class="center"><div class="eyebrow">DELE · A1–C1</div><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
       ${last && !x ? resultStrip(last) : ""}
+      ${x && Object.keys(x.fin).length ? soFarStrip(x) : ""}
       <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">
         <span class="n">${i + 1}</span><div><b>${secName(s)}</b><small>${tr("d_" + s)}</small></div><span class="m">${tr("min_n", { n: MINS[s] })}${sectionStatus(x, s)}</span></${x ? "a" : "div"}>`).join("")}</div>
       <div class="card lt-rules"><h3>${tr("rules_h")}</h3><ul><li>${tr("rule1")}</li><li>${tr("rule2")}</li><li>${tr("rule3")}</li></ul></div>
@@ -309,6 +321,10 @@ window.LevelTest = (() => {
   function resultStrip(x) {
     const n = overall(x);
     return `<a class="card lt-strip" href="#test/results/${x.id}"><span class="lvl">${label(n)}</span><div><b>${tr("res_title")}</b><small>${esc(tr("res_sub", { date: fmt(x.done) }))}</small></div><span class="arrow">${tr("see_results")} →</span></a>`;
+  }
+  function soFarStrip(x) {
+    const n = overall(x);
+    return `<a class="card lt-strip" href="#test/results/${x.id}"><span class="lvl">${label(n)}</span><div><b>${tr("so_far_h")}</b><small>${esc(tr("so_far_sub", { n: Object.keys(x.fin).length }))}</small></div><span class="arrow">${tr("see_so_far")} →</span></a>`;
   }
   function historyList() {
     return `<div class="card lt-hist"><h3>${tr("history")}</h3>${finished().slice().reverse().map((x) => `<a class="row" href="#test/results/${x.id}"><span>${esc(fmt(x.done))}</span><b>${label(overall(x))}</b></a>`).join("")}</div>`;
@@ -516,9 +532,9 @@ window.LevelTest = (() => {
   const grading = {};
   function renderResults(id) {
     const x = id ? byId(id) : latest();
-    if (!x || !x.done) { location.hash = "#test"; return; }
+    if (!x || (!x.done && !Object.keys(x.fin).length)) { location.hash = "#test"; return; }
     const sk = skills(x), n = overall(x), aiDone = !!(x.ai && x.ai.writing);
-    if (!aiDone && !grading[x.id] && !x.aiErr) grade(x);
+    if (x.done && !aiDone && !grading[x.id] && !x.aiErr) grade(x);
     const bar = (s) => { const v = sk[s]; const pct = v == null ? 0 : Math.min(100, (v / 5) * 100);
       return `<div class="lt-bar" style="--c:var(--${COLORS[s]})"><span>${secName(s)}</span><div class="track">${LV.map(() => "<i></i>").join("")}<b style="width:${pct}%"></b></div><em>${v == null ? `<small>${tr("pending")}</small>` : label(v)}</em></div>`; };
     const vals = Object.entries(sk).filter(([, v]) => v != null), low = vals.length ? vals.sort((a, b) => a[1] - b[1])[0][0] : null;
@@ -528,18 +544,19 @@ window.LevelTest = (() => {
     const missed = items(x, "grammar").filter((it) => it.ans !== 0 && it.ans != null)
       .concat(items(x, "reading").filter((it) => it.ans !== 0 && it.ans != null), items(x, "listening").filter((it) => it.ans !== 0 && it.ans != null));
     let status = "";
-    if (!aiDone) {
+    if (!x.done) status = `<div class="card lt-wait"><p>${tr("so_far_note")}</p><a class="cta" href="#test/${nextSec(x)}">${tr("cont", { part: secName(nextSec(x)) })}</a></div>`;
+    else if (!aiDone) {
       if (grading[x.id]) status = `<div class="card lt-wait"><span class="spin"></span>${tr("grading")}</div>`;
       else if (x.aiErr) status = `<div class="card lt-wait"><p>${tr(x.aiErr === "offline" ? "grade_offline" : x.aiErr === "signin" ? "grade_signin" : "grade_error")}</p><button class="btn" data-lt="grade" data-id="${x.id}">${tr(x.aiErr === "error" ? "grade_retry" : "grade_now")}</button></div>`;
     }
     root.innerHTML = `<section class="page lt"><div class="wrap">
-      <div class="center"><div class="eyebrow">${esc(tr("res_sub", { date: fmt(x.done) }))}</div><h1 class="lt-level">${label(n)}</h1>
-        <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(aiDone ? "res_overall_note" : "res_partial")}</p>
+      <div class="center"><div class="eyebrow">${esc(x.done ? tr("res_sub", { date: fmt(x.done) }) : tr("so_far_h"))}</div><h1 class="lt-level">${label(n)}</h1>
+        <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(!x.done ? "so_far_level" : aiDone ? "res_overall_note" : "res_partial")}</p>
         ${x.secs ? `<p class="lt-time">⏱ ${esc(tr("time_spent", { t: dur(x.secs) }))}</p>` : ""}</div>
       ${status}
       <div class="cards2">
         <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}
-          ${low ? `<p class="hint">${tr("lowest", { skill: secName(low).toLowerCase() })} ${tr("tip_" + low)}</p>` : ""}</div>
+          ${low && vals.length > 1 ? `<p class="hint">${tr("lowest", { skill: secName(low).toLowerCase() })} ${tr("tip_" + low)}</p>` : ""}</div>
         <div class="card"><h3>${tr("practice")}</h3>
           ${weak.length ? `<ul class="lt-topics">${weak.map((w) => `<li><b>${esc(S().lang === "es" ? w.es : w.en)}</b>${w.sheet ? ` <a href="#sheets/${w.sheet}">${tr("topic_link")} →</a>` : ""}</li>`).join("")}</ul>` : ""}
           ${aiDone ? `<ul>${list([...(ai.writing.practice || []), ...(ai.speaking.practice || [])].slice(0, 6))}</ul>` : ""}
@@ -646,7 +663,7 @@ window.LevelTest = (() => {
   addEventListener("hashchange", () => { stopAudio(); playingId = null; recErr = ""; typeMode = false; if (!SCREEN.test(location.hash)) { clockStop(); paused = false; } });
 
   return {
-    init(a) { api = a; },
+    init(a) { api = a; logOld(); },
     render, isNew, homeCard, progressCard, focusRows,
     renderGate(el) { root = el; renderIntro(true); },
     _internals: { skills, overall, label, weakTopics },

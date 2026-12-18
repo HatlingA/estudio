@@ -364,7 +364,7 @@
   function studyMs(k) {
     const d = S.days[k]; if (!d) return 0;
     const timers = STEPS.reduce((n, s) => { const tm = (d.timers || {})[s]; return n + (tm ? Math.min(elapsedOf(tm), minsOf(s, k) * MIN) : 0); }, 0);
-    return timers + (d.extraMs || 0) + (d.logs || []).reduce((n, l) => n + (l.mins || 0) * MIN, 0);
+    return timers + (d.extraMs || 0) + (d.testMs || 0) + (d.logs || []).reduce((n, l) => n + (l.mins || 0) * MIN, 0);
   }
   function studyBetween(from, to) {
     let ms = 0;
@@ -856,7 +856,7 @@
         ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
-        <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
+        <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || DEFAULT_NAME)}</a></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
         <p class="hint">${t("binaural_note")}</p></div>
       <div class="card" id="sync-box"></div>
@@ -1101,6 +1101,7 @@
     ["¡Qué bueno que viniste{n}!", "So glad you're here!"], ["¡Poco a poco se anda lejos{n}!", "Little by little, you go far!"],
     ["¡Ya merito es fin de semana{n}!", "The weekend's almost here!", "thu-fri"], ["¡Feliz fin de semana{n}!", "Happy weekend!", "weekend"],
   ];
+  const DEFAULT_NAME = "Amanda"; // shown until a name is saved in Settings
   let greetPick = null;
   function greeting(name) {
     const now = new Date(), h = now.getHours(), dow = now.getDay(), wk = isWeekend(now);
@@ -1116,7 +1117,7 @@
     const plants = weekend ? [] : dayPlants();
     const first = weekend ? -1 : STEPS.findIndex((s) => !day.blocks[s]);
     const fi = focusInfo(todaysFocusDow());
-    const name = (S.settings.name || "").trim();
+    const name = (S.settings.name || "").trim() || DEFAULT_NAME;
     const doc = (s, i) => {
       let sub = "";
       if (s === "cards") sub = counts.due + counts.new ? t("doc_cards", { due: counts.due, new: counts.new }) : t("doc_cards_none");
@@ -1406,7 +1407,8 @@
   window.addEventListener("storage", (e) => { if (e.key === KEY) { S = load(); render(); } });
   setInterval(setTheme, 60 * 1000);
 
-  window.LevelTest.init({ S: () => S, save, esc, toast, render });
+  // Time spent working on the level test counts as study time for the day it happened.
+  window.LevelTest.init({ S: () => S, save, esc, toast, render, addStudy: (ms) => setField(dayKey(), "testMs", (getDay().testMs || 0) + ms) });
   checkTimers(true);
   render();
   window.__estudio = {
