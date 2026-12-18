@@ -261,9 +261,20 @@
     for (const b of STEPS) { const o = timer(b); if (o.since && b !== id) { o.elapsed = elapsedOf(o); o.since = null; o.at = now; } }
     const tm = timer(id); if (!tm.since) { tm.since = now; tm.at = now; }
     window.Sound.unlock(); window.Sound.start();
+    if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound);
     save(); ensureTick();
   }
-  function pauseTimer(id) { const tm = timer(id); tm.elapsed = Math.min(elapsedOf(tm), blockDur(id)); tm.since = null; tm.at = Date.now(); save(); }
+  function pauseTimer(id) { const tm = timer(id); tm.elapsed = Math.min(elapsedOf(tm), blockDur(id)); tm.since = null; tm.at = Date.now(); window.Sound.stopBg(); save(); }
+  // You work on a step on its own page (flashcards: the Flashcards page; reading: the focus screen).
+  // A cheat sheet counts as working too. Going anywhere else pauses the timer.
+  function onWorkPage(id) {
+    const r = route();
+    if (r.page === "sheets") return true;
+    if (id === "cards") return r.page === "review";
+    if (r.page !== "today") return false;
+    const idx = r.a ? Number(r.a) - 1 : STEPS.findIndex((s) => !getDay().blocks[s]);
+    return STEPS[idx] === id;
+  }
   function runningStep() { return STEPS.find((b) => timer(b).since) || null; }
   let lastRing = { id: null, t: 0 };
   function checkTimers(silent) {
@@ -326,8 +337,7 @@
     // Open that step's own page under the focus screen, so "Exit focus" lands there.
     const own = "#today/" + (STEPS.indexOf(id) + 1);
     if (location.hash !== own) location.hash = own;
-    startTimer(id); focusOn = true;
-    if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound);
+    startTimer(id); focusOn = id === "reading";
     render();
   }
 
@@ -496,6 +506,7 @@
   }
   function render() {
     document.documentElement.lang = S.lang;
+    const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
     const r = route();
     const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", patio: "nav_patio" };
@@ -581,8 +592,19 @@
       cta = nxt >= 0 ? `<a class="cta" href="#today/${nxt + 1}">${t("next_step", { name: esc(nxt === 3 ? fi.title : stepName(STEPS[nxt])) })} →</a>` : `<a class="cta" href="#today">${t("finish_day")} →</a>`;
     } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta pause" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`;
     else if (el >= blockDur(id)) cta = id === "reading" ? `<button class="cta" data-act="save-word">+ ${t("save_word")}</button>` : `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
-    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `${ICON.playIc}${t("resume")}` : t("start_focus")}</button>`;
+    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `${ICON.playIc}${t("resume")}` : id === "reading" ? t("start_focus") : t("start_timer")}</button>`;
     const paused = !done && !running && el > 0 && el < blockDur(id);
+    const working = (id === "verbs" || id === "focus") && !done && el > 0;
+    if (working) {
+      app().innerHTML = `<section class="page center today working">
+        <div class="eyebrow">${esc(dateTxt)}</div>
+        <h1>${t("step_n", { n: idx + 1 })} <span class="h-${id}">${esc(heading)}.</span></h1>
+        ${workCard(id)}
+        <div class="panel">${stepPanel(id, fi)}</div>
+        ${stepsRow}${resetLink}
+      </section>`;
+      return;
+    }
 
     app().innerHTML = `<section class="page center today">
       <div class="eyebrow">${esc(dateTxt)}</div>
@@ -593,7 +615,7 @@
       <div class="of ${paused ? "paused" : ""}">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : paused ? t("paused") : t("of_minutes", { n: minsOf(id) })}</div>
       <div class="controls">${done || el > 0 ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
       ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
-      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id !== "cards" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
+      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id === "reading" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
       ${stepsRow}${resetLink}
     </section>`;
@@ -730,6 +752,8 @@
     mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2h-15"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>',
     skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg>',
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    minimize: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
     playIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg>',
     pauseIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1.5 1h2.4v10H1.5zM6.1 1h2.4v10H6.1z" fill="currentColor"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
@@ -738,6 +762,36 @@
     const m = !!S.settings.mute;
     return `<button class="iconbtn ${cls}" data-act="mute" aria-pressed="${m}" title="${t(m ? "unmute" : "mute")}">${m ? ICON.mute : ICON.bell}<span>${t(m ? "muted" : "sound_on")}</span></button>`;
   }
+  // The timer while you work on a step's own page: a card at the top left on a computer,
+  // a slim bar pinned to the top on a phone. "Hide timer" tucks it into a small button.
+  function workCard(id) {
+    const day = getDay(), tm = timer(id), el = elapsedOf(tm), running = !!tm.since, dur = blockDur(id), done = !!day.blocks[id];
+    const name = id === "focus" ? focusInfo(todaysFocusDow()).title : stepName(id);
+    const col = { cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[id];
+    let status, go = "";
+    if (done) status = id === "cards" ? t("cards_done_today") : t("wk_done");
+    else if (running) { status = t("wk_working"); go = `<button class="wk-go" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`; }
+    else if (el >= dur) { status = t("wk_up"); if (id !== "cards") go = `<button class="wk-go" data-act="done" data-id="${id}">${t("mark_done")}</button>`; }
+    else if (el > 0) { status = t("wk_paused"); go = `<button class="wk-go" data-act="${id === "cards" ? "resume-cards" : "resume"}" data-id="${id}">${ICON.playIc}${t("resume")}</button>`; }
+    else status = t("cards_timer_hint");
+    const time = done ? "✓" : running ? `<span data-timer="${id}">${fmtTime(remaining(id))}</span>` : fmtTime(Math.max(0, dur - el));
+    let sub = running ? t("wk_working_short") : status;
+    if (id === "cards" && !done) { const c = queueCounts(); sub = t("wk_cards_left", { n: c.due + c.new }); }
+    const snd = `<button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>`;
+    return `<div class="wk ${S.settings.timerMin ? "min" : ""} ${running ? "on" : ""}" style="--c:var(--${col})">
+      <button class="wk-show" data-act="timer-max">${ICON.clock}<span>${t("wk_show")}</span>${running ? `<i class="wk-dot"></i>` : ""}</button>
+      <div class="wk-full">
+        <div class="wk-head"><small>${esc(status)}</small><b>${esc(name)}</b></div>
+        <div class="mini wk-plant" data-plant="${id}"></div>
+        <div class="wk-timebox"><div class="wk-time">${time}</div><small class="wk-sub">${esc(sub)}</small></div>
+        <div class="wk-of">${done ? "" : t("of_minutes", { n: minsOf(id) })}${id === "cards" && !done ? `<br>${esc(sub)}` : ""}</div>
+        ${go ? `<div class="wk-gorow">${go}</div>` : ""}
+        <div class="wk-btns">${snd}${muteBtn()}</div>
+        ${done ? "" : `<a class="wk-plus" data-act="plus" data-id="${id}">${t("wk_plus")}</a>`}
+        <p class="wk-leave">${t("wk_leave")}</p>
+        <button class="wk-hide" data-act="timer-min" title="${t("wk_hide")}" aria-label="${t("wk_hide")}">${ICON.minimize}</button>
+      </div></div>`;
+  }
   function stepTabs(cur) {
     const d = getDay();
     return `<div class="fx-tabs">${STEPS.map((s, i) => `<span class="${s === cur ? "on" : ""} ${d.blocks[s] ? "done" : ""}">${d.blocks[s] ? "✓ " : ""}${esc(stepName(s))}</span>`).join("")}</div>`;
@@ -745,7 +799,8 @@
   function sessionStep() { return runningStep() || lastSession; }
   // Leaving focus mode shows the page of the step you were working on.
   function exitFocus() {
-    const s = sessionStep();
+    const s = sessionStep(), run = runningStep();
+    if (run) { pauseTimer(run); window.Sound.pause(); }
     focusOn = false; showTask = false; window.Sound.stopBg();
     const own = s && s !== "cards" ? "#today/" + (STEPS.indexOf(s) + 1) : null;
     if (own && location.hash !== own) location.hash = own; else render();
@@ -854,11 +909,7 @@
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
     const counts = queueCounts(), weekday = !isWeekend(new Date());
     const tm = timer("cards"), timeUp = weekday && elapsedOf(tm) >= blockDur("cards");
-    const head = weekday ? `<div class="cardbar">
-        <div class="mini" data-plant="cards"></div>
-        <div class="grow"><b>${getDay().blocks.cards ? t("cards_done_today") : tm.since ? `<span data-timer="cards">${fmtTime(remaining("cards"))}</span> ${t("left_word")}` : elapsedOf(tm) > 0 ? `${fmtTime(remaining("cards"))} ${t("left_word")} · ${t("paused_short")}` : t("cards_timer_hint")}</b><small>${t("left", { n: counts.due + counts.new })}</small></div>
-        ${tm.since ? `<button class="round" data-act="pause" data-id="cards" aria-label="${t("pause")}">${ICON.pauseIc}</button>` : !getDay().blocks.cards && elapsedOf(tm) > 0 && !timeUp ? `<button class="round" data-act="resume-cards" aria-label="${t("resume")}">${ICON.playIc}</button>` : ""}
-        </div>` : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
+    const head = weekday ? workCard("cards") : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
     if (!current && weekday && !getDay().blocks.cards && Object.keys(S.cards).length) {
       // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
       practice = true; current = nextCard(lastId); flipped = false; pickExample();
@@ -1020,7 +1071,8 @@
     }
     const nm = sheetFrom ? backName(sheetFrom) : "";
     const back = sheetFrom ? `<a class="backlink" href="${esc(sheetFrom)}">← ${nm ? t("back_to", { x: esc(nm) }) : t("back_plain")}</a>` : "";
-    app().innerHTML = `<section class="page"><div class="wrap">${back}<div class="center"><h1>${t("sheets_title")}</h1><p class="lede">${t("sheets_lede")}</p></div>${tabs}${body}${back ? `<div class="center">${back}</div>` : ""}</div></section>`;
+    const run = runningStep(), wk = run && run !== "reading" ? workCard(run) : "";
+    app().innerHTML = `<section class="page ${wk ? "has-wk" : ""}"><div class="wrap">${back}${wk}<div class="center"><h1>${t("sheets_title")}</h1><p class="lede">${t("sheets_lede")}</p></div>${tabs}${body}${back ? `<div class="center">${back}</div>` : ""}</div></section>`;
     const vs = $("#verb-search");
     if (vs) vs.addEventListener("change", () => { const v = window.VERBS.find(vs.value); if (v) location.hash = `#sheets/verbs/${encodeURIComponent(v.inf)}`; });
   }
@@ -1355,11 +1407,15 @@
     else if (act === "log-time") openLog();
     else if (act === "unlog") { setField(dayKey(), "logs", (getDay().logs || []).filter((l) => l.id !== id)); save(); closeModal(); openLog(); render(); }
     else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
-    else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
+    else if (act === "enter-focus") { focusOn = true; render(); }
     else if (act === "exit-focus") exitFocus();
     else if (["drill-v", "drill-t", "peek", "peek-all", "drill-next"].includes(act)) drillMove(act, el);
-    else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); window.Sound.pause(); render(); }
-    else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
+    else if (act === "pause") { pauseTimer(id); window.Sound.pause(); render(); }
+    else if (act === "resume") { startTimer(id); focusOn = id === "reading"; render(); }
+    else if (act === "timer-min" || act === "timer-max") {
+      S.settings.timerMin = act === "timer-min"; S.settings.at = Date.now(); save();
+      $$(".wk").forEach((w) => w.classList.toggle("min", S.settings.timerMin));
+    }
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.unlock(); window.Sound.setMuted(S.settings.mute); if (!S.settings.mute) window.Sound.pause(); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "theme") { S.settings.theme = el.dataset.k; S.settings.at = Date.now(); save(); render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
@@ -1381,7 +1437,8 @@
     else if (act === "toggle-task") { showTask = !showTask; renderOverlays(); updatePlants(); }
     else if (act === "sound") {
       const K = window.Sound.KINDS; S.settings.sound = K[(K.indexOf(S.settings.sound) + 1) % K.length]; S.settings.at = Date.now(); save();
-      window.Sound.setBg(S.settings.sound); renderOverlays(); updatePlants();
+      if (runningStep()) window.Sound.setBg(S.settings.sound); else window.Sound.stopBg();
+      if ($("#focus").classList.contains("on")) { renderOverlays(); updatePlants(); } else render();
     }
     else if (act === "choose-verbs") { setField(dayKey(), "verbs", pickVerbs()); save(); render(); }
     else if (act === "chart") chartModal(el.dataset.v);
@@ -1487,6 +1544,8 @@
     const old = "#" + ((e.oldURL || "").split("#")[1] || ""), now = route().page;
     if (now !== "sheets") sheetFrom = null;
     else if (!/^#sheets(\/|$)/.test(old) && old !== "#") sheetFrom = old;
+    const run = runningStep();
+    if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
   });
   document.addEventListener("visibilitychange", () => {
