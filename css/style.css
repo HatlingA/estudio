@@ -548,3 +548,23 @@ body.session .qa-fab { display: none; }
   .fx-tabs { flex-wrap: nowrap; gap: 2px; }
   .fx-tabs span { font-size: 13px; padding: 5px 8px; white-space: nowrap; }
 }
+
+/* Timer screens, take two: the clean page background and the plant, with the simple layout kept */
+.overlay.focus, .overlay.brk { --ink: var(--text); background: var(--bg); color: var(--text); }
+.overlay .fx-top .iconbtn { background: var(--card); color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair); }
+.overlay .fx-top .iconbtn[aria-pressed="true"] { color: var(--terra); box-shadow: inset 0 0 0 1.5px var(--terra); background: var(--card); }
+.fx-card { background: none; padding: 0 0 10px; max-width: 520px; }
+.fx-tabs span { color: var(--muted); opacity: 1; }
+.fx-tabs span.on { background: color-mix(in srgb, var(--c) 15%, var(--card)); color: color-mix(in srgb, var(--c) 80%, var(--text)); }
+.fx-tabs span.done:not(.on) { opacity: .6; }
+.overlay .fx-card .stage { width: 240px; height: 290px; margin: 18px auto 0; }
+.overlay .fx-card .timer { color: var(--text); font-weight: 300; font-size: clamp(88px, 18vw, 120px); margin: 14px 0 22px; }
+.fx-main { background: var(--c); color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, var(--c) 60%, #000); }
+.fx-skip { color: var(--muted); }
+.fx-what { margin-top: 16px; } .fx-what span { color: var(--muted); } .fx-what .paused { color: var(--terra); }
+.fx-extra { border-color: var(--c); color: color-mix(in srgb, var(--c) 80%, var(--text)); }
+.overlay.focus .task { background: var(--card); box-shadow: var(--shadow); color: var(--text); }
+.overlay.brk .fx-lede { font-size: 19px; max-width: 420px; color: var(--text); opacity: 1; margin-top: 22px; }
+.overlay.brk .hint a { color: var(--muted); }
+.overlay.brk .fx-card { padding-top: 40px; }
+@media (max-width: 760px) { .overlay .fx-card .stage { width: 200px; height: 240px; } .overlay .fx-card .timer { font-size: 92px; } }

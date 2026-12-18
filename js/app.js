@@ -292,7 +292,7 @@
     focusOn = false; showTask = false;
     const next = STEPS.find((s) => !getDay().blocks[s]);
     if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
-    if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, dato: Math.floor(Math.random() * window.DATOS.length) }; ensureTick(); }
+    if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, idea: Math.floor(Math.random() * 1000) }; ensureTick(); }
     if (route().page !== "today" && route().page !== "review") location.hash = "#today";
   }
   function beginStep(id) {
@@ -623,7 +623,6 @@
     const id = focusOn ? sessionStep() : null;
     const showFocus = !!id && id !== "cards" && !breakState && !getDay().blocks[id];
     f.classList.toggle("on", showFocus);
-    const ring = window.Sound.ringing;
     document.body.classList.toggle("locked", showFocus || !!breakState);
     document.body.classList.toggle("session", showFocus || !!breakState || !!run);
     const tint = (sid) => `--c:var(--${{ cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[sid] || "terra"})`;
@@ -640,6 +639,7 @@
           <div class="fx-right"><button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>${muteBtn()}</div></div>
         <div class="fx-card">
           ${stepTabs(id)}
+          <div class="stage" data-plant="${id}"></div>
           <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
           <div class="fx-ctl"><span class="fx-side"></span>
             <button class="fx-main ${running ? "down" : ""}" data-act="${running ? "pause" : "resume"}" data-id="${id}">${running ? t("pause") : t("resume")}</button>
@@ -652,7 +652,7 @@
 
     b.classList.toggle("on", !!breakState);
     if (breakState) {
-      const D = window.DATOS[breakState.dato], fi = focusInfo(todaysFocusDow());
+      const fi = focusInfo(todaysFocusDow());
       const nextName = breakState.next === "focus" ? fi.title : stepName(breakState.next);
       b.setAttribute("style", tint("break"));
       b.innerHTML = `<div class="fx-top"><span></span><div class="fx-right">${muteBtn()}</div></div>
@@ -661,9 +661,7 @@
           <div class="timer" data-break>${fmtTime(breakState.until - Date.now())}</div>
           <div class="fx-ctl"><span class="fx-side"></span><button class="fx-main" data-act="begin" data-id="${breakState.next}">${t("start_next", { name: esc(nextName) })}</button><span class="fx-side"></span></div>
         </div>
-        ${ring ? `<button class="fx-extra stop" data-act="stop-alarm">${ICON.mute} ${t("stop_sound")}</button>` : ""}
-        <p class="fx-lede">${t(breakState.over ? "break_over_lede" : "break_lede")}</p>
-        <div class="dato"><small>${t("dato")}</small><b>${esc(D.es)}</b><p>${esc(S.lang === "es" ? D.esx : D.en)}</p></div>
+        <p class="fx-lede">${breakState.over ? t("break_over_lede") : esc(T().break_ideas[breakState.idea % T().break_ideas.length])}</p>
         <p class="hint"><a data-act="skip-break">${t("later")}</a></p>`;
     } else { b.innerHTML = ""; b.removeAttribute("style"); }
   }

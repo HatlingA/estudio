@@ -44,12 +44,11 @@
   const tick = () => phrase([[74, 0, 2, .8], [69, .9, 2, .6]], { tempo: .36, vol: .08, len: 2.6 });
   const ENDING = [[50, 0], [57, 1, 1, .8], [66, 2, 1, .9], [64, 3, 1, .8], [62, 4, 1, .75], [57, 5, 1, .7], [61, 6, 3, .8], [50, 6, 4, .6], [69, 6.02, 4, .5]];
   function end() { phrase(ENDING, { tempo: .4, vol: .1, len: 3.6 }); if (!muted && navigator.vibrate) navigator.vibrate(120); }
-  // The alarm plays the phrase every 9 seconds until it's stopped, and stops by itself after one minute.
+  // Time's up: the phrase plays once. (Muting during it fades it out.)
   function alarmStart(onStop) {
     alarmStop(); if (muted) return;
     end();
-    const id = setInterval(() => end(), 9000), cut = setTimeout(() => alarmStop(), 60 * 1000);
-    alarm = { id, cut, onStop };
+    alarm = { id: null, cut: setTimeout(() => { const a = alarm; alarm = null; if (a && a.onStop) a.onStop(); }, 6000), onStop };
   }
   function alarmStop() {
     if (!alarm) return; const a = alarm; alarm = null;
