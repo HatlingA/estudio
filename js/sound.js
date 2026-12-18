@@ -1,4 +1,4 @@
-// Chimes for starting and finishing, and generated background sounds (nothing is downloaded).
+// Soft piano chimes for starting and finishing, and generated background sounds (nothing is downloaded).
 (() => {
   "use strict";
   let ctx = null, bg = null, bgKind = "off";
@@ -6,22 +6,58 @@
     try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
     return ctx;
   }
-  function bell(freqs, gap, vol = .22, len = 1.6) {
-    const c = ac(); if (!c) return;
-    freqs.forEach((f, i) => {
-      const t0 = c.currentTime + i * gap;
-      [1, 2.01, 3.02].forEach((h, j) => {
-        const o = c.createOscillator(), g = c.createGain();
-        o.type = "sine"; o.frequency.value = f * h; o.connect(g); g.connect(c.destination);
-        const v = vol / (1 + j * 2.5);
-        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + .015); g.gain.exponentialRampToValueAtTime(.0008, t0 + len / (1 + j * .6));
-        o.start(t0); o.stop(t0 + len + .1);
-      });
-    });
+  // ---- Chimes: a soft "felt piano" (muffled hammers, low and warm, a little room around it) ----
+  let muted = false, verb = null, alarm = null;
+  function room(c) {
+    if (verb) return verb;
+    const len = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const conv = c.createConvolver(), wet = c.createGain(), dry = c.createGain(), inp = c.createGain();
+    conv.buffer = ir; wet.gain.value = .32; dry.gain.value = .8;
+    inp.connect(dry).connect(c.destination); inp.connect(conv).connect(wet).connect(c.destination);
+    return (verb = inp);
   }
-  const start = () => bell([523.25, 783.99], .14, .16, 1.1);            // soft rising: C → G
-  const end = () => { bell([783.99, 659.25, 1046.5], .32, .22, 2); if (navigator.vibrate) navigator.vibrate([180, 90, 180]); };
-  const tick = () => bell([1046.5], 0, .08, .5);
+  // One piano note: a few partials, a quick soft attack, a long fade, and a filter that closes like felt.
+  function note(c, out, f, t0, vol, len) {
+    const lp = c.createBiquadFilter(), g = c.createGain();
+    lp.type = "lowpass"; lp.Q.value = .3;
+    lp.frequency.setValueAtTime(Math.min(2600, f * 5), t0); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.3), t0 + len * .7);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .012); g.gain.setTargetAtTime(vol * .45, t0 + .02, .25); g.gain.setTargetAtTime(0, t0 + .3, len / 4);
+    lp.connect(g).connect(out);
+    const nodes = [];
+    [[1, 1], [2.002, .32], [3.005, .1], [4.01, .04]].forEach(([h, a]) => {
+      const o = c.createOscillator(), og = c.createGain(); o.type = "sine"; o.frequency.value = f * h; og.gain.value = a;
+      o.connect(og).connect(lp); o.start(t0); o.stop(t0 + len + .2); nodes.push(o);
+    });
+    return nodes;
+  }
+  const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12); // MIDI note number -> frequency
+  // A little phrase: [midi note, beat, length in beats, loudness]
+  function phrase(steps, { tempo = .42, vol = .1, len = 3.2 } = {}) {
+    const c = ac(); if (!c || muted) return [];
+    const out = room(c), t0 = c.currentTime + .05; let nodes = [];
+    steps.forEach(([n, beat, l = 1, a = 1]) => { nodes = nodes.concat(note(c, out, NOTE(n), t0 + beat * tempo, vol * a, Math.max(len, l * tempo * 2))); });
+    return nodes;
+  }
+  // Start: two quiet notes rising. Break over: one note. Time's up: a slow, rocking arpeggio that settles on a chord.
+  const start = () => phrase([[62, 0, 1, .8], [69, 1, 2, .9]], { tempo: .32, vol: .09, len: 2.4 });
+  const tick = () => phrase([[74, 0, 2, .8], [69, .9, 2, .6]], { tempo: .36, vol: .08, len: 2.6 });
+  const ENDING = [[50, 0], [57, 1, 1, .8], [66, 2, 1, .9], [64, 3, 1, .8], [62, 4, 1, .75], [57, 5, 1, .7], [61, 6, 3, .8], [50, 6, 4, .6], [69, 6.02, 4, .5]];
+  function end() { phrase(ENDING, { tempo: .4, vol: .1, len: 3.6 }); if (!muted && navigator.vibrate) navigator.vibrate(120); }
+  // The alarm plays the phrase every 9 seconds until it's stopped, and stops by itself after one minute.
+  function alarmStart(onStop) {
+    alarmStop(); if (muted) return;
+    end();
+    const id = setInterval(() => end(), 9000), cut = setTimeout(() => alarmStop(), 60 * 1000);
+    alarm = { id, cut, onStop };
+  }
+  function alarmStop() {
+    if (!alarm) return; const a = alarm; alarm = null;
+    clearInterval(a.id); clearTimeout(a.cut);
+    try { if (verb) { const c = ac(); verb.gain.cancelScheduledValues(c.currentTime); verb.gain.setValueAtTime(verb.gain.value, c.currentTime); verb.gain.linearRampToValueAtTime(0, c.currentTime + .4); const v = verb; verb = null; setTimeout(() => { try { v.disconnect(); } catch (e) {} }, 500); } } catch (e) {}
+    if (a.onStop) a.onStop();
+  }
+  function setMuted(m) { muted = !!m; if (muted) alarmStop(); }
 
   function noiseBuffer(c, color) {
     const len = c.sampleRate * 4, buf = c.createBuffer(2, len, c.sampleRate);
@@ -87,5 +123,5 @@
     try { const c = ac(); master.gain.cancelScheduledValues(c.currentTime); master.gain.setValueAtTime(master.gain.value, c.currentTime); master.gain.linearRampToValueAtTime(0, c.currentTime + .6); } catch (e) {}
     setTimeout(() => nodes.forEach((n) => { try { n.stop ? n.stop() : 0; n.disconnect && n.disconnect(); } catch (e) {} }), 700);
   }
-  window.Sound = { unlock: ac, start, end, tick, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "rain", "green", "white", "binaural"] };
+  window.Sound = { unlock: ac, start, end, tick, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "rain", "green", "white", "binaural"] };
 })();

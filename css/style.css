@@ -469,3 +469,82 @@ body.locked .qa-fab { display: none; }
 #toast.show { transform: translate(-50%, 0); }
 .modal { z-index: 85; }
 @media (max-width: 760px) { .modal .sheet.qa-card { align-self: flex-end; border-radius: 28px 28px 0 0; margin: 0 -16px -16px; max-width: none; width: calc(100% + 32px); } }
+
+/* ===================== Timer screens: clean and simple (Dec 2026) ===================== */
+/* The whole screen takes the step's color; one card with the steps, the time and one big button. */
+.overlay.focus, .overlay.brk { --ink: #fff; background: color-mix(in srgb, var(--c, var(--terra)) 78%, #241812); color: var(--ink); justify-content: flex-start; padding: 0 18px 40px; transition: opacity .4s, background .6s; }
+.overlay .fx-top { width: 100%; max-width: 620px; display:flex; justify-content: space-between; align-items:center; padding: 18px 0 0; margin-bottom: clamp(18px, 6vh, 60px); }
+.fx-right { display:flex; gap: 8px; }
+.iconbtn { display:inline-flex; align-items:center; gap: 7px; border: 0; border-radius: 10px; padding: 8px 12px; background: rgba(255,255,255,.16); color: inherit; font-size: 14px; font-weight: 600; }
+.iconbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.iconbtn[aria-pressed="true"] { background: rgba(0,0,0,.22); }
+.fx-card { width: 100%; max-width: 480px; background: rgba(255,255,255,.12); border-radius: 18px; padding: 22px 18px 30px; text-align: center; }
+.fx-tabs { display:flex; justify-content:center; gap: 4px; flex-wrap: wrap; }
+.fx-tabs span { font-size: 14px; padding: 5px 11px; border-radius: 8px; opacity: .8; }
+.fx-tabs span.on { background: rgba(0,0,0,.18); font-weight: 700; opacity: 1; }
+.fx-tabs span.done:not(.on) { opacity: .55; }
+.overlay .fx-card .timer { font-size: clamp(96px, 22vw, 124px); font-weight: 700; letter-spacing: -.03em; margin: 22px 0 18px; color: var(--ink); }
+.fx-ctl { display:grid; grid-template-columns: 1fr auto 1fr; align-items:center; gap: 10px; }
+.fx-side { display:flex; justify-content:flex-start; padding-left: 6px; }
+.fx-main { min-width: 200px; border: 0; border-radius: 10px; background: #fff; color: color-mix(in srgb, var(--c, var(--terra)) 85%, #241812); font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; padding: 15px 28px; box-shadow: 0 6px 0 rgba(0,0,0,.14); transition: transform .1s, box-shadow .1s; }
+.fx-main.down, .fx-main:active { transform: translateY(6px); box-shadow: none; }
+.fx-skip { border: 0; background: none; color: inherit; opacity: .8; padding: 6px; }
+.fx-skip svg { width: 30px; height: 30px; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; fill: none; }
+.fx-what { margin-top: 22px; display:flex; flex-direction: column; gap: 4px; font-size: 16px; }
+.fx-what b { font-size: 18px; }
+.fx-what span { opacity: .85; }
+.fx-what .paused { font-weight: 700; opacity: 1; }
+.fx-extra { margin-top: 18px; border: 2px solid rgba(255,255,255,.8); background: none; color: inherit; border-radius: 999px; padding: 11px 22px; font-size: 15px; font-weight: 600; display:inline-flex; align-items:center; gap: 8px; }
+.fx-extra.stop { background: #fff; color: color-mix(in srgb, var(--c, var(--terra)) 85%, #241812); border-color: #fff; }
+.fx-extra svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.overlay.focus .task { color: inherit; opacity: .92; max-width: 480px; background: rgba(0,0,0,.12); border-radius: 14px; padding: 14px 16px; text-align: left; }
+.overlay.brk .fx-lede { margin-top: 18px; font-size: 16px; opacity: .9; }
+.overlay.brk .dato { color: inherit; background: rgba(255,255,255,.12); border: 0; max-width: 480px; width: 100%; }
+.overlay.brk .dato small, .overlay.brk .dato p { color: inherit; opacity: .85; }
+.overlay.brk .hint a { color: inherit; opacity: .85; text-decoration: underline; }
+.overlay.brk { --c: var(--terra); }
+
+/* Today page: a small mute switch under the timer */
+.today-mute { margin-top: 14px; }
+.today-mute .iconbtn { background: none; color: var(--muted); box-shadow: inset 0 0 0 1px var(--hair); border-radius: 999px; font-size: 13px; padding: 6px 12px; }
+.today-mute .iconbtn[aria-pressed="true"] { color: var(--terra); box-shadow: inset 0 0 0 1.5px var(--terra); }
+
+/* During a work session the Quick add button steps aside */
+body.session .qa-fab { display: none; }
+
+/* Phone menu under "estudio." */
+.word .caret { display: none; }
+.mnav { display: none; }
+@media (max-width: 760px) {
+  .nav .tabs { display: none; }
+  .nav .word { margin-right: auto; display:inline-flex; align-items:center; gap: 6px; padding: 8px 4px; }
+  .word .caret { display:inline-block; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 0 0 4px; transition: transform .2s; }
+  body.menu-open .word .caret { transform: rotate(-135deg); margin-top: 3px; }
+  .streakpill { display: inline; font-size: 13px; }
+  .mnav:not([hidden]) { display:flex; flex-direction: column; position: absolute; left: 12px; right: 12px; top: calc(100% + 6px); background: var(--card); border-radius: 18px; box-shadow: 0 18px 50px rgba(0,0,0,.22); padding: 8px; z-index: 30; animation: drop .18s ease; }
+  .mnav a { padding: 14px 16px; border-radius: 12px; font-size: 17px; font-weight: 500; color: var(--text); }
+  .mnav a.on { background: color-mix(in srgb, var(--terra) 12%, var(--card)); color: var(--terra); font-weight: 600; }
+  .fx-main { min-width: 170px; font-size: 20px; padding: 14px 22px; }
+  .overlay .fx-top { margin-bottom: 22px; }
+  .iconbtn span { display: none; }
+  .fx-right .iconbtn span { display: inline; }
+  .fx-right .iconbtn:first-child span { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Quick add on a phone: a full sheet that scrolls, nothing cut off */
+@media (max-width: 760px) {
+  .modal .sheet.qa-card { max-height: calc(100dvh - 40px); max-height: calc(100vh - 40px); margin: 0 -16px -16px; padding: 26px 20px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  @supports (height: 100dvh) { .modal .sheet.qa-card { max-height: calc(100dvh - 40px); } }
+  .qa-form input { font-size: 18px; padding: 13px 14px; }
+  .qa-form button { padding: 0 16px; }
+  .qa-word b { font-size: 28px; }
+  .qa-card > p { font-size: 14px; }
+}
+.qa-word b, .qa-en, .qa-ex i, .qa-ex small, .qa-note-txt { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .nav .word { gap: 0; }
+  .word .caret { margin-left: 12px; }
+  .fx-tabs { flex-wrap: nowrap; gap: 2px; }
+  .fx-tabs span { font-size: 13px; padding: 5px 8px; white-space: nowrap; }
+}

@@ -16,6 +16,15 @@
 
   // ---------- merge ----------
   function elapsedOf(tm) { return (tm.elapsed || 0) + (tm.since ? Date.now() - tm.since : 0); }
+  // The most recent change to a timer wins (start, pause or finish).
+  // Older saved copies have no stamp: there a stopped timer beats a "running" one that
+  // hasn't counted more, so a finished step can't come back to life and ring again.
+  function pickTimer(ta, tb) {
+    const aa = ta.at || 0, ba = tb.at || 0;
+    if (aa || ba) return aa >= ba ? ta : tb;
+    if (!ta.since !== !tb.since) { const stopped = ta.since ? tb : ta, run = ta.since ? ta : tb; return (stopped.elapsed || 0) >= (run.elapsed || 0) ? stopped : run; }
+    return elapsedOf(ta) >= elapsedOf(tb) ? ta : tb;
+  }
   function mergeDay(a, b) {
     if (!a) return b; if (!b) return a;
     const out = { ...a };
@@ -25,7 +34,7 @@
     out.timers = {};
     for (const id of new Set([...Object.keys(a.timers || {}), ...Object.keys(b.timers || {})])) {
       const ta = (a.timers || {})[id], tb = (b.timers || {})[id];
-      out.timers[id] = !ta ? tb : !tb ? ta : (elapsedOf(ta) >= elapsedOf(tb) ? ta : tb);
+      out.timers[id] = !ta ? tb : !tb ? ta : pickTimer(ta, tb);
     }
     out.newSeen = Math.max(a.newSeen || 0, b.newSeen || 0);
     out.chunks = Math.max(a.chunks || 0, b.chunks || 0);

@@ -228,27 +228,36 @@
   const blockDur = (id, k) => minsOf(id, k) * MIN;
   const elapsedOf = (tm) => tm.elapsed + (tm.since ? Date.now() - tm.since : 0);
   const remaining = (id) => blockDur(id) - elapsedOf(timer(id));
+  // Every change to a timer is stamped (tm.at), so that when the phone and the computer sync,
+  // the newest change wins. (Before, an old "still running" copy could come back from the other
+  // device, finish again, and ring the bell and restart the break over and over.)
   function startTimer(id) {
-    for (const b of STEPS) { const o = timer(b); if (o.since && b !== id) { o.elapsed = elapsedOf(o); o.since = null; } }
-    const tm = timer(id); if (!tm.since) tm.since = Date.now();
+    const now = Date.now();
+    for (const b of STEPS) { const o = timer(b); if (o.since && b !== id) { o.elapsed = elapsedOf(o); o.since = null; o.at = now; } }
+    const tm = timer(id); if (!tm.since) { tm.since = now; tm.at = now; }
     window.Sound.unlock(); window.Sound.start();
     save(); ensureTick();
   }
-  function pauseTimer(id) { const tm = timer(id); tm.elapsed = elapsedOf(tm); tm.since = null; save(); }
+  function pauseTimer(id) { const tm = timer(id); tm.elapsed = Math.min(elapsedOf(tm), blockDur(id)); tm.since = null; tm.at = Date.now(); save(); }
   function runningStep() { return STEPS.find((b) => timer(b).since) || null; }
+  let lastRing = { id: null, t: 0 };
   function checkTimers(silent) {
-    let finished = null;
+    let finished = null, changedAny = false;
     for (const b of STEPS) {
       const tm = timer(b);
       if (tm.since && elapsedOf(tm) >= blockDur(b)) {
-        tm.elapsed = blockDur(b); tm.since = null; finished = b;
+        const already = !!getDay().blocks[b]; changedAny = true;
+        tm.elapsed = blockDur(b); tm.since = null; tm.at = Date.now();
+        // A step that was already finished (or just rang) is tidied up quietly.
+        if (!already && !(lastRing.id === b && Date.now() - lastRing.t < 5 * MIN)) finished = b;
         // Reading also needs five saved words; the step waits until they're in.
         if (b !== "reading" || getDay().chunks >= MIN_WORDS) setBlock(b, true);
       }
     }
-    if (finished) {
-      save();
-      if (!silent) { window.Sound.end(); window.Sound.stopBg(); onFinished(finished); }
+    if (changedAny) save();
+    if (finished && !silent) {
+      lastRing = { id: finished, t: Date.now() };
+      window.Sound.stopBg(); window.Sound.alarmStart(() => renderOverlays()); onFinished(finished);
     }
     return finished;
   }
@@ -259,7 +268,7 @@
   function tick() {
     const fin = checkTimers(false);
     if (fin) render(); else updateLive();
-    if (!runningStep() && !breakState && !roundState) { clearInterval(tickHandle); tickHandle = null; }
+    if (!runningStep() && !(breakState && !breakState.over) && !roundState) { clearInterval(tickHandle); tickHandle = null; }
   }
   function updateLive() {
     $$("[data-timer]").forEach((el) => { el.textContent = fmtTime(remaining(el.dataset.timer)); });
@@ -268,10 +277,11 @@
       const d = getDay(), done = [...(d.rounds || [])]; done.push(roundState.n); setField(dayKey(), "rounds", done);
       roundState = null; window.Sound.end(); save(); render();
     }
-    if (breakState) {
+    if (breakState && !breakState.over) {
       const left = breakState.until - Date.now();
       const el = $("[data-break]"); if (el) el.textContent = fmtTime(left);
-      if (left <= 0) { breakState = null; window.Sound.tick(); renderOverlays(); }
+      // The break screen stays up when time's up, so you choose when to start the next step.
+      if (left <= 0) { breakState.over = true; if (!window.Sound.ringing) window.Sound.tick(); renderOverlays(); }
     }
     updatePlants();
   }
@@ -279,14 +289,14 @@
   // ---------- focus mode, breaks ----------
   let focusOn = false, breakState = null, roundState = null, showTask = false;
   function onFinished(id) {
-    focusOn = false;
+    focusOn = false; showTask = false;
     const next = STEPS.find((s) => !getDay().blocks[s]);
     if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
     if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, dato: Math.floor(Math.random() * window.DATOS.length) }; ensureTick(); }
     if (route().page !== "today" && route().page !== "review") location.hash = "#today";
   }
   function beginStep(id) {
-    breakState = null;
+    breakState = null; window.Sound.alarmStop();
     if (id === "cards") { startTimer("cards"); location.hash = "#review"; return; }
     if (route().page !== "today") location.hash = "#today";
     startTimer(id); focusOn = true;
@@ -420,6 +430,9 @@
     const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", patio: "nav_patio" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+    const page0 = r.page === "cards" ? "review" : r.page === "week" ? "today" : r.page;
+    const mn = $("#mnav");
+    mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav)].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${t(k)}</a>`).join("");
     $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today")); });
     const { cur } = streaks();
     $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
@@ -433,9 +446,10 @@
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
+    window.Sound.setMuted(!!S.settings.mute);
     renderOverlays();
     updatePlants();
-    if (runningStep() || breakState || roundState) ensureTick();
+    if (runningStep() || (breakState && !breakState.over) || roundState) ensureTick();
   }
 
   // ----- Today -----
@@ -503,6 +517,7 @@
       <div class="timer" ${done ? "" : `data-timer="${id}"`}>${done ? "✓" : fmtTime(blockDur(id) - el)}</div>
       <div class="of ${paused ? "paused" : ""}">${done ? esc(t("grew", { name: plantName(plants[idx]) })) : paused ? t("paused") : t("of_minutes", { n: minsOf(id) })}</div>
       <div class="controls">${done ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
+      ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
       ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id !== "cards" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : el > 0 && !running ? `<p class="hint"><a data-act="done" data-id="${id}">${t("mark_done")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
       ${stepsRow}
@@ -582,40 +597,75 @@
   }
 
   // ----- overlays: focus mode, break, modal -----
+  // A clean, single-purpose timer screen (inspired by simple pomodoro timers):
+  // the four steps across the top, a big timer, one big button. Nothing else unless it helps the step.
+  const ICON = {
+    bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2h-15"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>',
+    skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+  };
+  function muteBtn(cls = "") {
+    const m = !!S.settings.mute;
+    return `<button class="iconbtn ${cls}" data-act="mute" aria-pressed="${m}" title="${t(m ? "unmute" : "mute")}">${m ? ICON.mute : ICON.bell}<span>${t(m ? "muted" : "sound_on")}</span></button>`;
+  }
+  function stepTabs(cur) {
+    const d = getDay();
+    return `<div class="fx-tabs">${STEPS.map((s, i) => `<span class="${s === cur ? "on" : ""} ${d.blocks[s] ? "done" : ""}">${d.blocks[s] ? "✓ " : ""}${esc(stepName(s))}</span>`).join("")}</div>`;
+  }
+  function sessionStep() { return runningStep() || lastSession; }
+  let lastSession = null;
   function renderOverlays() {
     const f = $("#focus"), b = $("#break");
     const run = runningStep();
-    const showFocus = focusOn && run && run !== "cards" && !breakState;
-    f.classList.toggle("on", !!showFocus);
-    document.body.classList.toggle("locked", !!showFocus || !!breakState);
+    if (run && run !== "cards") lastSession = run;
+    const id = focusOn ? sessionStep() : null;
+    const showFocus = !!id && id !== "cards" && !breakState && !getDay().blocks[id];
+    f.classList.toggle("on", showFocus);
+    const ring = window.Sound.ringing;
+    document.body.classList.toggle("locked", showFocus || !!breakState);
+    document.body.classList.toggle("session", showFocus || !!breakState || !!run);
+    const tint = (sid) => `--c:var(--${{ cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[sid] || "terra"})`;
     if (showFocus) {
-      const id = run, fi = focusInfo(todaysFocusDow());
+      const fi = focusInfo(todaysFocusDow()), running = !!timer(id).since;
       const label = id === "focus" ? fi.title : stepName(id);
       let action = "";
-      if (id === "reading") action = `<button class="cta" data-act="save-word">+ ${t("save_word")}</button>`;
-      if (id === "verbs") action = `<button class="cta" data-act="struggle-modal">+ ${t("struggled_btn")}</button>`;
-      if (id === "focus") action = `<button class="cta" data-act="toggle-task">${showTask ? t("hide_task") : t("show_task")}</button>`;
+      if (id === "reading") action = `<button class="fx-extra" data-act="save-word">+ ${t("save_word")}</button>`;
+      if (id === "verbs") action = `<button class="fx-extra" data-act="struggle-modal">+ ${t("struggled_btn")}</button>`;
+      if (id === "focus") action = `<button class="fx-extra" data-act="toggle-task">${showTask ? t("hide_task") : t("show_task")}</button>`;
       const sub = id === "reading" ? t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS }) : id === "verbs" ? esc((getDay().verbs || []).filter(Boolean).join(" · ")) : "";
-      f.innerHTML = `<button class="corner l" data-act="exit-focus">← ${t("exit_focus")}</button>
-        <button class="corner r" data-act="sound">${t("sound")}: <b>${t("snd_" + S.settings.sound)}</b></button>
-        <div class="what">${esc(label)}${sub ? ` · <span>${sub}</span>` : ""}</div>
-        <div class="stage" data-plant="${id}"></div>
-        <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
-        <div class="of">${t("of_minutes", { n: minsOf(id) })}</div>
-        <div class="controls"><button class="cta pause" data-act="pause" data-id="${id}"><span class="ic">❚❚</span>${t("pause")}</button>${action.replace('class="cta"', 'class="ghostbtn rosa"')}</div>
+      f.setAttribute("style", tint(id));
+      f.innerHTML = `<div class="fx-top"><button class="iconbtn" data-act="exit-focus">${ICON.back}<span>${t("exit_focus")}</span></button>
+          <div class="fx-right"><button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>${muteBtn()}</div></div>
+        <div class="fx-card">
+          ${stepTabs(id)}
+          <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
+          <div class="fx-ctl"><span class="fx-side"></span>
+            <button class="fx-main ${running ? "down" : ""}" data-act="${running ? "pause" : "resume"}" data-id="${id}">${running ? t("pause") : t("resume")}</button>
+            <span class="fx-side"><button class="fx-skip" data-act="skip" data-id="${id}" title="${t("skip_step")}" aria-label="${t("skip_step")}">${ICON.skip}</button></span></div>
+        </div>
+        <div class="fx-what"><b>${esc(label)}</b>${sub ? `<span>${sub}</span>` : ""}${running ? "" : `<span class="paused">${t("paused")}</span>`}</div>
+        ${action}
         ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}`;
-    } else if (f.innerHTML && !showFocus) f.innerHTML = "";
+    } else if (f.innerHTML) { f.innerHTML = ""; f.removeAttribute("style"); }
 
     b.classList.toggle("on", !!breakState);
     if (breakState) {
       const D = window.DATOS[breakState.dato], fi = focusInfo(todaysFocusDow());
       const nextName = breakState.next === "focus" ? fi.title : stepName(breakState.next);
-      b.innerHTML = `<div class="what">${t("break_title")}</div>
-        <div class="timer small" data-break>${fmtTime(breakState.until - Date.now())}</div>
-        <p class="lede">${t("break_lede")}</p>
+      b.setAttribute("style", tint("break"));
+      b.innerHTML = `<div class="fx-top"><span></span><div class="fx-right">${muteBtn()}</div></div>
+        <div class="fx-card">
+          <div class="fx-tabs"><span class="on">${t(breakState.over ? "break_over" : "break_title")}</span></div>
+          <div class="timer" data-break>${fmtTime(breakState.until - Date.now())}</div>
+          <div class="fx-ctl"><span class="fx-side"></span><button class="fx-main" data-act="begin" data-id="${breakState.next}">${t("start_next", { name: esc(nextName) })}</button><span class="fx-side"></span></div>
+        </div>
+        ${ring ? `<button class="fx-extra stop" data-act="stop-alarm">${ICON.mute} ${t("stop_sound")}</button>` : ""}
+        <p class="fx-lede">${t(breakState.over ? "break_over_lede" : "break_lede")}</p>
         <div class="dato"><small>${t("dato")}</small><b>${esc(D.es)}</b><p>${esc(S.lang === "es" ? D.esx : D.en)}</p></div>
-        <div class="controls"><button class="cta" data-act="begin" data-id="${breakState.next}">${t("start_next", { name: esc(nextName) })}</button><button class="ghostbtn" data-act="skip-break">${t("later")}</button></div>`;
-    } else b.innerHTML = "";
+        <p class="hint"><a data-act="skip-break">${t("later")}</a></p>`;
+    } else { b.innerHTML = ""; b.removeAttribute("style"); }
   }
 
   function openModal(html, mount, cls = "") {
@@ -926,12 +976,7 @@
   }
   function vamos() {
     const land = $(".land"); if (land) land.classList.add("leaving");
-    setTimeout(() => {
-      const next = isWeekend(new Date()) ? null : firstOpenStep();
-      if (isWeekend(new Date())) location.hash = "#review";
-      else if (!next) location.hash = "#today";
-      else beginStep(next);
-    }, 550);
+    setTimeout(() => { location.hash = "#home"; }, 550);
   }
   function saveFrase() {
     const f = window.EstudioScene.frase(), es = f.es.replace(/\n/g, " ");
@@ -1124,13 +1169,17 @@
     const act = el.dataset.act, id = el.dataset.id;
     if (act === "begin") beginStep(id);
     else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
-    else if (act === "exit-focus") { focusOn = false; window.Sound.stopBg(); render(); }
-    else if (act === "pause") { pauseTimer(id); focusOn = false; window.Sound.stopBg(); render(); }
+    else if (act === "exit-focus") { focusOn = false; showTask = false; window.Sound.stopBg(); render(); }
+    else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); render(); }
+    else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
+    else if (act === "skip") { window.Sound.alarmStop(); setBlock(id, true); pauseTimer(id); save(); lastRing = { id, t: Date.now() }; window.Sound.stopBg(); onFinished(id); render(); }
+    else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
+    else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
     else if (act === "resume-cards") { startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
-    else if (act === "done") { setBlock(id, true); pauseTimer(id); save(); render(); }
+    else if (act === "done") { setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
     else if (act === "undo") { setBlock(id, false); save(); render(); }
-    else if (act === "skip-break") { breakState = null; render(); }
+    else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();
     else if (act === "save-word") quickAdd({ reading: true });
     else if (act === "quick-add") quickAdd({ reading: runningStep() === "reading" });
@@ -1232,6 +1281,12 @@
     if ((e.key === " " || e.key === "Enter") && !flipped && current) { e.preventDefault(); flip(); }
     else if (flipped && ["1", "2", "3", "4"].includes(e.key)) doGrade(Number(e.key));
   });
+  // On a phone, tapping "estudio." opens a menu of all the pages.
+  const narrow = () => window.matchMedia("(max-width: 760px)").matches;
+  function menu(open) { const m = $("#mnav"); m.hidden = !open; document.body.classList.toggle("menu-open", open); }
+  $(".nav .word").addEventListener("click", (e) => { if (!narrow()) return; e.preventDefault(); menu($("#mnav").hidden); });
+  document.addEventListener("click", (e) => { if (!$("#mnav").hidden && !e.target.closest(".nav .word, #mnav")) menu(false); }, true);
+  $("#mnav").addEventListener("click", (e) => { if (e.target.closest("a")) menu(false); });
   $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; S.langAt = Date.now(); save(); render(); });
   window.addEventListener("hashchange", () => { window.scrollTo(0, 0); closeModal(); render(); });
   document.addEventListener("visibilitychange", () => {

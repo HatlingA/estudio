@@ -16,7 +16,7 @@
 </head>
 <body class="day">
   <nav class="nav"><div class="ribbon"></div><div class="in">
-    <a class="word" href="#welcome">estudio<span>.</span></a>
+    <a class="word" href="#welcome" aria-haspopup="true">estudio<span>.</span><i class="caret" aria-hidden="true"></i></a>
     <div class="tabs">
       <a class="tab" data-r="home" href="#home">Home</a>
       <a class="tab" data-r="today" href="#today">Today</a>
@@ -28,7 +28,7 @@
     <span id="streak" class="streakpill"></span>
     <span id="sync-dot" class="sync-dot" hidden></span>
     <button id="lang" class="lang" aria-label="Language">ES</button>
-  </div></nav>
+  </div><div id="mnav" class="mnav" hidden></div></nav>
   <main id="app"></main>
   <div id="focus" class="overlay focus"></div>
   <div id="break" class="overlay brk"></div>
