@@ -39,7 +39,9 @@
     return upgrade(s);
   }
   function upgrade(s) {
-    s.settings = s.settings || { mins: { ...DEFAULT_MINS }, sound: "rain", at: 0 };
+    s.settings = s.settings || { mins: { ...DEFAULT_MINS }, sound: "stream", at: 0 };
+    // Rain, white and green noise were retired: they become the stream.
+    if (["rain", "white", "green"].includes(s.settings.sound)) s.settings.sound = "stream";
     s.garden = s.garden || {};
     s.struggles = s.struggles || [];
     s.v = 2;

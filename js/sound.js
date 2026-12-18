@@ -71,41 +71,67 @@
   }
   function loop(c, buf) { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; return s; }
 
+  // Bach, Prelude in C major (BWV 846), public domain: one chord per bar, played as a broken chord.
+  const PRELUDE = [
+    [60, 64, 67, 72, 76], [60, 62, 69, 74, 77], [59, 62, 67, 74, 77], [60, 64, 67, 72, 76], [60, 64, 69, 76, 81], [60, 62, 66, 69, 74],
+    [59, 62, 67, 74, 79], [59, 60, 64, 67, 72], [57, 60, 64, 67, 72], [50, 57, 62, 66, 72], [55, 59, 62, 67, 71], [55, 58, 64, 67, 73],
+    [53, 57, 62, 69, 74], [53, 56, 62, 65, 71], [52, 55, 60, 67, 72], [52, 53, 57, 60, 65], [50, 53, 57, 60, 65], [43, 50, 55, 59, 65],
+    [48, 52, 55, 60, 64], [48, 55, 58, 60, 64], [41, 53, 57, 60, 64], [42, 48, 57, 60, 63], [44, 53, 59, 60, 62], [43, 53, 55, 59, 62],
+    [43, 52, 55, 60, 64], [43, 50, 55, 60, 65], [43, 50, 55, 59, 65], [43, 51, 57, 60, 66], [43, 52, 55, 60, 67], [43, 50, 55, 60, 65],
+    [43, 50, 55, 59, 65], [36, 48, 55, 58, 64], [36, 48, 53, 57, 64], [36, 47, 55, 62, 65], [36, 48, 52, 55, 60],
+  ];
+  function makeRoom(c, dest, wetAmt = .35, secs = 2.8) {
+    const len = Math.floor(c.sampleRate * secs), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    const conv = c.createConvolver(), wet = c.createGain(), dry = c.createGain(), inp = c.createGain();
+    conv.buffer = ir; wet.gain.value = wetAmt; dry.gain.value = .85;
+    inp.connect(dry).connect(dest); inp.connect(conv).connect(wet).connect(dest);
+    return inp;
+  }
+
   function setBg(kind) {
     stopBg(); bgKind = kind; if (kind === "off") return;
     const c = ac(); if (!c) return;
     const master = c.createGain(); master.gain.setValueAtTime(0, c.currentTime); master.gain.linearRampToValueAtTime(1, c.currentTime + 2);
     master.connect(c.destination);
     const nodes = [master];
-    if (kind === "white") {
-      const s = loop(c, noiseBuffer(c, "white")), lp = c.createBiquadFilter(), g = c.createGain();
-      lp.type = "lowpass"; lp.frequency.value = 9000; g.gain.value = .05;
-      s.connect(lp).connect(g).connect(master); s.start(); nodes.push(s);
-    } else if (kind === "green") {
-      // "green noise": soft noise centred around the middle of hearing, like a distant waterfall
-      const s = loop(c, noiseBuffer(c, "white")), bp = c.createBiquadFilter(), g = c.createGain();
-      bp.type = "bandpass"; bp.frequency.value = 500; bp.Q.value = .5; g.gain.value = .22;
-      s.connect(bp).connect(g).connect(master); s.start(); nodes.push(s);
-    } else if (kind === "rain") {
-      const s = loop(c, noiseBuffer(c, "brown")), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
-      hp.type = "highpass"; hp.frequency.value = 300; lp.type = "lowpass"; lp.frequency.value = 5000; g.gain.value = .5;
-      s.connect(hp).connect(lp).connect(g).connect(master); s.start(); nodes.push(s);
-      const h = c.createBufferSource(); h.buffer = noiseBuffer(c, "white"); h.loop = true;
-      const hf = c.createBiquadFilter(), hg = c.createGain(); hf.type = "highpass"; hf.frequency.value = 6000; hg.gain.value = .012;
-      h.connect(hf).connect(hg).connect(master); h.start(); nodes.push(h);
-      // drops on leaves and the roof
-      const drops = setInterval(() => {
-        if (!bg) return;
-        const n = 1 + Math.floor(Math.random() * 3);
-        for (let i = 0; i < n; i++) {
-          const t0 = c.currentTime + Math.random() * .25, o = c.createOscillator(), dg = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
-          o.type = "sine"; o.frequency.setValueAtTime(1800 + Math.random() * 2600, t0); o.frequency.exponentialRampToValueAtTime(400 + Math.random() * 300, t0 + .05);
-          dg.gain.setValueAtTime(.0001, t0); dg.gain.exponentialRampToValueAtTime(.015 + Math.random() * .02, t0 + .004); dg.gain.exponentialRampToValueAtTime(.0001, t0 + .07);
-          o.connect(dg); if (pan) { pan.pan.value = Math.random() * 2 - 1; dg.connect(pan).connect(master); } else dg.connect(master);
-          o.start(t0); o.stop(t0 + .1);
+    let pump = null;
+    if (kind === "stream") {
+      // A gentle stream: low, soft rushing water, a lighter ripple on top, and the odd small bubble.
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3200; lp.connect(master);
+      const s1 = loop(c, noiseBuffer(c, "brown")), bp1 = c.createBiquadFilter(), g1 = c.createGain();
+      bp1.type = "bandpass"; bp1.frequency.value = 520; bp1.Q.value = .6; g1.gain.value = .55;
+      s1.connect(bp1).connect(g1).connect(lp); s1.start(); nodes.push(s1);
+      const s2 = loop(c, noiseBuffer(c, "white")), bp2 = c.createBiquadFilter(), g2 = c.createGain();
+      bp2.type = "bandpass"; bp2.frequency.value = 1700; bp2.Q.value = 1.2; g2.gain.value = .012;
+      s2.connect(bp2).connect(g2).connect(lp); s2.start(); nodes.push(s2);
+      let next = c.currentTime + .2, rip = c.currentTime;
+      pump = (until) => {
+        // ripples: the brighter layer swells and settles, never quite still
+        while (rip < until) { const d = .25 + Math.random() * .5; g2.gain.linearRampToValueAtTime(.006 + Math.random() * .018, rip + d); bp2.frequency.linearRampToValueAtTime(1300 + Math.random() * 900, rip + d); rip += d; }
+        while (next < until) {
+          const o = c.createOscillator(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null, f = 380 + Math.random() * 520, d = .04 + Math.random() * .05;
+          o.type = "sine"; o.frequency.setValueAtTime(f, next); o.frequency.exponentialRampToValueAtTime(f * (1.6 + Math.random() * .8), next + d);
+          g.gain.setValueAtTime(.0001, next); g.gain.exponentialRampToValueAtTime(.006 + Math.random() * .012, next + .008); g.gain.exponentialRampToValueAtTime(.0001, next + d);
+          o.connect(g); if (pan) { pan.pan.value = Math.random() * 1.6 - .8; g.connect(pan).connect(lp); } else g.connect(lp);
+          o.start(next); o.stop(next + d + .02);
+          next += .08 + Math.random() * .35;
         }
-      }, 120);
-      nodes.push({ stop: () => clearInterval(drops) });
+      };
+    } else if (kind === "classical") {
+      // Quiet felt piano, slow and even: Bach's Prelude in C, looping.
+      const out = makeRoom(c, master, .4, 3.2), step = .24; // one sixteenth note
+      let next = c.currentTime + .3, bar = 0, i = 0;
+      pump = (until) => {
+        while (next < until) {
+          const ch = PRELUDE[bar], last = bar === PRELUDE.length - 1;
+          if (last) { ch.forEach((n, k) => note(c, out, NOTE(n), next + k * .05, .05, 6)); next += 16 * step + 3; bar = 0; i = 0; continue; }
+          const idx = [0, 1, 2, 3, 4, 2, 3, 4][i % 8], n = ch[idx];
+          note(c, out, NOTE(n), next, idx === 0 ? .065 : idx === 1 ? .055 : .044, idx < 2 ? 4 : 2.2);
+          i++; next += step;
+          if (i === 16) { i = 0; bar++; }
+        }
+      };
     } else if (kind === "binaural") {
       // 10 Hz difference between ears (alpha, calm focus). Needs headphones.
       const merger = c.createChannelMerger(2), g = c.createGain(); g.gain.value = .07;
@@ -114,7 +140,13 @@
       const s = loop(c, noiseBuffer(c, "brown")), lp = c.createBiquadFilter(), ng = c.createGain(); lp.type = "lowpass"; lp.frequency.value = 600; ng.gain.value = .12;
       s.connect(lp).connect(ng).connect(master); s.start(); nodes.push(s);
     }
-    bg = { master, nodes };
+    if (pump) {
+      // Schedule a little ahead of time, a few times a second.
+      pump(c.currentTime + 1.5);
+      const id = setInterval(() => { if (bg) pump(c.currentTime + 1.5); }, 400);
+      nodes.push({ stop: () => clearInterval(id) });
+    }
+    bg = { master, nodes, pump };
   }
   function stopBg() {
     if (!bg) return;
@@ -122,5 +154,5 @@
     try { const c = ac(); master.gain.cancelScheduledValues(c.currentTime); master.gain.setValueAtTime(master.gain.value, c.currentTime); master.gain.linearRampToValueAtTime(0, c.currentTime + .6); } catch (e) {}
     setTimeout(() => nodes.forEach((n) => { try { n.stop ? n.stop() : 0; n.disconnect && n.disconnect(); } catch (e) {} }), 700);
   }
-  window.Sound = { unlock: ac, start, end, tick, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "rain", "green", "white", "binaural"] };
+  window.Sound = { unlock: ac, start, end, tick, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "stream", "classical", "binaural"], _pump: (u) => bg && bg.pump && bg.pump(u) };
 })();
