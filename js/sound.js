@@ -1,20 +1,28 @@
 // Soft piano chimes for starting and finishing, and generated background sounds (nothing is downloaded).
 (() => {
   "use strict";
-  let ctx = null, bg = null, bgKind = "off";
+  let ctx = null, bg = null, bgKind = "off", muted = false;
+  // On a phone the browser can put sound to sleep ("suspended" or "interrupted", e.g. after a call or
+  // switching apps). Wake it up on every tap that plays something.
   function ac() {
-    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) { ctx = null; }
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== "running") ctx.resume(); } catch (e) { ctx = null; }
     return ctx;
   }
+  // Everything goes through one main volume knob, so Mute silences it all at once (chimes and background).
+  let main = null;
+  function out0(c) {
+    if (!main) { main = c.createGain(); main.gain.value = muted ? 0 : 1; main.connect(c.destination); }
+    return main;
+  }
   // ---- Chimes: a soft "felt piano" (muffled hammers, low and warm, a little room around it) ----
-  let muted = false, verb = null, alarm = null;
+  let verb = null, alarm = null;
   function room(c) {
     if (verb) return verb;
     const len = Math.floor(c.sampleRate * 2.6), ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
     const conv = c.createConvolver(), wet = c.createGain(), dry = c.createGain(), inp = c.createGain();
     conv.buffer = ir; wet.gain.value = .32; dry.gain.value = .8;
-    inp.connect(dry).connect(c.destination); inp.connect(conv).connect(wet).connect(c.destination);
+    inp.connect(dry).connect(out0(c)); inp.connect(conv).connect(wet).connect(out0(c));
     return (verb = inp);
   }
   // One piano note: a few partials, a quick soft attack, a long fade, and a filter that closes like felt.
@@ -82,7 +90,11 @@
     try { if (verb) { const c = ac(); verb.gain.cancelScheduledValues(c.currentTime); verb.gain.setValueAtTime(verb.gain.value, c.currentTime); verb.gain.linearRampToValueAtTime(0, c.currentTime + .4); const v = verb; verb = null; setTimeout(() => { try { v.disconnect(); } catch (e) {} }, 500); } } catch (e) {}
     if (a.onStop) a.onStop();
   }
-  function setMuted(m) { muted = !!m; if (muted) alarmStop(); }
+  function setMuted(m) {
+    m = !!m; if (m === muted) return;
+    muted = m; if (muted) alarmStop();
+    if (main && ctx) { const now = ctx.currentTime; main.gain.cancelScheduledValues(now); main.gain.setValueAtTime(main.gain.value, now); main.gain.linearRampToValueAtTime(muted ? 0 : 1, now + .25); }
+  }
 
   function noiseBuffer(c, color) {
     const len = c.sampleRate * 4, buf = c.createBuffer(2, len, c.sampleRate);
@@ -119,7 +131,7 @@
     stopBg(); bgKind = kind; if (kind === "off") return;
     const c = ac(); if (!c) return;
     const master = c.createGain(); master.gain.setValueAtTime(0, c.currentTime); master.gain.linearRampToValueAtTime(1, c.currentTime + 2);
-    master.connect(c.destination);
+    master.connect(out0(c));
     const nodes = [master];
     let pump = null;
     if (kind === "stream") {

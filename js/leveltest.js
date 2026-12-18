@@ -333,8 +333,8 @@ window.LevelTest = (() => {
 
   function head(x, sec, sub, live) {
     const i = SECS.indexOf(sec);
-    const clock = live ? `<div class="lt-clockrow"><span class="lt-clock" title="${esc(tr("clock_title"))}">⏱ <b id="lt-clock">${clockTxt(secsNow(x))}</b></span>
-      ${paused ? "" : `<button class="btn lt-pause" data-lt="pause">⏸ ${tr("pause")}</button>`}</div>` : "";
+    const clock = live ? `<div class="lt-clockrow"><span class="lt-clock" title="${esc(tr("clock_title"))}"><b id="lt-clock">${clockTxt(secsNow(x))}</b></span>
+      ${paused ? "" : `<button class="btn lt-pause" data-lt="pause">${tr("pause")}</button>`}</div>` : "";
     return `<div class="lt-head" style="--c:var(--${COLORS[sec]})"><div class="lt-top"><a class="lt-exit" href="#test">← ${tr("title")}</a>${clock}</div>
       <div class="lt-steps">${SECS.map((s, j) => `<i class="${x.fin[s] ? "done" : j === i ? "on" : ""}"></i>`).join("")}</div>
       <div class="lt-where"><b>${tr("part_n", { n: i + 1 })} · ${secName(sec)}</b>${sub ? `<span>${sub}</span>` : ""}</div></div>`;
@@ -368,8 +368,8 @@ window.LevelTest = (() => {
     if (x.fin[sec]) { location.hash = `#test/${sec}`; return; }
     if (paused) {
       root.innerHTML = `<section class="page lt narrow">${head(x, sec, "", true)}
-        <div class="card lt-paused"><div class="big">⏸</div><h2>${tr("paused_h")}</h2><p>${tr("paused_p", { t: clockTxt(secsNow(x)) })}</p>
-        <div class="row"><button class="cta" data-lt="resume">▶ ${tr("resume")}</button><button class="btn" data-lt="save-leave">${tr("save_leave")}</button></div></div></section>`;
+        <div class="card lt-paused"><h2>${tr("paused_h")}</h2><p>${tr("paused_p", { t: clockTxt(secsNow(x)) })}</p>
+        <div class="row"><button class="cta" data-lt="resume">${tr("resume")}</button><button class="btn" data-lt="save-leave">${tr("save_leave")}</button></div></div></section>`;
       return;
     }
     clockStart(x, sec);
@@ -399,7 +399,7 @@ window.LevelTest = (() => {
     else {
       const used = x.plays[p.id] || 0, left = Math.max(0, 2 - used), fallback = x.noVoice && x.noVoice[p.id];
       body = fallback ? `<div class="lt-text"><p class="hint">${tr("no_voice")}</p><p>${esc(p.text)}</p></div>`
-        : `<div class="lt-audio"><button class="lt-play" data-lt="play" data-id="${p.id}" ${left ? "" : "disabled"}><span class="ic">▶</span>${tr(used ? "play_again" : "play")}</button>
+        : `<div class="lt-audio"><button class="lt-play" data-lt="play" data-id="${p.id}" ${left ? "" : "disabled"}><svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg>${tr(used ? "play_again" : "play")}</button>
           <span class="hint" id="lt-plays">${left ? tr(left === 1 ? "play_left" : "plays_left", { n: left }) : tr("no_plays")}</span></div>`;
     }
     root.innerHTML = `<section class="page lt narrow">${head(x, sec, tr(sec === "reading" ? "text_of" : "audio_of", { n: n + 1, m: bank.length }), true)}
@@ -429,7 +429,7 @@ window.LevelTest = (() => {
     let box;
     if (recOn) box = `<div class="lt-rec on"><button class="lt-mic on" data-lt="rec-stop"><span class="dot"></span>${tr("sp_stop")}</button><span class="hint" id="lt-rt">0:00 · ${tr("sp_listening")}</span>
         <p class="lt-live" id="lt-live">${esc(recText)} <i>${esc(recInterim)}</i></p></div>`;
-    else if (canTalk) box = `<div class="lt-rec"><button class="lt-mic" data-lt="rec-start">🎙 ${tr(a && a.text ? "sp_redo" : "sp_start")}</button>
+    else if (canTalk) box = `<div class="lt-rec"><button class="lt-mic" data-lt="rec-start">${tr(a && a.text ? "sp_redo" : "sp_start")}</button>
         ${recErr ? `<p class="lt-warn">${tr(recErr)}</p>` : ""}
         ${a && a.text ? `<p class="hint">${tr("sp_heard")}</p><textarea id="lt-s" rows="6" lang="es" data-n="${n}">${esc(a.text)}</textarea><p class="hint">${tr("sp_fix")}</p>` : ""}
         <p class="hint"><a data-lt="type">${tr("sp_type_link")}</a></p></div>`;
@@ -490,7 +490,7 @@ window.LevelTest = (() => {
     const u = new SpeechSynthesisUtterance(p.text); u.voice = voice; u.lang = voice.lang; u.rate = p.rate || 1;
     playingId = id;
     const btn = root.querySelector(".lt-play");
-    if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ic">♪</span>${tr("playing")}`; }
+    if (btn) { btn.disabled = true; btn.innerHTML = `${tr("playing")}`; }
     u.onend = u.onerror = () => { playingId = null; if (location.hash.startsWith("#test/listening")) api.render(); };
     speechSynthesis.speak(u);
   }
@@ -552,7 +552,7 @@ window.LevelTest = (() => {
     root.innerHTML = `<section class="page lt"><div class="wrap">
       <div class="center"><div class="eyebrow">${esc(x.done ? tr("res_sub", { date: fmt(x.done) }) : tr("so_far_h"))}</div><h1 class="lt-level">${label(n)}</h1>
         <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(!x.done ? "so_far_level" : aiDone ? "res_overall_note" : "res_partial")}</p>
-        ${x.secs ? `<p class="lt-time">⏱ ${esc(tr("time_spent", { t: dur(x.secs) }))}</p>` : ""}</div>
+        ${x.secs ? `<p class="lt-time">${esc(tr("time_spent", { t: dur(x.secs) }))}</p>` : ""}</div>
       ${status}
       <div class="cards2">
         <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}

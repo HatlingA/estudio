@@ -579,9 +579,9 @@
     if (done) {
       const nxt = STEPS.findIndex((s) => !day.blocks[s]);
       cta = nxt >= 0 ? `<a class="cta" href="#today/${nxt + 1}">${t("next_step", { name: esc(nxt === 3 ? fi.title : stepName(STEPS[nxt])) })} →</a>` : `<a class="cta" href="#today">${t("finish_day")} →</a>`;
-    } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta pause" data-act="pause" data-id="${id}"><span class="ic">❚❚</span>${t("pause")}</button>`;
+    } else if (running) cta = id === "cards" ? `<a class="cta" href="#review">${t("back_cards")}</a>` : `<button class="cta pause" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`;
     else if (el >= blockDur(id)) cta = id === "reading" ? `<button class="cta" data-act="save-word">+ ${t("save_word")}</button>` : `<button class="cta" data-act="done" data-id="${id}">${t("mark_done")}</button>`;
-    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `<span class="ic">▶</span>${t("resume")}` : t("start_focus")}</button>`;
+    else cta = `<button class="cta" data-act="begin" data-id="${id}">${id === "cards" ? t("start_cards") : el > 0 ? `${ICON.playIc}${t("resume")}` : t("start_focus")}</button>`;
     const paused = !done && !running && el > 0 && el < blockDur(id);
 
     app().innerHTML = `<section class="page center today">
@@ -653,7 +653,7 @@
     $$(".drill").forEach((d) => { d.outerHTML = drill(); });
   }
 
-  function paperNote(txt) { return txt ? `<p class="paper"><span>✎</span> <b>${t("by_hand")}</b> ${txt}</p>` : ""; }
+  function paperNote(txt) { return txt ? `<p class="paper"><b>${t("by_hand")}</b> ${txt}</p>` : ""; }
   function stepPanel(id, fi) {
     const day = getDay();
     if (id === "cards") {
@@ -668,7 +668,7 @@
         <section class="vsec"><h3><span>1</span>${t("vs_pick")}</h3>
           <form class="verbs3" data-form="verbs">${[0, 1, 2].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
           <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
-          <div class="vacts"><button class="pill" data-act="choose-verbs">🎲 ${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">📖 ${t("open_charts")}</a></div></section>
+          <div class="vacts"><button class="pill" data-act="choose-verbs">${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></div></section>
         <section class="vsec"><h3><span>2</span>${t("vs_practice")}</h3><p class="vhow">${t("verbs_how")}</p>${drill()}</section>
         <section class="vsec"><h3><span>3</span>${t("struggle_label")}</h3>${struggleBox()}${paperNote(t("paper_verbs"))}</section>
       </div>`;
@@ -691,8 +691,15 @@
       tool = `<textarea class="write" data-field="notes" rows="4" placeholder="${t("fri_ph")}">${esc(day.notes || "")}</textarea>` + struggleBox();
     }
     const swapped = day.focusDay && day.focusDay !== new Date().getDay();
-    return `<p class="assign">${fi.desc}</p>${tool}${paperNote(fi.paper)}
-      <p class="hint">${fi.sheet ? `<a href="#sheets/${fi.sheet}">${t("open_sheet")}</a> · ` : ""}${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
+    // Same layout as My 3 verbs: one card for the task, one for the practice tool, one for the notebook.
+    let n = 0;
+    const sec = (title, inner) => `<section class="vsec"><h3><span>${++n}</span>${title}</h3>${inner}</section>`;
+    return `<div class="vsecs fsecs">
+        ${sec(t("fs_task"), `<p class="assign">${fi.desc}</p>${fi.sheet ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : ""}`)}
+        ${tool ? sec(t("fs_do"), tool) : ""}
+        ${fi.paper ? sec(t("fs_hand"), `<p class="ptxt">${fi.paper}</p>`) : ""}
+      </div>
+      <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
   }
   function readingBits() {
     const day = getDay(), n = day.chunks || 0, need = Math.max(0, MIN_WORDS - n);
@@ -723,6 +730,8 @@
     mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 9.5-4.9M18 11v5l1.5 2h-15"/><path d="M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/></svg>',
     skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7z" fill="currentColor"/><path d="M18 5v14"/></svg>',
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+    playIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg>',
+    pauseIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1.5 1h2.4v10H1.5zM6.1 1h2.4v10H6.1z" fill="currentColor"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
   };
   function muteBtn(cls = "") {
@@ -848,7 +857,7 @@
     const head = weekday ? `<div class="cardbar">
         <div class="mini" data-plant="cards"></div>
         <div class="grow"><b>${getDay().blocks.cards ? t("cards_done_today") : tm.since ? `<span data-timer="cards">${fmtTime(remaining("cards"))}</span> ${t("left_word")}` : elapsedOf(tm) > 0 ? `${fmtTime(remaining("cards"))} ${t("left_word")} · ${t("paused_short")}` : t("cards_timer_hint")}</b><small>${t("left", { n: counts.due + counts.new })}</small></div>
-        ${tm.since ? `<button class="round" data-act="pause" data-id="cards">❚❚</button>` : !getDay().blocks.cards && elapsedOf(tm) > 0 && !timeUp ? `<button class="round" data-act="resume-cards">▶</button>` : ""}
+        ${tm.since ? `<button class="round" data-act="pause" data-id="cards" aria-label="${t("pause")}">${ICON.pauseIc}</button>` : !getDay().blocks.cards && elapsedOf(tm) > 0 && !timeUp ? `<button class="round" data-act="resume-cards" aria-label="${t("resume")}">${ICON.playIc}</button>` : ""}
         </div>` : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
     if (!current && weekday && !getDay().blocks.cards && Object.keys(S.cards).length) {
       // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
@@ -985,6 +994,16 @@
       <div class="tablewrap"><table><thead><tr><th></th>${window.VERBS.TENSES.map((tn) => `<th>${esc(tenseName(tn))}</th>`).join("")}</tr></thead>
       <tbody>${P.map((p, i) => `<tr><th>${esc(p)}</th>${window.VERBS.TENSES.map((tn) => `<td>${esc(v.forms[tn][i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
   }
+  // Opening a cheat sheet from another page (a study step, the level test...) remembers where you came from,
+  // so the sheet can show a "Back to ..." button at the top.
+  let sheetFrom = null;
+  function backName(hash) {
+    const [page, a] = hash.replace("#", "").split("/");
+    if (page === "today" && a && STEPS[Number(a) - 1]) { const s = STEPS[Number(a) - 1]; return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
+    if (page === "test") return "La Brújula";
+    const k = { home: "nav_home", today: "nav_today", review: "nav_review", progress: "nav_progress", patio: "nav_patio", week: "nav_today" }[page];
+    return k ? t(k) : "";
+  }
   function renderSheets(which = "verbs", verb) {
     const sheets = window.SHEETS;
     const tabs = `<div class="pills"><a class="pill ${which === "verbs" ? "on" : ""}" href="#sheets/verbs">${t("sheet_verbs")}</a>${sheets.map((s) => `<a class="pill ${which === s.id ? "on" : ""}" href="#sheets/${s.id}">${esc(S.lang === "es" ? s.es : s.en)}</a>`).join("")}</div>`;
@@ -999,7 +1018,9 @@
       const s = sheets.find((x) => x.id === which) || sheets[0];
       body = s.sections.map((sec) => `<div class="card"><h3>${esc(S.lang === "es" ? sec.es : sec.en)}</h3><ul class="sheetlist">${sec.rows.map(([ex, en, es]) => `<li><b>${esc(ex)}</b><span>${esc(S.lang === "es" ? es : en)}</span></li>`).join("")}</ul></div>`).join("");
     }
-    app().innerHTML = `<section class="page"><div class="wrap"><div class="center"><h1>${t("sheets_title")}</h1><p class="lede">${t("sheets_lede")}</p></div>${tabs}${body}</div></section>`;
+    const nm = sheetFrom ? backName(sheetFrom) : "";
+    const back = sheetFrom ? `<a class="backlink" href="${esc(sheetFrom)}">← ${nm ? t("back_to", { x: esc(nm) }) : t("back_plain")}</a>` : "";
+    app().innerHTML = `<section class="page"><div class="wrap">${back}<div class="center"><h1>${t("sheets_title")}</h1><p class="lede">${t("sheets_lede")}</p></div>${tabs}${body}${back ? `<div class="center">${back}</div>` : ""}</div></section>`;
     const vs = $("#verb-search");
     if (vs) vs.addEventListener("change", () => { const v = window.VERBS.find(vs.value); if (v) location.hash = `#sheets/verbs/${encodeURIComponent(v.inf)}`; });
   }
@@ -1189,7 +1210,7 @@
       const going = !done && elapsedOf(timer(s)) > 0;
       return `<${done ? "div" : "button"} class="doc ${done ? "done" : ""}" ${done ? "" : `data-act="begin" data-id="${s}"`} style="--c:var(--${["blue", "rosa", "gold", "jade"][i]})">
         <div class="ico">${plants[i] ? varietySvg(plants[i], g, bloomsFor(s)) : ""}</div>
-        <div class="txt"><b><em>${i + 1}.</em> ${esc(stepLabel(s))}${done ? " ✓" : ""}</b><small>${sub}</small>${s === "focus" && fi.paper ? `<span class="pen">✎ ${esc(fi.paper.replace(/<[^>]+>/g, ""))}</span>` : ""}
+        <div class="txt"><b><em>${i + 1}.</em> ${esc(stepLabel(s))}${done ? " ✓" : ""}</b><small>${sub}</small>${s === "focus" && fi.paper ? `<span class="pen">${esc(fi.paper.replace(/<[^>]+>/g, ""))}</span>` : ""}
         <span class="min">${minsOf(s)} ${t("min")}${done ? "" : going ? ` · ${fmtTime(remaining(s))} ${t("left_word")}` : ""}</span></div></${done ? "div" : "button"}>`;
     };
     const left = STEPS.filter((s) => !day.blocks[s]);
@@ -1267,7 +1288,7 @@
       return;
     }
     if (d.unsure && alts.length && !picked) {
-      $("#qa-res").innerHTML = `<div class="qa-sug"><span class="ic">✎</span><div>${alts.map((a) => t("qa_didyou", { w: esc(a) })).join(` <small style="display:inline">${t("qa_or")}</small> `)}
+      $("#qa-res").innerHTML = `<div class="qa-sug"><div>${alts.map((a) => t("qa_didyou", { w: esc(a) })).join(` <small style="display:inline">${t("qa_or")}</small> `)}
         <small>${t("qa_typed", { w: esc(typed) })} <a data-act="qa-keep" data-w="${esc(typed)}">${t("qa_keep")}</a></small></div></div>`;
       return;
     }
@@ -1339,7 +1360,7 @@
     else if (["drill-v", "drill-t", "peek", "peek-all", "drill-next"].includes(act)) drillMove(act, el);
     else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
-    else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
+    else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.unlock(); window.Sound.setMuted(S.settings.mute); if (!S.settings.mute) window.Sound.pause(); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "theme") { S.settings.theme = el.dataset.k; S.settings.at = Date.now(); save(); render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
     else if (act === "resume-cards") { startTimer("cards"); render(); }
@@ -1462,7 +1483,12 @@
   document.addEventListener("click", (e) => { if (!$("#mnav").hidden && !e.target.closest(".nav .word, #mnav")) menu(false); }, true);
   $("#mnav").addEventListener("click", (e) => { if (e.target.closest("a")) menu(false); });
   $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; S.langAt = Date.now(); save(); render(); });
-  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); closeModal(); render(); });
+  window.addEventListener("hashchange", (e) => {
+    const old = "#" + ((e.oldURL || "").split("#")[1] || ""), now = route().page;
+    if (now !== "sheets") sheetFrom = null;
+    else if (!/^#sheets(\/|$)/.test(old) && old !== "#") sheetFrom = old;
+    window.scrollTo(0, 0); closeModal(); render();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) return;
     if (document.activeElement && document.activeElement.matches("input, textarea")) return;

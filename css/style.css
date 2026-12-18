@@ -779,8 +779,35 @@ body.on-welcome .nav-qa { display: none; }
 }
 /* verbs focus on a phone or small window: a smaller plant and timer, so the practice card is close */
 @media (max-width: 979px) {
-  .overlay.fx-verbs .fx-card .stage { width: 120px; height: 145px; margin-top: 8px; }
-  .overlay.fx-verbs .fx-card .timer { font-size: 72px; margin: 6px 0 14px; }
-  .overlay.fx-verbs .fx-top { margin-bottom: 14px; }
+  /* phone: timer and Pause side by side in one short strip, so the practice card starts near the top */
+  .overlay.fx-verbs .fx-top { margin-bottom: 12px; }
+  .overlay.fx-verbs .fx-card { display:flex; flex-wrap: wrap; align-items:center; justify-content:center; column-gap: 18px; padding: 14px 16px 18px; }
+  .overlay.fx-verbs .fx-tabs { flex-basis: 100%; margin-bottom: 4px; }
+  .overlay.fx-verbs .fx-card .stage { display: none; }
+  .overlay.fx-verbs .fx-card .timer { font-size: 52px; margin: 6px 0; }
+  .overlay.fx-verbs .fx-ctl { display:block; } .overlay.fx-verbs .fx-ctl .fx-side { display: none; }
+  .overlay.fx-verbs .fx-main { min-width: 0; font-size: 17px; padding: 12px 22px; }
+  .overlay.fx-verbs .fx-what b { display: none; }
+  .overlay.fx-verbs .fx-what { margin-top: 10px; } .overlay.fx-verbs .fx-what:not(:has(.paused)) { display: none; }
+  .overlay.fx-verbs .fx-extra { margin-top: 14px; }
+  .overlay.fx-verbs .fx-drill { margin-top: 18px; }
 }
 .overlay.fx-verbs .fx-what span:not(.paused) { display: none; } /* the verbs are already on the practice card */
+/* small drawn play / pause marks inside buttons (no emoji) */
+svg.ic { width: .72em; height: .86em; display:inline-block; vertical-align: -.05em; margin-right: 8px; stroke: none; }
+.round svg.ic { margin: 0; width: 13px; height: 15px; }
+/* "Back to ..." button on a cheat sheet you opened from another page (top and bottom) */
+.backlink { display:inline-flex; align-items:center; gap: 6px; margin: 6px 0 18px; padding: 10px 18px; border-radius: 999px; background: var(--card); color: var(--text); font-weight: 600; font-size: 15px; text-decoration: none; box-shadow: var(--shadow); }
+.backlink:hover { color: var(--accent); }
+/* Step 4 · the day's main practice: the same calm cards as My 3 verbs, in green */
+.fsecs .vsec { border-top-color: var(--jade); }
+.fsecs .vsec > h3 span { background: var(--jade); }
+.fsecs .assign { margin: 0; font-size: 17px; line-height: 1.6; }
+.fsecs .ptxt { margin: 0; font-size: 16px; line-height: 1.6; }
+.fsecs .counter { margin: 8px auto 0; }
+.fsecs .vsec > .hint { text-align: center; margin-top: 16px; line-height: 1.5; }
+.fsecs .rounds { margin-top: 4px; }
+.fsecs .chips { margin-top: 16px; }
+.fsecs .write { margin: 0; }
+.panel > .flinks { text-align: center; margin-top: 22px; line-height: 1.8; }
+.fsecs .struggle { margin-top: 16px; }
