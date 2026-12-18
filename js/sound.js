@@ -39,8 +39,34 @@
     steps.forEach(([n, beat, l = 1, a = 1]) => { nodes = nodes.concat(note(c, out, NOTE(n), t0 + beat * tempo, vol * a, Math.max(len, l * tempo * 2))); });
     return nodes;
   }
-  // Start: two quiet notes rising. Break over: one note. Time's up: a slow, rocking arpeggio that settles on a chord.
-  const start = () => phrase([[62, 0, 1, .8], [69, 1, 2, .9]], { tempo: .32, vol: .09, len: 2.4 });
+  // ---- Marimba: play is a quick rising run that lands on a happy little roll; pause is two soft notes going down ----
+  function bar(c, out, f, t0, vol) {
+    const g = c.createGain(); g.connect(out);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .004); g.gain.exponentialRampToValueAtTime(vol * .25, t0 + .18); g.gain.exponentialRampToValueAtTime(.0001, t0 + .9);
+    [[1, 1], [3.93, .22], [9.2, .05]].forEach(([h, a], i) => {
+      const o = c.createOscillator(), og = c.createGain(); o.type = "sine"; o.frequency.value = f * h; og.gain.value = a;
+      if (i) { og.gain.setValueAtTime(a, t0); og.gain.exponentialRampToValueAtTime(.0001, t0 + .12 / i); }
+      o.connect(og).connect(g); o.start(t0); o.stop(t0 + 1);
+    });
+    // the soft knock of the mallet
+    const len = Math.floor(c.sampleRate * .02), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), ng = c.createGain();
+    s.buffer = b; bp.type = "bandpass"; bp.frequency.value = f * 2; bp.Q.value = 2; ng.gain.value = vol * .5;
+    s.connect(bp).connect(ng).connect(out); s.start(t0);
+  }
+  function marimba(steps) {
+    const c = ac(); if (!c || muted) return;
+    const out = c.createGain(); out.gain.value = .6; out.connect(room(c));
+    const t0 = c.currentTime + .03;
+    steps.forEach(([n, t, v]) => bar(c, out, NOTE(n), t0 + t, v));
+  }
+  const PLAY = [[67, 0, .26], [71, .075, .26], [74, .15, .26], [79, .225, .26]]
+    .concat([0, .07, .14, .21, .28].flatMap((t, i) => [[79, .32 + t, .32 * (1 - i * .15)], [83, .355 + t, .22 * (1 - i * .15)]]));
+  const PAUSE = [[74, 0, .16], [67, .12, .13]];
+  const start = () => marimba(PLAY);
+  const pause = () => marimba(PAUSE);
+  // Break over: one note. Time's up: a slow, rocking arpeggio that settles on a chord.
   const tick = () => phrase([[74, 0, 2, .8], [69, .9, 2, .6]], { tempo: .36, vol: .08, len: 2.6 });
   const ENDING = [[50, 0], [57, 1, 1, .8], [66, 2, 1, .9], [64, 3, 1, .8], [62, 4, 1, .75], [57, 5, 1, .7], [61, 6, 3, .8], [50, 6, 4, .6], [69, 6.02, 4, .5]];
   function end() { phrase(ENDING, { tempo: .4, vol: .1, len: 3.6 }); if (!muted && navigator.vibrate) navigator.vibrate(120); }
@@ -154,5 +180,5 @@
     try { const c = ac(); master.gain.cancelScheduledValues(c.currentTime); master.gain.setValueAtTime(master.gain.value, c.currentTime); master.gain.linearRampToValueAtTime(0, c.currentTime + .6); } catch (e) {}
     setTimeout(() => nodes.forEach((n) => { try { n.stop ? n.stop() : 0; n.disconnect && n.disconnect(); } catch (e) {} }), 700);
   }
-  window.Sound = { unlock: ac, start, end, tick, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "stream", "classical", "binaural"], _pump: (u) => bg && bg.pump && bg.pump(u) };
+  window.Sound = { unlock: ac, start, pause, end, tick, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "stream", "classical", "binaural"], _pump: (u) => bg && bg.pump && bg.pump(u) };
 })();

@@ -166,13 +166,18 @@
   }
   function newLimit() { return NEW_PER_DAY + (getDay().extraNew || 0); }
   let sessionCount = 0;
+  // Rude words stay in your cards, but never as the first card you see when you open Flashcards.
+  const RUDE = /\b(ch[uú]pa(me|mela|la)?|ching|pend[eé]j|verga|culer|cul[oe]s?\b|cabr[oó]n|put[ao]s?\b|pinche|mam[oó]n|mamad|cog(er|e|es|iendo)\b|panocha|joto|mierda|carajo|jod(er|ido|ida)|pito\b|ojete|cagad)/i;
+  const rude = (c) => RUDE.test(c.es || "") || RUDE.test(c.en || "");
   function nextCard(excludeId) {
     const now = Date.now(), eod = endOfDay();
     const cards = Object.values(S.cards).filter((c) => c.id !== excludeId);
     const learning = cards.filter((c) => c.state === "learning" && c.due <= now).sort((a, b) => a.due - b.due);
-    if (learning.length) return learning[0];
     const reviews = cards.filter((c) => c.state === "review" && c.due <= eod).sort((a, b) => a.due - b.due);
     const fresh = getDay().newSeen < newLimit() ? newQueue().filter((c) => c.id !== excludeId) : [];
+    // First card of this visit (nothing answered yet): the first one in line that isn't rude.
+    if (!excludeId) { const clean = [...learning, ...reviews, ...fresh].find((c) => !rude(c)); if (clean) { sessionCount++; return clean; } }
+    if (learning.length) return learning[0];
     sessionCount++;
     if (fresh.length && (!reviews.length || sessionCount % 4 === 0)) return fresh[0];
     if (reviews.length) return reviews[0];
@@ -1268,7 +1273,7 @@
     else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
     else if (act === "enter-focus") { focusOn = true; if (S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
     else if (act === "exit-focus") { focusOn = false; showTask = false; window.Sound.stopBg(); render(); }
-    else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); render(); }
+    else if (act === "pause") { pauseTimer(id); window.Sound.stopBg(); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id !== "cards"; if (focusOn && S.settings.sound !== "off") window.Sound.setBg(S.settings.sound); render(); }
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.setMuted(S.settings.mute); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }

@@ -74,6 +74,10 @@ window.LevelTest = (() => {
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
       pending: "waiting", from_test: "level test",
       leave_q: "Leave the test? Your answers are saved.",
+      pause: "Pause", paused_h: "Paused", paused_p: "Your clock is stopped at {t}. Your answers are saved.",
+      resume: "Resume", save_leave: "Save and come back later", saved_toast: "Saved. Pick up where you left off any time.",
+      clock_title: "Time spent working (stops when you pause or leave)",
+      time_spent: "Time spent working: {t}", t_min: "{n} min", t_hr: "{h} hr {m} min", t_lt1: "less than a minute",
     },
     es: {
       title: "Tu examen de nivel", title_new: "Primero, vamos a ver tu nivel",
@@ -136,6 +140,10 @@ window.LevelTest = (() => {
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
       pending: "pendiente", from_test: "examen de nivel",
       leave_q: "¿Salir del examen? Tus respuestas están guardadas.",
+      pause: "Pausa", paused_h: "En pausa", paused_p: "Tu reloj está detenido en {t}. Tus respuestas están guardadas.",
+      resume: "Seguir", save_leave: "Guardar y seguir después", saved_toast: "Guardado. Sigue donde te quedaste cuando quieras.",
+      clock_title: "Tiempo trabajando (se detiene cuando pausas o sales)",
+      time_spent: "Tiempo trabajando: {t}", t_min: "{n} min", t_hr: "{h} h {m} min", t_lt1: "menos de un minuto",
     },
   };
   const tr = (k, v) => {
@@ -158,6 +166,53 @@ window.LevelTest = (() => {
     tests().push(x); touch(x); return x;
   }
   const nextSec = (x) => SECS.find((s) => !x.fin[s]);
+
+  // ---------- the clock: counts only while you're on a question, not paused, and the page is open ----------
+  // Time is kept in x.secs (whole test) and x.secBy[part], and saved every 30 seconds and whenever it stops.
+  let run = null, paused = false, clockTick = null;
+  const SCREEN = /^#test\/(grammar|reading|listening|writing|speaking)\/\d+/;
+  const secsNow = (x) => (x.secs || 0) + (run && run.id === x.id ? Math.floor((Date.now() - run.t0) / 1000) : 0);
+  const clockTxt = (t) => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = String(t % 60).padStart(2, "0");
+    return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`; };
+  function dur(t) {
+    const m = Math.round((t || 0) / 60);
+    if (m < 1) return tr("t_lt1");
+    return m < 60 ? tr("t_min", { n: m }) : tr("t_hr", { h: Math.floor(m / 60), m: m % 60 });
+  }
+  function bank() {
+    if (!run) return;
+    const x = byId(run.id), t = Math.floor((Date.now() - run.t0) / 1000);
+    if (!t) return;
+    run.t0 += t * 1000;
+    if (x) { x.secs = (x.secs || 0) + t; x.secBy = x.secBy || {}; x.secBy[run.sec] = (x.secBy[run.sec] || 0) + t; touch(x); }
+  }
+  function clockStop() { bank(); run = null; clearInterval(clockTick); }
+  function clockStart(x, sec) {
+    if (paused || document.hidden || !x) return;
+    if (run && run.id === x.id && run.sec === sec) return;
+    clockStop();
+    run = { id: x.id, sec, t0: Date.now(), saved: Date.now() };
+    clockTick = setInterval(() => {
+      if (!run) { clearInterval(clockTick); return; }
+      const y = byId(run.id), el = document.getElementById("lt-clock");
+      if (el && y) el.textContent = clockTxt(secsNow(y));
+      if (Date.now() - run.saved >= 30000) { run.saved = Date.now(); bank(); }
+    }, 1000);
+  }
+  // Put whatever is typed in a box into the test right away (before pausing or leaving).
+  function keepTyping(x) {
+    clearTimeout(typing);
+    const w = document.getElementById("lt-w"); if (w) x.w.text = w.value;
+    const sp = document.getElementById("lt-s");
+    if (sp) { const n = Number(sp.dataset.n); x.s[n] = { ...(x.s[n] || { secs: 0 }), text: sp.value, typed: !!sp.dataset.typed || !!(x.s[n] && x.s[n].typed) }; }
+    touch(x);
+  }
+  function clockFromHash() {
+    const m = location.hash.match(SCREEN), x = draft();
+    if (m && x && !x.fin[m[1]]) clockStart(x, m[1]); else { clockStop(); paused = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) clockStop(); else if (api) clockFromHash(); });
+  addEventListener("pagehide", () => { if (api) clockStop(); });
 
   // Options are shown in a mixed order that stays the same for this test.
   function order(x, key, n) {
@@ -223,6 +278,7 @@ window.LevelTest = (() => {
   let root = null;
   function render(el, a, b) {
     root = el;
+    if (!(SECS.includes(a) && b !== undefined)) { clockStop(); paused = false; }
     if (a === "results") return renderResults(b);
     if (SECS.includes(a)) {
       const x = draft(); if (!x) { location.hash = "#test"; return; }
@@ -232,10 +288,10 @@ window.LevelTest = (() => {
   }
 
   function sectionStatus(x, s) {
-    if (!x) return "";
+    if (!x) return `<em>${tr("not_started")}</em>`;
     if (x.fin[s]) return `<em class="ok">✓ ${tr("done_tick")}</em>`;
     const started = s === "writing" ? !!x.w.text : s === "speaking" ? x.s.length > 0 : items(x, s).some((it) => it.ans != null);
-    return `<em>${tr(started ? "in_progress" : "not_started")}</em>`;
+    return `<em class="${started ? "go" : ""}">${tr(started ? "in_progress" : "not_started")}</em>`;
   }
   function renderIntro(gate = false) {
     const x = draft(), last = latest(), fresh = gate || isNew();
@@ -259,9 +315,11 @@ window.LevelTest = (() => {
   }
   const fmt = (ts) => new Date(ts).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "long", day: "numeric", year: "numeric" });
 
-  function head(x, sec, sub) {
+  function head(x, sec, sub, live) {
     const i = SECS.indexOf(sec);
-    return `<div class="lt-head" style="--c:var(--${COLORS[sec]})"><a class="lt-exit" href="#test">← ${tr("title")}</a>
+    const clock = live ? `<div class="lt-clockrow"><span class="lt-clock" title="${esc(tr("clock_title"))}">⏱ <b id="lt-clock">${clockTxt(secsNow(x))}</b></span>
+      ${paused ? "" : `<button class="btn lt-pause" data-lt="pause">⏸ ${tr("pause")}</button>`}</div>` : "";
+    return `<div class="lt-head" style="--c:var(--${COLORS[sec]})"><div class="lt-top"><a class="lt-exit" href="#test">← ${tr("title")}</a>${clock}</div>
       <div class="lt-steps">${SECS.map((s, j) => `<i class="${x.fin[s] ? "done" : j === i ? "on" : ""}"></i>`).join("")}</div>
       <div class="lt-where"><b>${tr("part_n", { n: i + 1 })} · ${secName(sec)}</b>${sub ? `<span>${sub}</span>` : ""}</div></div>`;
   }
@@ -292,6 +350,13 @@ window.LevelTest = (() => {
   }
   function renderScreen(x, sec, n) {
     if (x.fin[sec]) { location.hash = `#test/${sec}`; return; }
+    if (paused) {
+      root.innerHTML = `<section class="page lt narrow">${head(x, sec, "", true)}
+        <div class="card lt-paused"><div class="big">⏸</div><h2>${tr("paused_h")}</h2><p>${tr("paused_p", { t: clockTxt(secsNow(x)) })}</p>
+        <div class="row"><button class="cta" data-lt="resume">▶ ${tr("resume")}</button><button class="btn" data-lt="save-leave">${tr("save_leave")}</button></div></div></section>`;
+      return;
+    }
+    clockStart(x, sec);
     if (sec === "grammar") return screenGrammar(x, n);
     if (sec === "reading" || sec === "listening") return screenPassage(x, sec, n);
     if (sec === "writing") return screenWriting(x);
@@ -304,7 +369,7 @@ window.LevelTest = (() => {
   function screenGrammar(x, n) {
     const g = B.grammar[n]; if (!g) { location.hash = "#test/grammar"; return; }
     const q = esc(g.q).replace("___", `<span class="blank">${x.g[g.id] >= 0 ? esc(g.opts[x.g[g.id]]) : "_____"}</span>`);
-    root.innerHTML = `<section class="page lt narrow">${head(x, "grammar", tr("q_of", { n: n + 1, m: B.grammar.length }))}
+    root.innerHTML = `<section class="page lt narrow">${head(x, "grammar", tr("q_of", { n: n + 1, m: B.grammar.length }), true)}
       <div class="card lt-q"><p class="lt-big">${q}</p>${optList(x, g.id, g.opts, x.g[g.id], "g")}</div>
       ${navRow("grammar", n, x.g[g.id] != null, n === B.grammar.length - 1)}</section>`;
   }
@@ -321,7 +386,7 @@ window.LevelTest = (() => {
         : `<div class="lt-audio"><button class="lt-play" data-lt="play" data-id="${p.id}" ${left ? "" : "disabled"}><span class="ic">▶</span>${tr(used ? "play_again" : "play")}</button>
           <span class="hint" id="lt-plays">${left ? tr(left === 1 ? "play_left" : "plays_left", { n: left }) : tr("no_plays")}</span></div>`;
     }
-    root.innerHTML = `<section class="page lt narrow">${head(x, sec, tr(sec === "reading" ? "text_of" : "audio_of", { n: n + 1, m: bank.length }))}
+    root.innerHTML = `<section class="page lt narrow">${head(x, sec, tr(sec === "reading" ? "text_of" : "audio_of", { n: n + 1, m: bank.length }), true)}
       <div class="card lt-q">${body}
       ${p.qs.map((q, k) => `<div class="lt-sub"><p class="lt-qq"><b>${k + 1}.</b> ${esc(q.q)}</p>${optList(x, `${p.id}.${k}`, q.opts, st[`${p.id}.${k}`], name)}</div>`).join("")}</div>
       ${ready ? "" : `<p class="hint center">${tr("choose_all")}</p>`}
@@ -331,7 +396,7 @@ window.LevelTest = (() => {
   let wStart = 0;
   function screenWriting(x) {
     wStart = Date.now();
-    root.innerHTML = `<section class="page lt narrow">${head(x, "writing")}
+    root.innerHTML = `<section class="page lt narrow">${head(x, "writing", "", true)}
       <div class="card lt-q"><p class="lt-prompt">${esc(B.writing.es).replace(/\n/g, "<br>")}</p><p class="hint">${esc(B.writing.en)}</p>
       <p class="hint">${tr("w_help")}</p>
       <textarea id="lt-w" rows="12" lang="es" spellcheck="false" autocapitalize="sentences" placeholder="Hola, …">${esc(x.w.text)}</textarea>
@@ -353,7 +418,7 @@ window.LevelTest = (() => {
         ${a && a.text ? `<p class="hint">${tr("sp_heard")}</p><textarea id="lt-s" rows="6" lang="es" data-n="${n}">${esc(a.text)}</textarea><p class="hint">${tr("sp_fix")}</p>` : ""}
         <p class="hint"><a data-lt="type">${tr("sp_type_link")}</a></p></div>`;
     else box = `<div class="lt-rec"><p class="hint">${tr("sp_type")}</p><textarea id="lt-s" rows="7" lang="es" data-n="${n}" data-typed="1">${esc(a ? a.text : "")}</textarea></div>`;
-    root.innerHTML = `<section class="page lt narrow">${head(x, "speaking", tr("task_of", { n: n + 1, m: B.speaking.length }))}
+    root.innerHTML = `<section class="page lt narrow">${head(x, "speaking", tr("task_of", { n: n + 1, m: B.speaking.length }), true)}
       <div class="card lt-q"><p class="lt-prompt">${esc(q.es)}</p><p class="hint">${esc(q.en)}</p><p class="hint">${tr("sp_help")}</p>${box}</div>
       ${navRow("speaking", n, !recOn && !!(a && a.text && a.text.trim()), n === B.speaking.length - 1)}
       ${!recOn && !(a && a.text) ? `<p class="hint center">${tr("sp_need")}</p>` : ""}</section>`;
@@ -397,6 +462,7 @@ window.LevelTest = (() => {
     return vs.find((v) => /^es[-_]MX/i.test(v.lang)) || vs.find((v) => /^es[-_]US/i.test(v.lang)) || vs.find((v) => /^es\b/i.test(v.lang)) || null;
   }
   if (window.speechSynthesis) speechSynthesis.getVoices();
+  let playingId = null;
   function stopAudio() { if (window.speechSynthesis) speechSynthesis.cancel(); if (recOn) { recOn = false; clearInterval(recTick); try { rec.stop(); } catch (e) { /* ignore */ } } }
   function play(x, id) {
     const p = B.listening.find((c) => c.id === id); if (!p) return;
@@ -406,9 +472,10 @@ window.LevelTest = (() => {
     x.plays[id] = (x.plays[id] || 0) + 1; touch(x);
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(p.text); u.voice = voice; u.lang = voice.lang; u.rate = p.rate || 1;
+    playingId = id;
     const btn = root.querySelector(".lt-play");
     if (btn) { btn.disabled = true; btn.innerHTML = `<span class="ic">♪</span>${tr("playing")}`; }
-    u.onend = u.onerror = () => { if (location.hash.startsWith("#test/listening")) api.render(); };
+    u.onend = u.onerror = () => { playingId = null; if (location.hash.startsWith("#test/listening")) api.render(); };
     speechSynthesis.speak(u);
   }
 
@@ -467,7 +534,8 @@ window.LevelTest = (() => {
     }
     root.innerHTML = `<section class="page lt"><div class="wrap">
       <div class="center"><div class="eyebrow">${esc(tr("res_sub", { date: fmt(x.done) }))}</div><h1 class="lt-level">${label(n)}</h1>
-        <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(aiDone ? "res_overall_note" : "res_partial")}</p></div>
+        <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(aiDone ? "res_overall_note" : "res_partial")}</p>
+        ${x.secs ? `<p class="lt-time">⏱ ${esc(tr("time_spent", { t: dur(x.secs) }))}</p>` : ""}</div>
       ${status}
       <div class="cards2">
         <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}
@@ -496,7 +564,7 @@ window.LevelTest = (() => {
     grading[x.id] = true; delete x.aiErr;
     const payload = {
       lang: S().lang,
-      writing: { prompt: B.writing.es, text: x.w.text, minutes: Math.round((x.w.secs || 0) / 60) },
+      writing: { prompt: B.writing.es, text: x.w.text, minutes: Math.round(((x.secBy && x.secBy.writing) || x.w.secs || 0) / 60) },
       speaking: B.speaking.map((q, i) => ({ prompt: q.es, transcript: (x.s[i] || {}).text || "", seconds: (x.s[i] || {}).secs || 0, typed: !!(x.s[i] || {}).typed })),
     };
     const res = await window.EstudioSync.grade(payload);
@@ -545,6 +613,15 @@ window.LevelTest = (() => {
     if (act === "grade") { const x = byId(el.dataset.id); if (x) { delete x.aiErr; grade(x); api.render(); } return; }
     const x = draft(); if (!x) return;
     const r = location.hash.replace("#", "").split("/");
+    if (act === "pause") {
+      keepTyping(x);
+      if (recOn) recStopFn(x, Number(r[2]) || 0);
+      if (playingId) { const id = playingId; playingId = null; x.plays[id] = Math.max(0, (x.plays[id] || 1) - 1); touch(x); }
+      if (window.speechSynthesis) speechSynthesis.cancel();
+      clockStop(); paused = true; api.render(); return;
+    }
+    if (act === "resume") { paused = false; api.render(); return; }
+    if (act === "save-leave") { keepTyping(x); clockStop(); paused = false; api.toast(tr("saved_toast")); location.hash = "#test"; return; }
     if (act === "pick") {
       const store = x[el.dataset.store]; store[el.dataset.key] = Number(el.dataset.v); touch(x); api.render();
     } else if (act === "next") next(x, el.dataset.sec, Number(el.dataset.n));
@@ -566,7 +643,7 @@ window.LevelTest = (() => {
     }
   });
   // Leaving a screen stops any audio or recording.
-  addEventListener("hashchange", () => { stopAudio(); recErr = ""; typeMode = false; });
+  addEventListener("hashchange", () => { stopAudio(); playingId = null; recErr = ""; typeMode = false; if (!SCREEN.test(location.hash)) { clockStop(); paused = false; } });
 
   return {
     init(a) { api = a; },

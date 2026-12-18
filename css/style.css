@@ -636,7 +636,7 @@ body.on-welcome .nav-qa { display: none; }
 .lt-part .n, .lt-intro .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: #fff; display:grid; place-items:center; font-weight: 700; }
 .lt-part div { flex: 1; } .lt-part b { display:block; font-size: 17px; } .lt-part small { color: var(--muted); font-size: 14px; }
 .lt-part .m { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; display:flex; flex-direction: column; gap: 3px; }
-.lt-part em { font-style: normal; font-weight: 600; color: var(--muted); } .lt-part em.ok { color: var(--jade); }
+.lt-part em { font-style: normal; font-weight: 600; color: var(--muted); } .lt-part em.ok { color: var(--jade); } .lt-part em.go { color: var(--gold); }
 .lt-rules { max-width: 680px; margin: 16px auto 0; } .lt-rules ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; color: var(--text); }
 .lt-go { margin-top: 26px; }
 .lt-strip { display:flex; align-items:center; gap: 18px; max-width: 680px; margin: 28px auto 0; }
@@ -646,6 +646,14 @@ body.on-welcome .nav-qa { display: none; }
 .lt-hist { max-width: 680px; margin: 16px auto 0; } .lt-hist .row { display:flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--hair); }
 .lt-head { margin-bottom: 18px; }
 .lt-exit { color: var(--muted); font-size: 14px; }
+.lt-top { display:flex; align-items:center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lt-clockrow { display:flex; align-items:center; gap: 10px; }
+.lt-clock { font-size: 15px; color: var(--muted); } .lt-clock b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.lt-pause { padding: 6px 12px; font-size: 14px; }
+.lt-paused { text-align: center; padding: 36px 24px; } .lt-paused .big { font-size: 40px; color: var(--c); }
+.lt-paused h2 { margin: 6px 0 8px; } .lt-paused p { color: var(--muted); }
+.lt-paused .row { display:flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.lt-time { font-weight: 600; margin-top: 6px; }
 .lt-steps { display:flex; gap: 6px; margin: 16px 0 10px; } .lt-steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--hair); }
 .lt-steps i.done { background: color-mix(in srgb, var(--c) 45%, var(--bg2)); } .lt-steps i.on { background: var(--c); }
 .lt-where { display:flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 15px; } .lt-where span { color: var(--muted); }
