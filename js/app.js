@@ -826,7 +826,7 @@
       const sub = id === "reading" ? t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS }) : id === "verbs" ? esc((getDay().verbs || []).filter(Boolean).join(" · ")) : "";
       f.setAttribute("style", tint(id));
       f.classList.toggle("fx-verbs", id === "verbs");
-      f.innerHTML = `<div class="fx-top"><button class="iconbtn" data-act="exit-focus">${ICON.back}<span>${t("exit_focus")}</span></button>
+      f.innerHTML = `<div class="fx-top"><button class="iconbtn fx-back" data-act="exit-focus" aria-label="${t("exit_focus")}" title="${t("exit_focus")}">${ICON.back}</button>
           <div class="fx-right"><button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>${muteBtn()}</div></div>
         <div class="fx-body"><div class="fx-main-col"><div class="fx-card">
           <div class="stage" data-plant="${id}"></div>
