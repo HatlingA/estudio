@@ -4,7 +4,7 @@
   // ---------- basics ----------
   const KEY = "estudio.v1";
   const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
-  const NEW_PER_DAY = 8;
+  const NEW_PER_DAY = 10, MORE_NEW = 5;
   const MIN_WORDS = 5;
   const STEPS = ["cards", "reading", "verbs", "focus"];
   const DEFAULT_MINS = { cards: 20, reading: 25, verbs: 10, focus: 35 };
@@ -159,9 +159,10 @@
     const now = Date.now(), eod = endOfDay();
     const cards = Object.values(S.cards);
     const due = cards.filter((c) => (c.state === "review" && c.due <= eod) || (c.state === "learning" && c.due <= now + 20 * MIN)).length;
-    const newLeft = Math.max(0, Math.min(NEW_PER_DAY - getDay().newSeen, newQueue().length));
+    const newLeft = Math.max(0, Math.min(newLimit() - getDay().newSeen, newQueue().length));
     return { due, new: newLeft };
   }
+  function newLimit() { return NEW_PER_DAY + (getDay().extraNew || 0); }
   let sessionCount = 0;
   function nextCard(excludeId) {
     const now = Date.now(), eod = endOfDay();
@@ -169,10 +170,17 @@
     const learning = cards.filter((c) => c.state === "learning" && c.due <= now).sort((a, b) => a.due - b.due);
     if (learning.length) return learning[0];
     const reviews = cards.filter((c) => c.state === "review" && c.due <= eod).sort((a, b) => a.due - b.due);
-    const fresh = getDay().newSeen < NEW_PER_DAY ? newQueue().filter((c) => c.id !== excludeId) : [];
+    const fresh = getDay().newSeen < newLimit() ? newQueue().filter((c) => c.id !== excludeId) : [];
     sessionCount++;
     if (fresh.length && (!reviews.length || sessionCount % 4 === 0)) return fresh[0];
     if (reviews.length) return reviews[0];
+    // Finished today's new cards with time still on the clock: bring in a few more fresh ones
+    // instead of repeating the same cards.
+    const d = getDay();
+    if (!fresh.length && !isWeekend(new Date()) && !d.blocks.cards && elapsedOf(timer("cards")) < blockDur("cards")) {
+      const more = newQueue().filter((c) => c.id !== excludeId);
+      if (more.length) { d.extraNew = (d.extraNew || 0) + MORE_NEW; save(); toast(t("more_cards", { n: Math.min(MORE_NEW, more.length) })); return more[0]; }
+    }
     const soon = cards.filter((c) => c.state === "learning" && c.due <= now + 20 * MIN).sort((a, b) => a.due - b.due);
     if (soon.length) return soon[0];
     if (excludeId && S.cards[excludeId] && S.cards[excludeId].state === "learning" && S.cards[excludeId].due <= now + 20 * MIN) return S.cards[excludeId];

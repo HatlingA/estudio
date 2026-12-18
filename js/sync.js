@@ -39,6 +39,7 @@
       out.timers[id] = !ta ? tb : !tb ? ta : pickTimer(ta, tb);
     }
     out.newSeen = Math.max(a.newSeen || 0, b.newSeen || 0);
+    out.extraNew = Math.max(a.extraNew || 0, b.extraNew || 0);
     out.chunks = Math.max(a.chunks || 0, b.chunks || 0);
     out.plants = a.plants || b.plants;
     out.words = [...new Set([...(a.words || []), ...(b.words || [])])];
