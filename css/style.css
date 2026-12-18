@@ -608,3 +608,24 @@ button.doc:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
   .begin { flex-direction: column; align-items: stretch; text-align: center; }
 }
 .card.studytime .row span::first-letter { text-transform: uppercase; }
+
+/* Home polish: greeting, equal step boxes with full color border, Quick add in the menu */
+.hello.plan { margin-bottom: 0; }
+.greet-en { margin: 6px 0 0; color: var(--muted); font-size: 15px; font-style: italic; }
+.plan-lede { margin: 14px 0 0; }
+.plan-lede a { color: var(--accent); font-weight: 600; cursor: pointer; }
+.docs { grid-auto-rows: 1fr; }
+.docs .doc { border: 2.5px solid var(--c); height: 100%; }
+.begin span { line-height: 1.6; }
+.nav-qa { display:inline-flex; align-items:center; gap: 6px; border: 0; background: var(--rosa); color: #fff; border-radius: 999px; padding: 7px 14px 7px 11px; font-size: 14px; font-weight: 600; margin-left: 14px; white-space: nowrap; }
+.nav-qa b { font-size: 19px; font-weight: 400; line-height: 1; margin-top: -1px; }
+body.on-welcome .nav-qa { display: none; }
+.mnav .mnav-qa { color: var(--rosa); font-weight: 600; cursor: pointer; }
+@media (max-width: 760px) {
+  .nav-qa { padding: 0; width: 34px; height: 34px; justify-content: center; margin-left: 6px; }
+  .nav-qa span { display: none; }
+  .nav-qa b { font-size: 22px; margin-top: -2px; }
+}
+.quote .fex { margin: 12px 0 10px; padding-left: 12px; border-left: 3px solid var(--jade); }
+.quote .fex i { display:block; font-size: 17px; color: var(--text); }
+.quote .fex small { display:block; margin-top: 2px; }

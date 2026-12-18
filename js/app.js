@@ -490,7 +490,7 @@
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
     const page0 = r.page === "cards" ? "review" : r.page === "week" ? "today" : r.page;
     const mn = $("#mnav");
-    mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav)].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${t(k)}</a>`).join("");
+    mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav)].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${t(k)}</a>`).join("") + `<a class="mnav-qa" data-act="quick-add">+ ${t("quick_add")}</a>`;
     $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today")); });
     const { cur } = streaks();
     $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
@@ -1065,7 +1065,7 @@
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
-        <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div><div class="note">${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></div></div>
+        <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div>${f.ex ? `<div class="note"><i>${esc(f.ex)}</i><br>${esc(f.exen)}</div>` : ""}<div class="note"><a data-act="save-frase">${t("save_it")}</a></div></div>
         <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button><p class="hint">${hint}</p></div>
       </div></div></section>`;
   }
@@ -1075,7 +1075,7 @@
   }
   function saveFrase() {
     const f = window.EstudioScene.frase(), es = f.es.replace(/\n/g, " ");
-    const res = addCard({ en: f.en, es, ex: "", tag: "frases" });
+    const res = addCard({ en: f.en, es, ex: f.ex || "", tag: "frases" });
     const c = Object.values(S.cards).find((x) => norm(x.es) === norm(es));
     if (c && res === "ok") { c.note = f.note; save(); }
     toast(res === "ok" ? t("qa_added", { w: esc(es) }) : t("qa_have", { w: esc(es) }));
@@ -1083,6 +1083,23 @@
   addEventListener("resize", () => { const sc = $(".lscene"); if (sc) sc.setAttribute("preserveAspectRatio", (innerWidth <= 760 ? "xMaxYMax" : "xMidYMax") + " slice"); });
 
   // ----- Home: the master overview -----
+  // A different hello each time you open Home (only ones that fit the time of day).
+  const GREETINGS = [
+    ["¡Hola{n}!", "Hi!"], ["¡Qué onda{n}!", "What's up!"], ["¡Quiubo{n}!", "Hey, how's it going!"], ["¿Qué tal{n}?", "How are you doing?"],
+    ["¿Cómo amaneciste{n}?", "How did you wake up today?", "m"], ["¡Buenos días{n}!", "Good morning!", "m"], ["¡Buenas tardes{n}!", "Good afternoon!", "a"], ["¡Buenas noches{n}!", "Good evening!", "n"],
+    ["¡Qué gusto verte{n}!", "So good to see you!"], ["¡Ánimo{n}!", "You've got this!"], ["¡Échale ganas{n}!", "Give it your all!"], ["¡A darle{n}!", "Let's do this!"],
+    ["¡Vamos con todo{n}!", "Let's go all in!"], ["¡Paso a paso{n}!", "One step at a time!"], ["¡Tú puedes{n}!", "You can do it!"], ["¡Arriba{n}!", "Let's go!"],
+    ["¡Qué bueno que viniste{n}!", "So glad you're here!"], ["¡Poco a poco se anda lejos{n}!", "Little by little, you go far!"],
+    ["¡Ya merito es fin de semana{n}!", "The weekend's almost here!", "thu-fri"], ["¡Feliz fin de semana{n}!", "Happy weekend!", "weekend"],
+  ];
+  let greetPick = null;
+  function greeting(name) {
+    const now = new Date(), h = now.getHours(), dow = now.getDay(), wk = isWeekend(now);
+    const fits = (g) => !g[2] || (g[2] === "m" && h >= 5 && h < 12) || (g[2] === "a" && h >= 12 && h < 19) || (g[2] === "n" && (h >= 19 || h < 5))
+      || (g[2] === "thu-fri" && (dow === 4 || dow === 5)) || (g[2] === "weekend" && wk);
+    if (!greetPick || !fits(greetPick)) { const ok = GREETINGS.filter(fits); greetPick = ok[Math.floor(Math.random() * ok.length)]; }
+    return { es: greetPick[0].replace("{n}", name ? ", " + name : ""), en: greetPick[1] };
+  }
   function renderHome() {
     const now = new Date(), day = getDay(), weekend = isWeekend(now);
     const SC = window.EstudioScene, hi = SC.SCENES[SC.sceneFor(now.getHours())].hi.replace(/<\/?em>/g, "").replace(".", "");
@@ -1111,16 +1128,15 @@
       : `<button class="cta" data-act="begin" data-id="${STEPS[first]}">${t(elapsedOf(timer(STEPS[first])) > 0 || first > 0 ? "continue_step" : "start_step", { n: first + 1, name: esc(stepLabel(STEPS[first])) })}</button>`;
     const f = SC.frase();
     app().innerHTML = `<section class="page"><div class="wrap">
-      <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))} · ${esc(hi)}</div>
-      <h1 class="hello plan">${weekend ? (name ? t("plan_h_weekend", { name: esc(name) }) : t("plan_h_weekend_noname")) : name ? t("plan_h", { name: esc(name) }) : t("plan_h_noname")}<span>.</span></h1>
-      ${name ? "" : `<p class="hint"><a data-act="set-name">${t("add_name")}</a></p>`}
+      <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))}</div>
+      ${(() => { const g = greeting(name); return `<h1 class="hello plan" title="${esc(g.en)}">${esc(g.es)}</h1><p class="greet-en">${esc(g.en)}</p>`; })()}
+      <p class="lede plan-lede">${weekend ? t("plan_h_weekend_noname") : t("plan_h_noname")}.${name ? "" : ` <a data-act="set-name">${t("add_name")}</a>`}</p>
       ${statTiles()}
       ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
       : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
         <div class="docs">${STEPS.map(doc).join("")}</div>
-        <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}</span>${startBtn}</div>
-        <p class="hint offdays">${t("weekends_off")}</p></div>`}
-      <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)} ${esc(f.note)} <a data-act="save-frase">${t("save_it")}</a></small></div>
+        <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div></div>`}
+      <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)}</small>${f.ex ? `<p class="fex"><i>${esc(f.ex)}</i><small>${esc(f.exen)}</small></p>` : ""}<a data-act="save-frase">${t("save_it")}</a></div>
       </div></section>`;
   }
 
