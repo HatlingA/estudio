@@ -492,17 +492,22 @@
     const [page, a, b] = (location.hash.replace("#", "") || "welcome").split("/");
     return { page: page === "garden" ? "patio" : page || "welcome", a, b };
   }
-  // Colors follow the time of day (morning, afternoon, evening) unless you pick one at the bottom of Home.
-  const THEMES = ["auto", "morning", "afternoon", "evening"];
+  // One light and one dark look. Auto: light by day, dark from 7 pm to 7 am. Older saved picks
+  // (morning / afternoon / evening) are read as light / light / dark.
+  const THEMES = ["auto", "light", "dark"];
+  function themePick() {
+    const p = S.settings.theme || "auto";
+    return p === "evening" ? "dark" : p === "morning" || p === "afternoon" ? "light" : THEMES.includes(p) ? p : "auto";
+  }
   function themeNow() {
-    const pick = S.settings.theme || "auto", h = new Date().getHours();
-    return pick !== "auto" ? pick : h < 7 || h >= 19 ? "evening" : h < 12 ? "morning" : "afternoon";
+    const pick = themePick(), h = new Date().getHours();
+    return pick !== "auto" ? pick : h < 7 || h >= 19 ? "dark" : "light";
   }
   function setTheme() {
-    const th = themeNow(), night = th === "evening";
+    const night = themeNow() === "dark";
     document.body.classList.toggle("night", night); document.body.classList.toggle("day", !night);
-    document.body.classList.toggle("afternoon", th === "afternoon");
-    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#1a1626" : th === "afternoon" ? "#eaf2f3" : "#f8f1e6";
+    document.body.classList.remove("afternoon");
+    const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#142b36" : "#fff8ec";
   }
   function render() {
     document.documentElement.lang = S.lang;
@@ -1282,7 +1287,7 @@
         <div class="docs">${STEPS.map(doc).join("")}</div>
         <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div></div>`}
       <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)}</small>${f.ex ? `<p class="fex"><i>${esc(f.ex)}</i><small>${esc(f.exen)}</small></p>` : ""}<a data-act="save-frase">${t("save_it")}</a></div>
-      <div class="themepick"><span>${t("theme_label")}</span>${THEMES.map((k) => `<button class="pill ${(S.settings.theme || "auto") === k ? "on" : ""}" data-act="theme" data-k="${k}">${t("theme_" + k)}</button>`).join("")}</div>
+      <div class="themepick"><span>${t("theme_label")}</span>${THEMES.map((k) => `<button class="pill ${themePick() === k ? "on" : ""}" data-act="theme" data-k="${k}">${t("theme_" + k)}</button>`).join("")}</div>
       </div></section>`;
   }
 
