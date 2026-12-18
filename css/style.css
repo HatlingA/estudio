@@ -860,3 +860,7 @@ svg.ic { width: .72em; height: .86em; display:inline-block; vertical-align: -.05
 }
 /* light colors: white text on the darker step colors (gold keeps dark text) */
 body.day .wk-go { color: #fff; } body.day .wk[style*="gold"] .wk-go { color: #1a1626; }
+/* Flashcards page: the same square back button as the focus screen, top left */
+.pageback { display:flex; margin: -14px 0 14px; }
+.pageback .iconbtn { background: var(--card); color: var(--text); border: 1px solid var(--hair); padding: 10px 14px; box-shadow: var(--shadow); }
+.pageback .iconbtn svg { width: 20px; height: 20px; }

@@ -829,7 +829,6 @@
       f.innerHTML = `<div class="fx-top"><button class="iconbtn" data-act="exit-focus">${ICON.back}<span>${t("exit_focus")}</span></button>
           <div class="fx-right"><button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>${muteBtn()}</div></div>
         <div class="fx-body"><div class="fx-main-col"><div class="fx-card">
-          ${stepTabs(id)}
           <div class="stage" data-plant="${id}"></div>
           <div class="timer" data-timer="${id}">${fmtTime(remaining(id))}</div>
           <div class="fx-ctl"><span class="fx-side"></span>
@@ -909,7 +908,8 @@
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
     const counts = queueCounts(), weekday = !isWeekend(new Date());
     const tm = timer("cards"), timeUp = weekday && elapsedOf(tm) >= blockDur("cards");
-    const head = weekday ? workCard("cards") : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`;
+    const backBtn = `<div class="pageback"><a class="iconbtn" href="${esc(reviewFrom || "#today/1")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>`;
+    const head = backBtn + (weekday ? workCard("cards") : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`);
     if (!current && weekday && !getDay().blocks.cards && Object.keys(S.cards).length) {
       // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
       practice = true; current = nextCard(lastId); flipped = false; pickExample();
@@ -1047,7 +1047,7 @@
   }
   // Opening a cheat sheet from another page (a study step, the level test...) remembers where you came from,
   // so the sheet can show a "Back to ..." button at the top.
-  let sheetFrom = null;
+  let sheetFrom = null, reviewFrom = null;
   function backName(hash) {
     const [page, a] = hash.replace("#", "").split("/");
     if (page === "today" && a && STEPS[Number(a) - 1]) { const s = STEPS[Number(a) - 1]; return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
@@ -1544,6 +1544,8 @@
     const old = "#" + ((e.oldURL || "").split("#")[1] || ""), now = route().page;
     if (now !== "sheets") sheetFrom = null;
     else if (!/^#sheets(\/|$)/.test(old) && old !== "#") sheetFrom = old;
+    // the Flashcards page's back button returns to where you came from (Today's step 1 if unknown)
+    if (now === "review" && old !== "#review" && old !== "#" && !/^#sheets/.test(old)) reviewFrom = old;
     const run = runningStep();
     if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
