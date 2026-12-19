@@ -35,7 +35,7 @@ window.Coach = (() => {
       d_card_new: "Write 3 to 5 sentences about your day. Claude corrects them right away.",
       d_card_done: "You wrote today. Tap to see it again.",
       d_card_draft: "You started today's entry. Tap to finish it.",
-      d_ph: "Hoy…", d_earlier: "Earlier entries", d_ideas: "Ideas",
+      d_ph: "Hoy…", d_earlier: "Earlier entries", d_none: "Your entry saves by itself as you type. Starting tomorrow, your past entries will be listed here under \"Earlier entries\", with their corrections.", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "From your Tuesday story", grammar: "From your Thursday conversation", retell: "From your Friday chat", sentences: "From your Monday sentences", writing: "From your Wednesday writing", diario: "From your diario", test: "From La Brújula" },
     },
@@ -67,7 +67,7 @@ window.Coach = (() => {
       d_card_new: "Escribe de 3 a 5 oraciones sobre tu día. Claude las corrige al momento.",
       d_card_done: "Ya escribiste hoy. Toca para verlo otra vez.",
       d_card_draft: "Empezaste la entrada de hoy. Toca para terminarla.",
-      d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_ideas: "Ideas",
+      d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_none: "Tu entrada se guarda sola mientras escribes. A partir de mañana, tus entradas pasadas aparecen aquí en \"Entradas anteriores\", con sus correcciones.", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "De tu historia del martes", grammar: "De tu conversación del jueves", retell: "De tu plática del viernes", sentences: "De tus oraciones del lunes", writing: "De tu texto del miércoles", diario: "De tu diario", test: "De La Brújula" },
     },
@@ -322,7 +322,7 @@ window.Coach = (() => {
         return `<details class="card co-entry" data-k="${k}" ${openD.has(k) ? "open" : ""}><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
           <p class="diff" lang="es">${r ? diff(r.text, r.res.corrected) : esc(d.diario).replace(/\n/g, "<br>")}</p>
           ${r && (r.res.fixes || []).length ? `<h4 class="co-why">${tr("why_h")}</h4>${fixRows(r.res.fixes, "fixD-" + k, "diario", true)}` : ""}</details>`;
-      }).join("")}` : ""}
+      }).join("")}` : `<p class="hint co-none">${tr("d_none")}</p>`}
     </section>`;
   }
 
