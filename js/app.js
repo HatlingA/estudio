@@ -492,7 +492,7 @@
     if (filling || !window.EstudioSync || !window.EstudioSync.lookup) return;
     filling = true;
     try {
-      const todo = Object.values(S.cards).filter(needsExample).sort((a, b) => b.created - a.created).slice(0, 12);
+      const todo = Object.values(S.cards).filter(needsExample).sort((a, b) => b.created - a.created).slice(0, 40);
       for (const c0 of todo) {
         const es = String(c0.es || "").trim();
         if (!es || es.length > 120) { c0.exSkip = true; c0.updated = Date.now(); save(); continue; }
@@ -1012,7 +1012,7 @@
     const status = (c) => c.state === "new" ? t("st_new") : c.state === "learning" ? t("st_learning") : t("due_in", { d: fmtDate(new Date(c.due), { month: "short", day: "numeric" }) });
     app().innerHTML = `<section class="page narrow">
       <div class="center"><h1>${t("cards_title")}</h1><p class="lede">${t("total_cards", { n: all.length })}</p></div>
-      <div class="card"><h3>${t("add_card")}</h3>
+      <div class="card addcard"><a class="x" href="${esc(cardsFrom || "#review")}" aria-label="${t("close")}" title="${t("close")}">×</a><h3>${t("add_card")}</h3>
         <form class="stack" data-form="add">
           <input name="en" placeholder="${t("f_en")}" required autocomplete="off"><input name="es" placeholder="${t("f_es")}" required autocomplete="off"><input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
           <select name="tag">${["mine", "conectores", "expresiones", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
@@ -1096,7 +1096,7 @@
   }
   // Opening a cheat sheet from another page (a study step, the level test...) remembers where you came from,
   // so the sheet can show a "Back to ..." button at the top.
-  let sheetFrom = null, reviewFrom = null;
+  let sheetFrom = null, reviewFrom = null, cardsFrom = null;
   function backName(hash) {
     const [page, a] = hash.replace("#", "").split("/");
     if (page === "today" && a && STEPS[Number(a) - 1]) { const s = STEPS[Number(a) - 1]; return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
@@ -1268,7 +1268,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219w" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219x" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1610,6 +1610,8 @@
     else if (!/^#sheets(\/|$)/.test(old) && old !== "#") sheetFrom = old;
     // the Flashcards page's back button returns to where you came from (Today's step 1 if unknown)
     if (now === "review" && old !== "#review" && old !== "#" && !/^#sheets/.test(old)) reviewFrom = old;
+    // My cards: the × goes back to where you came from (Flashcards if unknown)
+    if (now === "cards" && old !== "#cards" && old !== "#") cardsFrom = old;
     const run = runningStep();
     if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
