@@ -10,7 +10,7 @@
   const DEFAULT_MINS = { cards: 20, reading: 25, verbs: 10, focus: 35 };
   const PRESETS = { 30: { cards: 10, reading: 10, verbs: 5, focus: 5 }, 60: { cards: 15, reading: 15, verbs: 10, focus: 20 }, 90: DEFAULT_MINS, 120: { cards: 25, reading: 35, verbs: 15, focus: 45 } };
   const CAL_START = "2026-12";
-  const BREAK_MS = 60 * 1000;
+  const BREAK_MS = 5 * 60 * 1000;
   const $ = (sel, el = document) => el.querySelector(sel);
   const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -525,7 +525,7 @@
     const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
     const r = route();
-    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", test: "nav_test", patio: "nav_patio" };
+    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", diario: "nav_diario", patio: "nav_patio" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
     const page0 = r.page === "cards" ? "review" : r.page === "week" ? "today" : r.page;
@@ -1223,8 +1223,7 @@
     const SC = window.EstudioScene, now = new Date(), k = SC.sceneFor(now.getHours()), P = SC.SCENES[k];
     const { cur } = streaks(), f = SC.frase(), weekend = isWeekend(now), next = weekend ? null : firstOpenStep();
     const eyebrow = cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })) + (cur ? " · " + t("streak_eyebrow", { n: cur }) : "");
-    const hint = weekend ? t("weekend_hint") : !next ? t("all_done_hint")
-      : t(next === STEPS[0] && !elapsedOf(timer(next)) ? "starts_with" : "next_up", { name: esc(stepLabel(next)), n: minsOf(next) });
+    const hint = weekend ? t("weekend_hint") : !next ? t("all_done_hint") : "";
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
@@ -1233,7 +1232,7 @@
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
         <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div>${f.ex ? `<div class="note"><i>${esc(f.ex)}</i><br>${esc(f.exen)}</div>` : ""}<div class="note"><a data-act="save-frase">${t("save_it")}</a></div></div>
-        <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button><p class="hint">${hint}</p></div>
+        <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button>${hint ? `<p class="hint">${hint}</p>` : ""}</div>
       </div></div></section>`;
   }
   function vamos() {

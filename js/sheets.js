@@ -97,7 +97,7 @@ window.SHEETS = [
       ["Echarle ganas", "to give it your all", "esforzarse"], ["Aguas", "watch out!", "¡cuidado!"], ["¿Va?", "deal? OK?", "¿de acuerdo?"] ] } ] },
 ];
 
-// Little facts for the one-minute breaks.
+// Little facts for the breaks.
 window.DATOS = [
   { es: "¿Mande?", en: "In Mexico, “¿Mande?” is the polite way to say “Pardon?” “¿Qué?” can sound rude.", esx: "En México, “¿Mande?” es la forma amable de decir “¿Cómo?”. “¿Qué?” puede sonar brusco." },
   { es: "Ahorita", en: "“Ahorita” can mean right now, in a while, or never. Tone tells you which.", esx: "“Ahorita” puede ser ahora, al rato o nunca. El tono te dice cuál." },
