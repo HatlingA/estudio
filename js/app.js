@@ -161,7 +161,7 @@
     const now = Date.now(), eod = endOfDay();
     const cards = Object.values(S.cards);
     const due = cards.filter((c) => (c.state === "review" && c.due <= eod) || (c.state === "learning" && c.due <= now + 20 * MIN)).length;
-    const newLeft = Math.max(0, Math.min(newLimit() - getDay().newSeen, newQueue().length));
+    const newLeft = Math.max(0, Math.min(newLimit() - (getDay().newSeen || 0), newQueue().length));
     return { due, new: newLeft };
   }
   function newLimit() { return NEW_PER_DAY + (getDay().extraNew || 0); }
@@ -174,7 +174,7 @@
     const cards = Object.values(S.cards).filter((c) => c.id !== excludeId);
     const learning = cards.filter((c) => c.state === "learning" && c.due <= now).sort((a, b) => a.due - b.due);
     const reviews = cards.filter((c) => c.state === "review" && c.due <= eod).sort((a, b) => a.due - b.due);
-    const fresh = getDay().newSeen < newLimit() ? newQueue().filter((c) => c.id !== excludeId) : [];
+    const fresh = (getDay().newSeen || 0) < newLimit() ? newQueue().filter((c) => c.id !== excludeId) : [];
     // First card of this visit (nothing answered yet): the first one in line that isn't rude.
     if (!excludeId) { const clean = [...learning, ...reviews, ...fresh].find((c) => !rude(c)); if (clean) { sessionCount++; return clean; } }
     if (learning.length) return learning[0];
@@ -184,7 +184,7 @@
     // Finished today's new cards with time still on the clock: bring in a few more fresh ones
     // instead of repeating the same cards.
     const d = getDay();
-    if (!fresh.length && !d.blocks.cards && elapsedOf(timer("cards")) < blockDur("cards")) {
+    if (!fresh.length && (!d.blocks.cards || d.cardsRound) && elapsedOf(timer("cards")) < blockDur("cards")) {
       const more = newQueue().filter((c) => c.id !== excludeId);
       if (more.length) { d.extraNew = (d.extraNew || 0) + MORE_NEW; save(); toast(t("more_cards", { n: Math.min(MORE_NEW, more.length) })); return more[0]; }
     }
@@ -276,17 +276,20 @@
     return STEPS[idx] === id;
   }
   function runningStep() { return STEPS.find((b) => timer(b).since) || null; }
-  let lastRing = { id: null, t: 0 };
+  let lastRing = { id: null, t: 0 }, moreDone = false;
   function checkTimers(silent) {
     let finished = null, changedAny = false;
     for (const b of STEPS) {
       const tm = timer(b);
       if (tm.since && elapsedOf(tm) >= blockDur(b)) {
-        const already = !!getDay().blocks[b]; changedAny = true;
+        const more = b === "cards" && getDay().cardsRound;
+        const already = !!getDay().blocks[b] && !more; changedAny = true;
+        if (more) setField(dayKey(), "cardsRound", false);
         tm.elapsed = blockDur(b); tm.since = null; tm.at = Date.now();
         // A step that was already finished (or just rang) is tidied up quietly.
         if (!already && !(lastRing.id === b && Date.now() - lastRing.t < 5 * MIN)) finished = b;
         // Reading also needs five saved words; the step waits until they're in.
+        if (more) moreDone = true;
         if (b !== "reading" || getDay().chunks >= MIN_WORDS) setBlock(b, true);
       }
     }
@@ -340,6 +343,7 @@
   let focusOn = false, breakState = null, roundState = null, showTask = false;
   function onFinished(id) {
     focusOn = false; showTask = false;
+    if (id === "cards" && moreDone) { moreDone = false; toast(t("cards_more_done", { n: minsOf("cards") })); render(); return; }
     if (isWeekend(new Date())) { toast(t("weekend_time_up")); render(); return; }
     const next = STEPS.find((s) => !getDay().blocks[s]);
     if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
@@ -829,11 +833,11 @@
   // The timer while you work on a step's own page: a card at the top left on a computer,
   // a slim bar pinned to the top on a phone. "Hide timer" tucks it into a small button.
   function workCard(id) {
-    const day = getDay(), tm = timer(id), el = elapsedOf(tm), running = !!tm.since, dur = blockDur(id), done = !!day.blocks[id];
+    const day = getDay(), tm = timer(id), el = elapsedOf(tm), running = !!tm.since, dur = blockDur(id), done = !!day.blocks[id] && !(id === "cards" && day.cardsRound);
     const name = id === "focus" ? focusInfo(todaysFocusDow()).title : stepName(id);
     const col = { cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[id];
     let status, go = "";
-    if (done) status = id === "cards" ? t("cards_done_today") : t("wk_done");
+    if (done) { status = id === "cards" ? t("cards_done_today") : t("wk_done"); }
     else if (running) { status = t("wk_working"); go = `<button class="wk-go" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`; }
     else if (el >= dur) { status = t("wk_up"); if (id !== "cards") go = `<button class="wk-go" data-act="done" data-id="${id}">${t("mark_done")}</button>`; }
     else if (el > 0) { status = t("wk_paused"); go = `<button class="wk-go" data-act="${id === "cards" ? "resume-cards" : "resume"}" data-id="${id}">${ICON.playIc}${t("resume")}</button>`; }
@@ -968,23 +972,24 @@
   // ----- Flashcards -----
   let current = null, flipped = false, lastId = null, shownExample = "", practice = false, cardShownAt = 0;
   function renderReview() {
-    if (getDay().blocks.cards) practice = false;
+    if (getDay().blocks.cards && !getDay().cardsRound) practice = false;
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
     const tm = timer("cards"), timeUp = elapsedOf(tm) >= blockDur("cards");
     const backBtn = `<div class="pageback"><a class="iconbtn" href="${esc(reviewFrom || "#today/1")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>`;
     const head = backBtn + workCard("cards");
-    if (!current && !getDay().blocks.cards && Object.keys(S.cards).length) {
+    if (!current && (!getDay().blocks.cards || getDay().cardsRound) && Object.keys(S.cards).length) {
       // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
       practice = true; current = nextCard(lastId); flipped = false; pickExample();
     }
     if (!current) {
       app().innerHTML = `<section class="page center narrow">${head}<h1>${t("review_done_title")}</h1><p class="lede">${t("review_done_body")}</p>
-        <div class="controls"><a class="cta" href="#today">${t("back_today")}</a></div></section>`;
+        <div class="controls">${getDay().blocks.cards && timeUp ? `<button class="cta" data-act="cards-more">${t("cards_more", { n: minsOf("cards") })}</button><a class="ghostbtn" href="#today">${t("back_today")}</a>` : `<a class="cta" href="#today">${t("back_today")}</a>`}</div></section>`;
       return;
     }
     const c = current;
     app().innerHTML = `<section class="page narrow">${head}
-      ${timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
+      ${getDay().blocks.cards && timeUp ? `<div class="banner more"><p>${t("review_more", { n: minsOf("cards") })}</p><button class="cta" data-act="cards-more">${t("cards_more", { n: minsOf("cards") })}</button></div>`
+        : timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
       <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
         <p class="tag">${esc(c.from ? window.Coach.fromLabel(c.from) || topicName(c.tag) : topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
@@ -1006,16 +1011,24 @@
     cardActive(); resumeCards();
     flipped = true; render();
   }
+  // Flashcards done for today? Start another timed round. The finished time is kept in the day's total.
+  function moreCards() {
+    const tm = timer("cards");
+    setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(elapsedOf(tm), blockDur("cards")));
+    tm.elapsed = 0; tm.since = null; tm.at = Date.now();
+    setField(dayKey(), "cardsRound", true);
+    cardActive(); startTimer("cards"); render();
+  }
   function resumeCards() {
     const tm = timer("cards");
-    if (!tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
+    if (!tm.since && elapsedOf(tm) < blockDur("cards") && (!getDay().blocks.cards || getDay().cardsRound)) startTimer("cards");
   }
   function doGrade(g) {
     if (!current || !flipped) return;
     cardActive(); resumeCards();
     if (!practice) grade(current, g);
     // Cards after the 20 minutes are up still count as study time.
-    if (getDay().blocks.cards) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
+    if (getDay().blocks.cards && !getDay().cardsRound) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
     lastId = current.id; current = null; flipped = false;
     render();
   }
@@ -1287,7 +1300,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219y" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219z" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1503,6 +1516,7 @@
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.unlock(); window.Sound.setMuted(S.settings.mute); if (!S.settings.mute) window.Sound.pause(); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "theme") { S.settings.theme = el.dataset.k; S.settings.at = Date.now(); save(); render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
+    else if (act === "cards-more") moreCards();
     else if (act === "resume-cards") { cardActive(); startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
     else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
