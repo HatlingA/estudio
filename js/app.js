@@ -84,7 +84,7 @@
   function setField(k, field, val) { const d = getDay(k); d[field] = val; d.upd[field] = Date.now(); }
   function setBlock(id, on) {
     const d = getDay(); d.blocks[id] = on; d.bupd = Date.now();
-    if (on) {
+    if (on && !isWeekend(new Date())) {
       const v = dayPlants()[STEPS.indexOf(id)];
       if (v && !S.garden[v.id]) { S.garden[v.id] = dayKey(); (S.gardenAt = S.gardenAt || {})[v.id] = Date.now(); toast(t("new_plant", { name: plantName(v) })); }
     }
@@ -184,7 +184,7 @@
     // Finished today's new cards with time still on the clock: bring in a few more fresh ones
     // instead of repeating the same cards.
     const d = getDay();
-    if (!fresh.length && !isWeekend(new Date()) && !d.blocks.cards && elapsedOf(timer("cards")) < blockDur("cards")) {
+    if (!fresh.length && !d.blocks.cards && elapsedOf(timer("cards")) < blockDur("cards")) {
       const more = newQueue().filter((c) => c.id !== excludeId);
       if (more.length) { d.extraNew = (d.extraNew || 0) + MORE_NEW; save(); toast(t("more_cards", { n: Math.min(MORE_NEW, more.length) })); return more[0]; }
     }
@@ -326,6 +326,7 @@
   let focusOn = false, breakState = null, roundState = null, showTask = false;
   function onFinished(id) {
     focusOn = false; showTask = false;
+    if (isWeekend(new Date())) { toast(t("weekend_time_up")); render(); return; }
     const next = STEPS.find((s) => !getDay().blocks[s]);
     if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
     if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, idea: Math.floor(Math.random() * 1000) }; ensureTick(); }
@@ -927,13 +928,12 @@
   // ----- Flashcards -----
   let current = null, flipped = false, lastId = null, shownExample = "", practice = false, cardShownAt = 0;
   function renderReview() {
-    if (getDay().blocks.cards || isWeekend(new Date())) practice = false;
+    if (getDay().blocks.cards) practice = false;
     if (!current || !S.cards[current.id]) { current = nextCard(lastId); flipped = false; pickExample(); }
-    const counts = queueCounts(), weekday = !isWeekend(new Date());
-    const tm = timer("cards"), timeUp = weekday && elapsedOf(tm) >= blockDur("cards");
+    const tm = timer("cards"), timeUp = elapsedOf(tm) >= blockDur("cards");
     const backBtn = `<div class="pageback"><a class="iconbtn" href="${esc(reviewFrom || "#today/1")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>`;
-    const head = backBtn + (weekday ? workCard("cards") : `<div class="cardbar"><div class="grow"><small>${t("left", { n: counts.due + counts.new })}</small></div></div>`);
-    if (!current && weekday && !getDay().blocks.cards && Object.keys(S.cards).length) {
+    const head = backBtn + workCard("cards");
+    if (!current && !getDay().blocks.cards && Object.keys(S.cards).length) {
       // Out of cards before the timer is up: keep going with extra practice (no credit until the time is up).
       practice = true; current = nextCard(lastId); flipped = false; pickExample();
     }
@@ -963,14 +963,14 @@
   }
   function flip() {
     const tm = timer("cards");
-    if (!isWeekend(new Date()) && !tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
+    if (!tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
     flipped = true; render();
   }
   function doGrade(g) {
     if (!current || !flipped) return;
     if (!practice) grade(current, g);
-    // Cards after today's 20 minutes (or on a weekend) still count as study time.
-    if (isWeekend(new Date()) || getDay().blocks.cards) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
+    // Cards after the 20 minutes are up still count as study time.
+    if (getDay().blocks.cards) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
     lastId = current.id; current = null; flipped = false;
     render();
   }
@@ -1133,15 +1133,14 @@
     const [y, m] = ym.split("-").map(Number);
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`, next = m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
     const thisYm = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
-    let cal = T().wd_short.slice(1, 6).map((d) => `<div class="h">${d}</div>`).join("");
-    const firstDow = new Date(y, m - 1, 1).getDay();
-    const lead = firstDow === 0 || firstDow === 6 ? 0 : firstDow - 1;
+    let cal = [...T().wd_short.slice(1), T().wd_short[0]].map((d) => `<div class="h">${d}</div>`).join("");
+    const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
     cal += `<div class="d blank"></div>`.repeat(lead);
     const dim = new Date(y, m, 0).getDate();
     for (let dd = 1; dd <= dim; dd++) {
-      const d = new Date(y, m - 1, dd); if (isWeekend(d)) continue;
-      const st = dayStatus(dayKey(d));
-      const ms = studyMs(dayKey(d));
+      const d = new Date(y, m - 1, dd), k = dayKey(d), ms = studyMs(k);
+      // Weekends never break a streak: they show as studied, today, or a rest day.
+      const st = !isWeekend(d) ? dayStatus(k) : ms >= MIN ? "wkd" : k === dayKey() ? "today" : "off";
       cal += `<div class="d ${st}" title="${esc(t("legend_" + st))}${ms ? " · " + fmtHM(ms) : ""}">${dd}</div>`;
     }
 
@@ -1170,7 +1169,7 @@
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
           <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
-          <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span></div></div>
+          <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span><span><i class="wkd"></i>${t("legend_wkd")}</span></div></div>
         <div class="card weak"><h3>${t("where_focus")}</h3><p class="sub">${t("where_focus_sub")}</p>
           ${weak.length ? weak.map((w) => `<div class="row"><div>${w.html}</div><div class="bar"><i style="width:${Math.round(w.n / maxN * 100)}%"></i></div></div>`).join("") : `<p class="hint">${t("where_focus_none")}</p>`}</div>
       </div>
@@ -1243,7 +1242,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219u" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219v" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
