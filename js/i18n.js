@@ -103,7 +103,7 @@ window.I18N = {
     day_streak: "day streak", best_so_far: "Best so far: {n}", cards_learned: "cards learned", new_this_week: "+{n} new this week",
     remembered: "remembered in reviews (7 days)", up_from: "up from {n}% the week before", down_from: "{n}% the week before", this_week: "This week", no_reviews_yet: "No reviews yet",
     cal_sub: "Monday to Sunday. Weekend study shows in jade and never breaks your streak.",
-    legend_full: "All four steps", legend_cards: "Flashcards", legend_missed: "Missed", legend_today: "Today", legend_future: "", legend_before: "Before you started", legend_off: "Rest day", legend_wkd: "Weekend study", weekend_time_up: "20 minutes of flashcards done. Keep going if you like: extra cards still count.",
+    legend_full: "All four steps", legend_cards: "Flashcards", legend_missed: "Missed", legend_today: "Today", legend_future: "", legend_before: "Before you started", legend_off: "Rest day", legend_wkd: "Weekend study", cards_idle_paused: "Timer paused: no card turned in 2 minutes. Turn a card to keep going.", weekend_time_up: "20 minutes of flashcards done. Keep going if you like: extra cards still count.",
     where_focus: "Where to focus", where_focus_sub: "What keeps tripping you up (last 30 days).", where_focus_none: "Nothing yet. Add the forms you struggle with in the verb step.", flashcard: "flashcard",
     this_week_sub: "Tap a day to see its practice.", verbs_practiced: "Verbs you've practiced", verbs_practiced_sub: "The number shows how many days.", verbs_none: "None yet.",
     // dec 2026: welcome, home, patio, quick add
@@ -259,7 +259,7 @@ window.I18N = {
     day_streak: "días seguidos", best_so_far: "Mejor racha: {n}", cards_learned: "tarjetas aprendidas", new_this_week: "+{n} nuevas esta semana",
     remembered: "recordadas en repasos (7 días)", up_from: "subió desde {n}% la semana anterior", down_from: "{n}% la semana anterior", this_week: "Esta semana", no_reviews_yet: "Todavía no hay repasos",
     cal_sub: "De lunes a domingo. Lo que estudias el fin de semana sale en verde y nunca rompe tu racha.",
-    legend_full: "Los cuatro pasos", legend_cards: "Tarjetas", legend_missed: "No estudié", legend_today: "Hoy", legend_future: "", legend_before: "Antes de empezar", legend_off: "Día de descanso", legend_wkd: "Estudio de fin de semana", weekend_time_up: "Listos tus 20 minutos de tarjetas. Sigue si quieres: las tarjetas extra también cuentan.",
+    legend_full: "Los cuatro pasos", legend_cards: "Tarjetas", legend_missed: "No estudié", legend_today: "Hoy", legend_future: "", legend_before: "Antes de empezar", legend_off: "Día de descanso", legend_wkd: "Estudio de fin de semana", cards_idle_paused: "Temporizador en pausa: 2 minutos sin voltear una tarjeta. Voltea una para seguir.", weekend_time_up: "Listos tus 20 minutos de tarjetas. Sigue si quieres: las tarjetas extra también cuentan.",
     where_focus: "En qué enfocarte", where_focus_sub: "Lo que más te cuesta (últimos 30 días).", where_focus_none: "Nada todavía. Agrega las formas que te cuestan en el paso de verbos.", flashcard: "tarjeta",
     this_week_sub: "Toca un día para ver su práctica.", verbs_practiced: "Verbos que has practicado", verbs_practiced_sub: "El número muestra cuántos días.", verbs_none: "Ninguno todavía.",
     nav_home: "Inicio", nav_patio: "Patio", nav_diario: "Diario", nav_test: "La Brújula", quick_add: "Agregar",

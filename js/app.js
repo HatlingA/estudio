@@ -301,7 +301,21 @@
     if (tickHandle) return;
     tickHandle = setInterval(tick, 1000);
   }
+  // Flashcards: the timer only runs while you're working the cards. It pauses when you leave the screen
+  // (another app or tab, phone locked) and after 2 minutes without turning or grading a card.
+  const CARD_IDLE = 2 * MIN;
+  let cardAct = Date.now();
+  const cardActive = () => { cardAct = Date.now(); };
+  function pauseCardsIfIdle() {
+    const tm = timer("cards");
+    if (tm.since && Date.now() - cardAct > CARD_IDLE) {
+      pauseTimer("cards");
+      tm.elapsed = Math.max(0, tm.elapsed - Math.max(0, Date.now() - cardAct - CARD_IDLE)); save(); // count only up to the 2-minute mark
+      toast(t("cards_idle_paused")); render();
+    }
+  }
   function tick() {
+    pauseCardsIfIdle();
     const fin = checkTimers(false);
     if (fin) render(); else updateLive();
     if (!runningStep() && !(breakState && !breakState.over) && !roundState) { clearInterval(tickHandle); tickHandle = null; }
@@ -989,11 +1003,16 @@
   }
   function flip() {
     const tm = timer("cards");
-    if (!tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
+    cardActive(); resumeCards();
     flipped = true; render();
+  }
+  function resumeCards() {
+    const tm = timer("cards");
+    if (!tm.since && elapsedOf(tm) < blockDur("cards") && !getDay().blocks.cards) startTimer("cards");
   }
   function doGrade(g) {
     if (!current || !flipped) return;
+    cardActive(); resumeCards();
     if (!practice) grade(current, g);
     // Cards after the 20 minutes are up still count as study time.
     if (getDay().blocks.cards) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
@@ -1268,7 +1287,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219x" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219y" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1484,7 +1503,7 @@
     else if (act === "mute") { S.settings.mute = !S.settings.mute; S.settings.at = Date.now(); window.Sound.unlock(); window.Sound.setMuted(S.settings.mute); if (!S.settings.mute) window.Sound.pause(); save(); renderOverlays(); if (!$("#focus").classList.contains("on") && !breakState) render(); }
     else if (act === "theme") { S.settings.theme = el.dataset.k; S.settings.at = Date.now(); save(); render(); }
     else if (act === "stop-alarm") { window.Sound.alarmStop(); renderOverlays(); }
-    else if (act === "resume-cards") { startTimer("cards"); render(); }
+    else if (act === "resume-cards") { cardActive(); startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
     else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
     else if (act === "undo") { setBlock(id, false); save(); render(); }
@@ -1616,8 +1635,12 @@
     if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
   });
+  // Any tap or key on the Flashcards page counts as working the cards (editing a card, too).
+  for (const ev of ["pointerdown", "keydown", "input"]) document.addEventListener(ev, () => { if (route().page === "review") cardActive(); }, true);
+  const leaveScreen = () => { if (timer("cards").since) { pauseTimer("cards"); window.Sound.pause(); } };
+  window.addEventListener("pagehide", leaveScreen);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
+    if (document.hidden) { leaveScreen(); return; }
     if (document.activeElement && document.activeElement.matches("input, textarea")) return;
     S = load(); checkTimers(false); render();
   });
