@@ -309,7 +309,7 @@ window.Coach = (() => {
   }
   function renderDiario(el) {
     const days = S().days || {}, today = api.dayKey();
-    const earlier = Object.keys(days).filter((k) => k < today && String(days[k].diario || "").trim()).sort().reverse().slice(0, 14);
+    const earlier = Object.keys(days).filter((k) => k < today && String(days[k].diario || "").trim()).sort().reverse();
     const fmt = (k) => api.fmtKey(k);
     el.innerHTML = `<section class="page narrow co-diario">
       <div class="pageback"><a class="iconbtn" href="#home" aria-label="Back" title="Back">${ICON.back}</a></div>
@@ -319,11 +319,16 @@ window.Coach = (() => {
       ${writeTool("diario")}
       ${earlier.length ? `<h2 class="co-earlier">${tr("d_earlier")}</h2>${earlier.map((k) => {
         const d = days[k], r = d.fixD;
-        return `<details class="card co-entry"><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
-          <p class="diff" lang="es">${r ? diff(r.text, r.res.corrected) : esc(d.diario).replace(/\n/g, "<br>")}</p></details>`;
+        return `<details class="card co-entry" data-k="${k}" ${openD.has(k) ? "open" : ""}><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
+          <p class="diff" lang="es">${r ? diff(r.text, r.res.corrected) : esc(d.diario).replace(/\n/g, "<br>")}</p>
+          ${r && (r.res.fixes || []).length ? `<h4 class="co-why">${tr("why_h")}</h4>${fixRows(r.res.fixes, "fixD-" + k, "diario", true)}` : ""}</details>`;
       }).join("")}` : ""}
     </section>`;
   }
+
+  // Past entries you opened stay open when the page redraws (for example after saving a card).
+  const openD = new Set();
+  document.addEventListener("toggle", (e) => { const d = e.target; if (d.classList && d.classList.contains("co-entry")) d.open ? openD.add(d.dataset.k) : openD.delete(d.dataset.k); }, true);
 
   // ---------- clicks and typing ----------
   document.addEventListener("click", (e) => {

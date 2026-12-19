@@ -943,3 +943,4 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .dcard em { font-style: normal; color: var(--rosa); font-size: 22px; font-weight: 700; margin-left: auto; }
 .dcard:hover { transform: translateY(-1px); }
 .night .co-talk .co-start { color: #142b36; }
+.co-entry .co-why { margin: 18px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

@@ -1084,9 +1084,10 @@
     let body;
     if (which === "verbs") {
       const v = window.VERBS.find(decodeURIComponent(verb || "")) || window.VERBS.find((getDay().verbs || [])[0]) || window.VERBS.list[0];
+      const abc = [...window.VERBS.list].sort((x, y) => x.inf.localeCompare(y.inf, "es")); // A to Z, so verbs are easy to find
       body = `<div class="card"><input id="verb-search" type="search" list="verb-list2" placeholder="${t("verb_search")}" autocomplete="off" autocapitalize="off">
-        <datalist id="verb-list2">${window.VERBS.list.map((x) => `<option value="${x.inf}">${esc(x.en)}</option>`).join("")}</datalist>
-        <div class="vgrid">${window.VERBS.list.map((x) => `<a class="${x.inf === v.inf ? "on" : ""}" href="#sheets/verbs/${encodeURIComponent(x.inf)}">${esc(x.inf)}</a>`).join("")}</div></div>
+        <datalist id="verb-list2">${abc.map((x) => `<option value="${x.inf}">${esc(x.en)}</option>`).join("")}</datalist>
+        <div class="vgrid">${abc.map((x) => `<a class="${x.inf === v.inf ? "on" : ""}" href="#sheets/verbs/${encodeURIComponent(x.inf)}">${esc(x.inf)}</a>`).join("")}</div></div>
         <div class="card">${verbChart(v)}<p class="hint">${t("chart_note")}</p></div>`;
     } else {
       const s = sheets.find((x) => x.id === which) || sheets[0];
@@ -1242,7 +1243,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219r" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219t" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
