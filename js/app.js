@@ -574,7 +574,6 @@
     }).join("")}</div>
       <div class="today-meta"><a data-act="times"><b>${t("minutes_today", { n: totalMins() })}</b> · ${t("change")}</a> · <a href="#week">${t("see_week")}</a></div>`;
 
-    const resetLink = `<p class="hint reset-today"><a data-act="reset-today">${t("reset_today")}</a></p>`;
 
     if (idx < 0 && allDone) {
       // end of the day: recall, then done
@@ -586,7 +585,7 @@
           <form class="recall" data-form="recall"><textarea name="recall" rows="6" placeholder="${t("recall_ph")}">${esc(day.recall || "")}</textarea>
           <div class="controls"><button class="cta">${t("recall_check")}</button></div></form>
           <p class="hint">${t("recall_count", { n: saved.length })}</p>
-          ${stepsRow}${resetLink}</section>`;
+          ${stepsRow}</section>`;
         return;
       }
       app().innerHTML = `<section class="page center">
@@ -595,7 +594,7 @@
         <div class="mini-shelf">${plants.map((v, i) => `<div><div class="pot">${window.drawVariety(v, 1)}</div><small>${esc(plantName(v))}</small></div>`).join("")}</div>
         ${recallReview()}
         <div class="controls"><a class="cta" href="#garden">${t("see_garden")}</a><a class="ghostbtn" href="#progress">${t("see_progress")}</a></div>
-        ${stepsRow}${resetLink}</section>`;
+        ${stepsRow}</section>`;
       return;
     }
     if (idx < 0) idx = 0;
@@ -618,7 +617,7 @@
         <h1>${t("step_n", { n: idx + 1 })} <span class="h-${id}">${esc(heading)}.</span></h1>
         ${workCard(id)}
         <div class="panel">${stepPanel(id, fi)}</div>
-        ${stepsRow}${resetLink}
+        ${stepsRow}
       </section>`;
       return;
     }
@@ -634,7 +633,7 @@
       ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
       ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id === "reading" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
-      ${stepsRow}${resetLink}
+      ${stepsRow}
     </section>`;
   }
   function todaysWords() {
@@ -1192,8 +1191,9 @@
   }
 
   // ----- Start today over: clears today's timers, steps and answers (cards and words you added stay) -----
+  // Clears today's progress (timers, finished steps, today's flashcard answers, plants earned today).
+  // There's no button for it any more; it ran once, on request, on December 19, 2026 (see oneTimeReset).
   function resetToday() {
-    if (!confirm(t("reset_confirm"))) return;
     const k = dayKey(), from = startOfDay(), now = Date.now(), d = getDay(), before = d.before || {};
     const todays = S.log.filter((l) => l.t >= from);
     for (const id of new Set(todays.map((l) => l.id))) {
@@ -1215,6 +1215,21 @@
     if (location.hash !== "#today") location.hash = "#today"; else render();
   }
 
+  // A one-time fresh start for December 19, 2026, asked for when the "Start today over" button was removed.
+  // It runs a few seconds after the page opens (after syncing), and only if nothing was done today after
+  // this version was published and no other device has already done it.
+  const RESET_DAY = "2026-12-19", RESET_PUBLISHED = 1797689383000;
+  function oneTimeReset() {
+    if (dayKey() !== RESET_DAY) return;
+    if ((S.resets || []).some((r) => r.day === RESET_DAY && r.to >= RESET_PUBLISHED)) return;
+    const d = S.days[RESET_DAY]; if (!d) return;
+    const after = (ts) => (ts || 0) >= RESET_PUBLISHED;
+    const busy = S.log.some((l) => after(l.t)) || after(d.bupd) || after(d.resetAt)
+      || Object.values(d.upd || {}).some(after) || Object.values(d.timers || {}).some((x) => x && (after(x.at) || after(x.since)));
+    if (busy) return;
+    resetToday();
+  }
+
   // ----- Welcome: the first page of the day -----
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   function firstOpenStep() { const d = getDay(); return STEPS.find((s) => !d.blocks[s]) || null; }
@@ -1227,7 +1242,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219r" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1446,7 +1461,6 @@
     else if (act === "resume-cards") { startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
     else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
-    else if (act === "reset-today") resetToday();
     else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();
@@ -1588,6 +1602,7 @@
   window.LevelTest.init({ S: () => S, save, esc, toast, render, addStudy: (ms) => setField(dayKey(), "testMs", (getDay().testMs || 0) + ms) });
   checkTimers(true);
   render();
+  setTimeout(oneTimeReset, 5000);
   window.__estudio = {
     get state() { return S; },
     setState(s) { S = upgrade(s); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
