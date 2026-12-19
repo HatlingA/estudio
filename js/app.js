@@ -483,6 +483,31 @@
     }
     return res;
   }
+  // Cards without an example sentence get one from Claude (the "lookup" function), a few at a time,
+  // in the background. Each card is asked about once; if something goes wrong it tries again a day later.
+  let filling = false, fillTimer = null;
+  const needsExample = (c) => !c.starter && !(c.examples || []).length && !c.exSkip && !(c.exTry && Date.now() - c.exTry < DAY);
+  function scheduleExamples(ms = 3000) { clearTimeout(fillTimer); fillTimer = setTimeout(fillExamples, ms); }
+  async function fillExamples() {
+    if (filling || !window.EstudioSync || !window.EstudioSync.lookup) return;
+    filling = true;
+    try {
+      const todo = Object.values(S.cards).filter(needsExample).sort((a, b) => b.created - a.created).slice(0, 12);
+      for (const c0 of todo) {
+        const es = String(c0.es || "").trim();
+        if (!es || es.length > 120) { c0.exSkip = true; c0.updated = Date.now(); save(); continue; }
+        const res = await window.EstudioSync.lookup(es);
+        if (res.status === "offline" || res.status === "signin") break; // not signed in or no connection: try another time
+        const c = S.cards[c0.id]; if (!c || (c.examples || []).length) continue;
+        const ex = res.status === "ok" && res.data && String(res.data.example_es || "").trim();
+        if (ex) { c.examples = [ex]; if (res.data.example_en) c.exen = String(res.data.example_en); delete c.exTry; }
+        else c.exTry = Date.now();
+        c.updated = Date.now(); save();
+        if (current && current.id === c.id && !shownExample && ex) { shownExample = ex; if (route().page === "review") render(); }
+        await new Promise((r) => setTimeout(r, 800));
+      }
+    } finally { filling = false; }
+  }
   function addCard({ en, es, ex, tag }) {
     en = String(en || "").trim(); es = String(es || "").trim(); ex = String(ex || "").trim();
     if (!en || !es) return "need_fields";
@@ -493,6 +518,7 @@
     }
     const c = newCard({ en, es, ex, tag: tag || "mine" });
     S.cards[c.id] = c; save();
+    if (!ex) scheduleExamples();
     return "ok";
   }
 
@@ -1242,7 +1268,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219v" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219w" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1603,6 +1629,7 @@
   checkTimers(true);
   render();
   setTimeout(oneTimeReset, 5000);
+  scheduleExamples(9000); // after the first sync, so cards from your other devices are included
   window.__estudio = {
     get state() { return S; },
     setState(s) { S = upgrade(s); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
