@@ -596,6 +596,7 @@
     renderOverlays();
     updatePlants();
     if (runningStep() || (breakState && !breakState.over) || roundState) ensureTick();
+    setTimeout(askAccount, 400);
   }
 
   // ----- Today -----
@@ -1300,13 +1301,28 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261219z" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
         <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div>${f.ex ? `<div class="note"><i>${esc(f.ex)}</i><br>${esc(f.exen)}</div>` : ""}<div class="note"><a data-act="save-frase">${t("save_it")}</a></div></div>
-        <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button>${hint ? `<p class="hint">${hint}</p>` : ""}</div>
+        <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button>${hint ? `<p class="hint">${hint}</p>` : ""}${needsSignIn() ? `<a class="signin-link" data-act="signin">${t("signin_link")}</a>` : ""}</div>
       </div></div></section>`;
+  }
+  // Sign in / create an account: a pop-up with the account box (on the My cards page, it scrolls to the box there).
+  function signInModal() {
+    const here = route().page === "cards" && $("#sync-box");
+    if (here) { closeModal(); here.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    openModal(`<div id="sync-box" class="acct"></div>`, () => window.EstudioSync.renderBox());
+  }
+  const needsSignIn = () => !!(window.EstudioSync && window.EstudioSync.needsSignIn && window.EstudioSync.needsSignIn());
+  // First visit, not signed in: one friendly message about making an account. It never comes back.
+  function askAccount() {
+    if (S.settings.accountAsked || !needsSignIn() || route().page === "welcome" || $("#modal").classList.contains("on") || runningStep()) return;
+    S.settings.accountAsked = true; save();
+    openModal(`<h3>${t("ask_title")}</h3><p class="sub">${t("ask_body")}</p>
+      <div class="row wrap"><button class="cta" data-act="signin">${t("create_or_sign")}</button><button class="btn" data-close>${t("ask_later")}</button></div>
+      <p class="hint">${t("ask_hint")}</p>`);
   }
   function vamos() {
     const land = $(".land"); if (land) land.classList.add("leaving");
@@ -1529,6 +1545,7 @@
     else if (act === "qa-keep") qaManual(el.dataset.w);
     else if (act === "qa-add") qaAdd();
     else if (act === "vamos") vamos();
+    else if (act === "signin") signInModal();
     else if (act === "save-frase") saveFrase();
     else if (act === "struggle-modal") struggleModal();
     else if (act === "toggle-task") { showTask = !showTask; renderOverlays(); updatePlants(); }
@@ -1672,6 +1689,6 @@
   window.__estudio = {
     get state() { return S; },
     setState(s) { S = upgrade(s); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
-    render, t, schedule, parseCSV,
+    render, t, schedule, parseCSV, closeModal, toast,
   };
 })();

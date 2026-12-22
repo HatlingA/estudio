@@ -11,7 +11,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const LAST = "estudio.lastSync";
 
-  let client = null, user = null, status = configured ? "signedout" : "off";
+  let ready = false, client = null, user = null, status = configured ? "signedout" : "off";
   let debounce = null, busy = false, again = false, message = "";
 
   // ---------- merge ----------
@@ -139,7 +139,8 @@
   function setStatus(s) {
     status = s;
     const dot = document.getElementById("sync-dot");
-    if (dot) { dot.className = "sync-dot " + s; dot.title = t("sync_" + s); dot.hidden = s === "off"; }
+    if (dot) { dot.className = "sync-dot " + s; dot.title = t("sync_" + s); dot.hidden = s === "off" || s === "signedout"; }
+    const sb = document.getElementById("signin"); if (sb) sb.hidden = s !== "signedout";
     if (document.getElementById("sync-box")) renderBox();
   }
   function lastSyncText() {
@@ -169,8 +170,9 @@
       }
       return;
     }
-    box.innerHTML = `<h3>${t("sync_title")}</h3>
-      <p class="sub">${t("sync_help")}</p>
+    const pop = !!box.closest("#modal");
+    box.innerHTML = `<h3>${t(pop ? "acct_title" : "sync_title")}</h3>
+      <p class="sub">${t(pop ? "acct_help" : "sync_help")}</p>
       <form id="auth-form" class="stack">
         <input name="email" type="email" autocomplete="email" placeholder="${t("email")}" required>
         <input name="password" type="password" autocomplete="current-password" placeholder="${t("password")}" minlength="8" required>
@@ -190,6 +192,8 @@
       if (res.error) message = res.error.message;
       else if (mode === "up" && !res.data.session) message = t("check_email");
       else message = "";
+      // Signed in from the pop-up: close it.
+      if (!res.error && res.data && res.data.session && document.querySelector("#modal #sync-box")) { E().closeModal(); E().toast(t("signed_in_toast")); return; }
       renderBox();
     });
   }
@@ -215,7 +219,7 @@
       // Arriving from a "reset password" email: open the new-password box on the cards page.
       if (_event === "PASSWORD_RECOVERY") { pwOpen = true; pwMsg = ""; if (location.hash !== "#cards") location.hash = "#cards"; }
       const was = user && user.id;
-      user = session ? session.user : null;
+      user = session ? session.user : null; ready = true;
       setStatus(user ? "ok" : "signedout");
       if (user && user.id !== was) syncNow();
       E().render();
@@ -274,7 +278,7 @@
   window.EstudioSync = {
     lookup, grade, coach,
     changed, syncNow, merge, renderBox,
-    needsSignIn: () => configured && !!client && !user,
+    needsSignIn: () => configured && !!client && ready && !user,
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
