@@ -1059,7 +1059,7 @@
         ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
-        <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || DEFAULT_NAME)}</a></div>
+        <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
         <p class="hint">${t("binaural_note")}</p></div>
       <div class="card" id="sync-box"></div>
@@ -1301,11 +1301,11 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
-        <div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div>${f.ex ? `<div class="note"><i>${esc(f.ex)}</i><br>${esc(f.exen)}</div>` : ""}<div class="note"><a data-act="save-frase">${t("save_it")}</a></div></div>
+        ${askName() ? `<form class="frase namebox" data-form="welcome-name"><label class="lab" for="wname">${t("welcome_name_q")}</label><input id="wname" name="name" autocomplete="given-name" autocapitalize="words" maxlength="40" placeholder="${t("welcome_name_ph")}"><p class="nb-hint">${t("welcome_name_hint")}</p></form>` : `<div class="frase"><span class="lab">${t("frase_label")}</span><div class="es">${esc(f.es)}</div><div class="en">${esc(f.en)}</div>${f.ex ? `<div class="note"><i>${esc(f.ex)}</i><br>${esc(f.exen)}</div>` : ""}<div class="note"><a data-act="save-frase">${t("save_it")}</a></div></div>`}
         <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button>${hint ? `<p class="hint">${hint}</p>` : ""}${needsSignIn() ? `<a class="signin-link" data-act="signin">${t("signin_link")}</a>` : ""}</div>
       </div></div></section>`;
   }
@@ -1324,7 +1324,15 @@
       <div class="row wrap"><button class="cta" data-act="signin">${t("create_or_sign")}</button><button class="btn" data-close>${t("ask_later")}</button></div>
       <p class="hint">${t("ask_hint")}</p>`);
   }
+  // First visit: the welcome page asks for your name (you can skip it). Asked only once.
+  const askName = () => !(S.settings.name || "").trim() && !S.settings.nameAsked;
   function vamos() {
+    const box = $("#wname");
+    if (box && askName()) {
+      const n = box.value.trim().slice(0, 40); box.blur();
+      if (n) S.settings.name = n;
+      S.settings.nameAsked = true; S.settings.at = Date.now(); save();
+    }
     const land = $(".land"); if (land) land.classList.add("leaving");
     setTimeout(() => { location.hash = "#home"; }, 550);
   }
@@ -1347,7 +1355,6 @@
     ["¡Qué bueno que viniste{n}!", "So glad you're here!"], ["¡Poco a poco se anda lejos{n}!", "Little by little, you go far!"],
     ["¡Ya merito es fin de semana{n}!", "The weekend's almost here!", "thu-fri"], ["¡Feliz fin de semana{n}!", "Happy weekend!", "weekend"],
   ];
-  const DEFAULT_NAME = "Amanda"; // shown until a name is saved in Settings
   let greetPick = null;
   function greeting(name) {
     const now = new Date(), h = now.getHours(), dow = now.getDay(), wk = isWeekend(now);
@@ -1363,7 +1370,7 @@
     const plants = weekend ? [] : dayPlants();
     const first = weekend ? -1 : STEPS.findIndex((s) => !day.blocks[s]);
     const fi = focusInfo(todaysFocusDow());
-    const name = (S.settings.name || "").trim() || DEFAULT_NAME;
+    const name = (S.settings.name || "").trim();
     const doc = (s, i) => {
       let sub = "";
       if (s === "cards") sub = counts.due + counts.new ? t("doc_cards", { due: counts.due, new: counts.new }) : t("doc_cards_none");
@@ -1585,6 +1592,7 @@
       setField(dayKey(), "logs", [...(getDay().logs || []), { id: uid(), at: Date.now(), mins, what: fd.get("what") || "other" }]);
       save(); closeModal(); toast(t("logged", { n: mins })); render(); return;
     }
+    if (kind === "welcome-name") { vamos(); return; }
     if (kind === "name") { S.settings.name = String(fd.get("name") || "").trim().slice(0, 40); S.settings.at = Date.now(); save(); closeModal(); render(); return; }
     if (kind === "word") {
       const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
@@ -1682,6 +1690,12 @@
   window.Coach.init({ S: () => S, save, esc, toast, render, getDay: () => getDay(), dayKey: () => dayKey(), setField: (f, v) => setField(dayKey(), f, v),
     hasCard, addFixCard, fmtKey: (k) => cap(fmtDate(fromKey(k), { weekday: "long", month: "long", day: "numeric" })) });
   window.LevelTest.init({ S: () => S, save, esc, toast, render, addStudy: (ms) => setField(dayKey(), "testMs", (getDay().testMs || 0) + ms) });
+  // Names used to default to Amanda (the site was built for her). Her devices, which already have study history,
+  // keep it as their saved name; anyone new gets asked on the welcome page. Runs once per device.
+  if (!S.settings.nameDone) {
+    if (!(S.settings.name || "").trim() && (S.log || []).length) { S.settings.name = "Amanda"; S.settings.at = Date.now(); }
+    S.settings.nameDone = true; save();
+  }
   checkTimers(true);
   render();
   setTimeout(oneTimeReset, 5000);

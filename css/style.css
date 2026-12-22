@@ -957,3 +957,8 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .signin-top[hidden] { display: none; }
 .land .go .signin-link { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 1px 6px rgba(0,0,0,.35); cursor: pointer; }
 #modal .acct h3 { margin-top: 0; }
+.land .namebox { margin: 0; }
+.land .namebox input { display: block; margin-top: 14px; width: min(420px, 100%); font-size: 22px; padding: 14px 18px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.65); background: rgba(255,255,255,.92); color: #1d3540; box-shadow: 0 6px 30px rgba(40,20,10,.18); }
+.land .namebox input::placeholder { color: #7b8c92; }
+.land .namebox input:focus { outline: 3px solid rgba(255,255,255,.55); outline-offset: 2px; }
+.land .namebox .nb-hint { color: rgba(255,255,255,.95); font-size: 15px; margin: 10px 2px 0; text-shadow: 0 1px 8px rgba(0,0,0,.25); }

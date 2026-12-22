@@ -149,6 +149,7 @@ window.I18N = {
     greenhouse: "Greenhouse", varieties: "{n} of {m} varieties", grown_on: "First grown {d}", not_found: "Not found yet",
     // sync
     sync_title: "Sync between devices",
+    welcome_name_q: "What's your name?", welcome_name_ph: "Your first name", welcome_name_hint: "So we can say hello. You can skip this.",
     top_signin: "Sign in", signin_link: "Sign in or create an account", create_or_sign: "Create account or sign in", acct_title: "Your account",
     acct_help: "Sign in, or create a free account, so your cards and progress are saved and follow you to any phone or computer.",
     ask_title: "Save your progress", ask_body: "Make a free account so your cards and progress are saved, even if you change phones or study on a computer. It takes a minute.",
@@ -306,6 +307,7 @@ window.I18N = {
     pl_grown: "creció", pl_growing: "creciendo", pl_next: "sigue", pl_later: "después",
     greenhouse: "Invernadero", varieties: "{n} de {m} variedades", grown_on: "Primera vez: {d}", not_found: "Por descubrir",
     sync_title: "Sincronizar dispositivos",
+    welcome_name_q: "¿Cómo te llamas?", welcome_name_ph: "Tu nombre", welcome_name_hint: "Para saludarte. Puedes saltarte esto.",
     top_signin: "Entrar", signin_link: "Inicia sesión o crea una cuenta", create_or_sign: "Crear cuenta o entrar", acct_title: "Tu cuenta",
     acct_help: "Inicia sesión o crea una cuenta gratis para que tus tarjetas y tu progreso se guarden y te sigan a cualquier celular o computadora.",
     ask_title: "Guarda tu progreso", ask_body: "Crea una cuenta gratis para que tus tarjetas y tu progreso se guarden, aunque cambies de celular o estudies en la computadora. Toma un minuto.",
