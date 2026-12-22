@@ -962,3 +962,30 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .land .namebox input::placeholder { color: #7b8c92; }
 .land .namebox input:focus { outline: 3px solid rgba(255,255,255,.55); outline-offset: 2px; }
 .land .namebox .nb-hint { color: rgba(255,255,255,.95); font-size: 15px; margin: 10px 2px 0; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+/* "You did it" sound picker */
+.yayrow { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.yayrow > span:first-child small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.yays { display: flex; flex-wrap: wrap; gap: 8px; }
+.yays .chip { border: 1.5px solid var(--hair); background: none; color: inherit; border-radius: 999px; padding: 7px 13px; font-size: 14px; }
+.yays .chip.on { border-color: var(--accent); background: var(--accentsoft); color: var(--accent); font-weight: 600; }
+/* All four steps done */
+.overlay.party { z-index: 50; justify-content: flex-start; padding: 0 18px 40px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--rosa) 85%, #2a0f1c) 0%, color-mix(in srgb, var(--terra) 80%, #2a140c) 55%, color-mix(in srgb, var(--gold) 75%, #2a1c08) 100%); overflow-x: hidden; }
+.party .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.party .confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; opacity: .9; transform: rotate(var(--r)); animation: fall 3s linear infinite; }
+@keyframes fall { 0% { transform: translateY(-20px) rotate(var(--r)); } 100% { transform: translateY(110vh) rotate(calc(var(--r) + 540deg)); } }
+.party-in { position: relative; max-width: 640px; width: 100%; padding-top: clamp(40px, 9vh, 90px); }
+.party-in .eyebrow { color: rgba(255,255,255,.85); letter-spacing: .08em; text-transform: uppercase; font-size: 13px; font-weight: 700; }
+.party-in h1 { font-size: clamp(42px, 9vw, 76px); line-height: 1; letter-spacing: -.03em; margin: 10px 0 6px; animation: pop .7s cubic-bezier(.2,1.6,.4,1) both; }
+.party-in .party-en { font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 22px; margin: 0 0 14px; opacity: .9; }
+.party-in .lede { color: rgba(255,255,255,.92); }
+.party-in h3 { margin: 26px 0 12px; font-size: 17px; }
+.party-plants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.party-plants figure { margin: 0; background: rgba(255,255,255,.16); border-radius: 18px; padding: 10px 6px 12px; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+.party-plants .pp svg { width: 100%; height: auto; max-height: 120px; }
+.party-plants figcaption { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.party-plants figcaption small { display: block; color: #fff3b0; font-weight: 700; margin-top: 3px; }
+.party-in .controls { margin-top: 28px; justify-content: center; gap: 12px; }
+.party-in .ghostbtn { color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.7); }
+@keyframes pop { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .party-plants { grid-template-columns: repeat(2, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .party .confetti { display: none; } .party-in h1, .party-plants figure { animation: none; } }

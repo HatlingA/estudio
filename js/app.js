@@ -296,7 +296,7 @@
     if (changedAny) save();
     if (finished && !silent) {
       lastRing = { id: finished, t: Date.now() };
-      window.Sound.stopBg(); window.Sound.alarmStart(() => renderOverlays()); onFinished(finished);
+      window.Sound.stopBg(); window.Sound.alarmStart(() => renderOverlays(), getDay().blocks[finished] ? (allDone() ? "big" : true) : false); onFinished(finished);
     }
     return finished;
   }
@@ -347,8 +347,44 @@
     if (isWeekend(new Date())) { toast(t("weekend_time_up")); render(); return; }
     const next = STEPS.find((s) => !getDay().blocks[s]);
     if (id === "reading" && !getDay().blocks.reading) { toast(t("reading_need_more", { n: MIN_WORDS - getDay().chunks })); return; }
+    if (!next) { celebrate(); return; }
     if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, idea: Math.floor(Math.random() * 1000) }; ensureTick(); }
     if (route().page !== "today" && route().page !== "review") location.hash = "#today";
+  }
+  const allDone = () => !isWeekend(new Date()) && STEPS.every((s) => getDay().blocks[s]);
+  // A step finished some other way than its timer running out (reading's 5th word saved after the time was up,
+  // or "Mark done"): the same "you did it" sound, then the break and the next step, like any other step.
+  function finishLive(id) {
+    closeModal(); window.Sound.alarmStop(); window.Sound.yay(undefined, allDone());
+    onFinished(id); render();
+    if (breakState) ensureTick();
+  }
+  // ---------- all four steps done: a celebration with today's plants (once a day) ----------
+  let partyOn = false;
+  function celebrate() {
+    const d = getDay(); if (d.party || !allDone()) return;
+    setField(dayKey(), "party", Date.now()); save();
+    partyOn = true; breakState = null; focusOn = false;
+    $("#toast").classList.remove("show"); // the new plants are on the celebration screen
+    renderParty();
+  }
+  function renderParty() {
+    const el = $("#party"); if (!el) return;
+    el.classList.toggle("on", partyOn); if (partyOn) document.body.classList.add("locked");
+    if (!partyOn) { el.innerHTML = ""; return; }
+    const name = (S.settings.name || "").trim(), mins = Math.round(studyMs(dayKey()) / MIN), { cur } = streaks();
+    const cols = ["var(--rosa)", "var(--gold)", "var(--jade)", "var(--blue)", "var(--terra)", "#fff"];
+    const bits = Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${cols[i % cols.length]};animation-delay:${((i * 0.27) % 2.4).toFixed(2)}s;animation-duration:${(2.6 + (i % 5) * 0.35).toFixed(2)}s;--r:${(i * 47) % 360}deg"></i>`).join("");
+    el.innerHTML = `<div class="confetti" aria-hidden="true">${bits}</div>
+      <div class="party-in">
+        <p class="eyebrow">${t("party_eyebrow")}</p>
+        <h1>${esc(name ? t("party_title_n", { name }) : t("party_title"))}</h1>
+        <p class="party-en">${t("party_sub")}</p>
+        <p class="lede">${t(cur === 1 ? "party_body1" : "party_body", { n: mins, s: cur })}</p>
+        <h3>${t("party_plants")}</h3>
+        <div class="party-plants">${dayPlants().map((v, i) => `<figure style="animation-delay:${0.3 + i * 0.18}s"><div class="pp">${varietySvg(v, 1, bloomsFor(STEPS[i]))}</div><figcaption>${esc(plantName(v))}${S.garden[v.id] === dayKey() ? `<small>${t("party_new")}</small>` : ""}</figcaption></figure>`).join("")}</div>
+        <div class="controls"><a class="cta" href="#patio" data-act="party-close">${t("party_patio")}</a><button class="ghostbtn" data-act="party-close">${t("party_done")}</button></div>
+      </div>`;
   }
   function beginStep(id) {
     breakState = null; window.Sound.alarmStop();
@@ -592,7 +628,9 @@
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
-    window.Sound.setMuted(!!S.settings.mute);
+    window.Sound.setMuted(!!S.settings.mute); window.Sound.setYay(S.settings.yay || "fiesta");
+    // Finished all four on another device (or before this page was open): celebrate once when you come to Home or Today.
+    if ((r.page === "home" || r.page === "today") && !partyOn && allDone() && !getDay().party) setTimeout(celebrate, 300);
     renderOverlays();
     updatePlants();
     if (runningStep() || (breakState && !breakState.over) || roundState) ensureTick();
@@ -882,7 +920,7 @@
     const id = focusOn ? sessionStep() : null;
     const showFocus = !!id && id !== "cards" && !breakState && !getDay().blocks[id];
     f.classList.toggle("on", showFocus);
-    document.body.classList.toggle("locked", showFocus || !!breakState);
+    document.body.classList.toggle("locked", showFocus || !!breakState || partyOn);
     document.body.classList.toggle("session", showFocus || !!breakState || !!run);
     const tint = (sid) => `--c:var(--${{ cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[sid] || "terra"})`;
     if (showFocus) {
@@ -1060,6 +1098,7 @@
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
         <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
+        <div class="trow yayrow"><span>${t("yay_label")}<small>${t("yay_help")}</small></span><span class="yays">${window.Sound.YAYS.map((k) => `<button class="chip ${(S.settings.yay || "fiesta") === k ? "on" : ""}" data-act="pick-yay" data-k="${k}">▶ ${t("yay_" + k)}</button>`).join("")}</span></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
         <p class="hint">${t("binaural_note")}</p></div>
       <div class="card" id="sync-box"></div>
@@ -1301,7 +1340,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222c" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1502,7 +1541,7 @@
     if (qa.reading) {
       // A word you already have still counts: you found it in your book.
       d.chunks = (d.chunks || 0) + 1;
-      if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) setBlock("reading", true);
+      if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) { setBlock("reading", true); setTimeout(() => finishLive("reading"), 60); }
       msg = t("qa_added_reading", { w: esc(c.es), n: d.chunks });
     }
     save(); toast(msg);
@@ -1542,7 +1581,9 @@
     else if (act === "cards-more") moreCards();
     else if (act === "resume-cards") { cardActive(); startTimer("cards"); render(); }
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
-    else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); window.Sound.alarmStop(); render(); }
+    else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); finishLive(id); }
+    else if (act === "party-close") { partyOn = false; renderParty(); renderOverlays(); if (el.tagName !== "A") render(); }
+    else if (act === "pick-yay") { S.settings.yay = el.dataset.k; S.settings.at = Date.now(); save(); window.Sound.unlock(); window.Sound.setYay(el.dataset.k); if (S.settings.mute) toast(t("yay_muted")); else window.Sound.yay(el.dataset.k); renderCards(); }
     else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();
@@ -1601,7 +1642,7 @@
         const d = getDay(); d.chunks = (d.chunks || 0) + 1;
         const card = Object.values(S.cards).find((c) => norm(c.es) === norm(fd.get("es")));
         if (card) d.words = [...new Set([...(d.words || []), card.id])];
-        if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) setBlock("reading", true);
+        if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) { setBlock("reading", true); setTimeout(() => finishLive("reading"), 60); }
         save(); toast(t(res === "exists" ? "added_word_known" : "added_word", { n: d.chunks })); f.reset(); f.querySelector("input").focus();
         const hint = f.querySelector(".hint"); if (hint) hint.textContent = t("saved_n", { n: d.chunks, m: MIN_WORDS });
         if (!$("#focus").classList.contains("on")) { closeModal(); render(); } else { renderOverlays(); updatePlants(); }
