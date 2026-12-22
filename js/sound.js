@@ -78,16 +78,7 @@
   const tick = () => phrase([[74, 0, 2, .8], [69, .9, 2, .6]], { tempo: .36, vol: .08, len: 2.6 });
   const ENDING = [[50, 0], [57, 1, 1, .8], [66, 2, 1, .9], [64, 3, 1, .8], [62, 4, 1, .75], [57, 5, 1, .7], [61, 6, 3, .8], [50, 6, 4, .6], [69, 6.02, 4, .5]];
   function end() { phrase(ENDING, { tempo: .4, vol: .1, len: 3.6 }); if (!muted && navigator.vibrate) navigator.vibrate(120); }
-  // ---- "You did it!" sounds for finishing a step (pick one in Settings) ----
-  function voice(c, out, f, t0, dur, { type = "sine", vol = .1, attack = .01, release = .25, cutoff = 0, vib = 0 } = {}) {
-    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0);
-    if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = f * vib; l.connect(lg).connect(o.frequency); l.start(t0 + .12); l.stop(t0 + dur + release + .1); }
-    let node = o;
-    if (cutoff) { const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1; lp.frequency.setValueAtTime(cutoff * .35, t0); lp.frequency.linearRampToValueAtTime(cutoff, t0 + .05); lp.frequency.setTargetAtTime(cutoff * .55, t0 + .1, .3); o.connect(lp); node = lp; }
-    node.connect(g).connect(out);
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + attack); g.gain.setValueAtTime(vol, t0 + dur); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur + release);
-    o.start(t0); o.stop(t0 + dur + release + .05);
-  }
+  // ---- "You did it!": a marimba fiesta when you finish a step ----
   function bell(c, out, f, t0, vol) {
     [[1, 1], [2.76, .32], [5.4, .1], [8.93, .04]].forEach(([h, a]) => {
       const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * h;
@@ -102,33 +93,19 @@
       [0, .06, .12, .18, .24, .3, .36].forEach((t, i) => { bar(c, out, NOTE(91), t0 + .42 + t, .26 * (1 - i * .1)); bar(c, out, NOTE(96), t0 + .45 + t, .17 * (1 - i * .1)); });
       bar(c, out, NOTE(60), t0 + .42, .36); bar(c, out, NOTE(48), t0 + .42, .3);
     },
-    // trumpets: ta-ta-ta-DAAA
-    tada(c, out, t0) {
-      const b = (n, t, d, v = .06) => voice(c, out, NOTE(n), t0 + t, d, { type: "sawtooth", vol: v, attack: .02, release: .2, cutoff: NOTE(n) * 6, vib: d > .3 ? .007 : 0 });
-      b(67, 0, .09); b(67, .14, .09); b(67, .28, .09);
-      [72, 76, 79].forEach((n) => b(n, .44, .8, .045)); b(60, .44, .8, .045);
-      bell(c, out, NOTE(96), t0 + .46, .05);
-    },
     // a twinkle of bells running up, then a bright chord
     sparkle(c, out, t0) {
       [79, 84, 86, 88, 91, 96, 98, 100].forEach((n, i) => bell(c, out, NOTE(n), t0 + i * .065, .08));
       [84, 88, 91, 96].forEach((n) => bell(c, out, NOTE(n), t0 + .62, .07));
     },
-    // a video-game "level up"
-    arcade(c, out, t0) {
-      [72, 76, 79, 84, 88, 91].forEach((n, i) => voice(c, out, NOTE(n), t0 + i * .06, .05, { type: "square", vol: .04, attack: .003, release: .03 }));
-      for (let i = 0; i < 8; i++) voice(c, out, NOTE(i % 2 ? 96 : 91), t0 + .4 + i * .05, .04, { type: "square", vol: .035, attack: .002, release: .02 });
-      voice(c, out, NOTE(96), t0 + .82, .35, { type: "square", vol: .035, attack: .002, release: .25 });
-    },
   };
-  let yayKind = "fiesta";
-  // big = all four steps done: the sound, then a shower of bells, then the sound again a step higher.
-  function yay(kind = yayKind, big = false) {
+  // big = all four steps done: the fiesta, a shower of bells, then the fiesta again.
+  function yay(_kind, big = false) {
     const c = ac(); if (!c || muted) return;
     const out = c.createGain(); out.gain.value = .85; out.connect(room(c));
-    const t0 = c.currentTime + .04, play = YAY[kind] || YAY.fiesta;
-    play(c, out, t0);
-    if (big) { YAY.sparkle(c, out, t0 + 1.15); if (kind !== "sparkle") play(c, out, t0 + 2); }
+    const t0 = c.currentTime + .04;
+    YAY.fiesta(c, out, t0);
+    if (big) { YAY.sparkle(c, out, t0 + 1.15); YAY.fiesta(c, out, t0 + 2); }
     if (navigator.vibrate) navigator.vibrate([60, 40, 90]);
   }
   // Time's up: the phrase plays once (or the "you did it" sound when the step is done). Muting during it fades it out.
@@ -245,5 +222,5 @@
     try { const c = ac(); master.gain.cancelScheduledValues(c.currentTime); master.gain.setValueAtTime(master.gain.value, c.currentTime); master.gain.linearRampToValueAtTime(0, c.currentTime + .6); } catch (e) {}
     setTimeout(() => nodes.forEach((n) => { try { n.stop ? n.stop() : 0; n.disconnect && n.disconnect(); } catch (e) {} }), 700);
   }
-  window.Sound = { unlock: ac, start, pause, end, tick, yay, YAYS: Object.keys(YAY), setYay: (k) => { if (YAY[k]) yayKind = k; }, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "stream", "classical", "binaural"], _pump: (u) => bg && bg.pump && bg.pump(u) };
+  window.Sound = { unlock: ac, start, pause, end, tick, yay, alarmStart, alarmStop, setMuted, get ringing() { return !!alarm; }, get muted() { return muted; }, setBg, stopBg, get bg() { return bgKind; }, KINDS: ["off", "stream", "classical", "binaural"], _pump: (u) => bg && bg.pump && bg.pump(u) };
 })();

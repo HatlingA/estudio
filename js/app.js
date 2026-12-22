@@ -628,7 +628,7 @@
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
-    window.Sound.setMuted(!!S.settings.mute); window.Sound.setYay(S.settings.yay || "fiesta");
+    window.Sound.setMuted(!!S.settings.mute);
     // Finished all four on another device (or before this page was open): celebrate once when you come to Home or Today.
     if ((r.page === "home" || r.page === "today") && !partyOn && allDone() && !getDay().party) setTimeout(celebrate, 300);
     renderOverlays();
@@ -1098,7 +1098,6 @@
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
         <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
-        <div class="trow yayrow"><span>${t("yay_label")}<small>${t("yay_help")}</small></span><span class="yays">${window.Sound.YAYS.map((k) => `<button class="chip ${(S.settings.yay || "fiesta") === k ? "on" : ""}" data-act="pick-yay" data-k="${k}">▶ ${t("yay_" + k)}</button>`).join("")}</span></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
         <p class="hint">${t("binaural_note")}</p></div>
       <div class="card" id="sync-box"></div>
@@ -1340,7 +1339,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222c" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261222d" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1583,7 +1582,6 @@
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
     else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); finishLive(id); }
     else if (act === "party-close") { partyOn = false; renderParty(); renderOverlays(); if (el.tagName !== "A") render(); }
-    else if (act === "pick-yay") { S.settings.yay = el.dataset.k; S.settings.at = Date.now(); save(); window.Sound.unlock(); window.Sound.setYay(el.dataset.k); if (S.settings.mute) toast(t("yay_muted")); else window.Sound.yay(el.dataset.k); renderCards(); }
     else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();

@@ -962,12 +962,6 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .land .namebox input::placeholder { color: #7b8c92; }
 .land .namebox input:focus { outline: 3px solid rgba(255,255,255,.55); outline-offset: 2px; }
 .land .namebox .nb-hint { color: rgba(255,255,255,.95); font-size: 15px; margin: 10px 2px 0; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
-/* "You did it" sound picker */
-.yayrow { align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.yayrow > span:first-child small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
-.yays { display: flex; flex-wrap: wrap; gap: 8px; }
-.yays .chip { border: 1.5px solid var(--hair); background: none; color: inherit; border-radius: 999px; padding: 7px 13px; font-size: 14px; }
-.yays .chip.on { border-color: var(--accent); background: var(--accentsoft); color: var(--accent); font-weight: 600; }
 /* All four steps done */
 .overlay.party { z-index: 50; justify-content: flex-start; padding: 0 18px 40px; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--rosa) 85%, #2a0f1c) 0%, color-mix(in srgb, var(--terra) 80%, #2a140c) 55%, color-mix(in srgb, var(--gold) 75%, #2a1c08) 100%); overflow-x: hidden; }
 .party .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
