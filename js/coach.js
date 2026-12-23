@@ -13,6 +13,10 @@ window.Coach = (() => {
       claude: "Claude", you: "You",
       play: "Play again", show_en: "Show English", hide_en: "Hide English",
       mic_tap: "Tap and speak", mic_on: "Listening… tap when you're done", type_link: "Type instead", speak_link: "Speak instead",
+      dict_ph: "Tap Talk and speak, or type here…", mic_talk: "Talk", mic_pause: "Stop mic",
+      dict_hint: "Tap Talk and speak. Your words appear in the box, and you can tap in to fix or type anything. Nothing sends until you tap Send.",
+      dict_on: "Listening… fix any word in the box while you talk. Tap Send when your answer is ready.",
+      dict_kbd: "Tip: your keyboard's microphone button lets you dictate into the box too.",
       type_ph: "Escribe tu respuesta…", send: "Send", heard_nothing: "I didn't catch anything. Try again, a little closer to the mic.",
       mic_blocked: "The microphone is blocked. Allow it in your browser's settings, or type instead.",
       finish: "I'm done, show my corrections", reading_talk: "Claude is reading your conversation…",
@@ -45,6 +49,10 @@ window.Coach = (() => {
       claude: "Claude", you: "Tú",
       play: "Escuchar otra vez", show_en: "Ver en inglés", hide_en: "Ocultar inglés",
       mic_tap: "Toca y habla", mic_on: "Escuchando… toca cuando termines", type_link: "Mejor escribir", speak_link: "Mejor hablar",
+      dict_ph: "Toca Hablar y habla, o escribe aquí…", mic_talk: "Hablar", mic_pause: "Parar mic",
+      dict_hint: "Toca Hablar y habla. Tus palabras aparecen en el cuadro y puedes tocarlo para corregir o escribir lo que quieras. No se envía nada hasta que toques Enviar.",
+      dict_on: "Escuchando… corrige cualquier palabra en el cuadro mientras hablas. Toca Enviar cuando tu respuesta esté lista.",
+      dict_kbd: "Tip: el botón de micrófono de tu teclado también te deja dictar en el cuadro.",
       type_ph: "Escribe tu respuesta…", send: "Enviar", heard_nothing: "No escuché nada. Intenta otra vez, un poco más cerca del micrófono.",
       mic_blocked: "El micrófono está bloqueado. Permítelo en la configuración del navegador, o escribe.",
       finish: "Ya terminé, ver mis correcciones", reading_talk: "Claude está leyendo tu conversación…",
@@ -108,33 +116,52 @@ window.Coach = (() => {
 
   // ---------- listening: the browser writes down what you say ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, recOn = false, recText = "", recInterim = "", typeMode = false;
+  let rec = null, recOn = false, recInterim = "";
+  // Dictation goes into the answer box as you speak. You can tap into the box and fix or type words at any
+  // time, even while the mic is still listening; new words are added at the end. Nothing is sent until you tap Send.
+  let draft = "", dictated = false;
+  function box() { return document.getElementById("co-input"); }
+  function addWords(words) {
+    words = String(words || "").trim(); if (!words) return;
+    const el = box(); if (el) draft = el.value;
+    draft = (draft.replace(/\s+$/, "") + (draft.trim() ? " " : "") + words).replace(/^\s+/, "");
+    dictated = true;
+    if (el) { const atEnd = document.activeElement !== el || el.selectionStart >= el.value.length; el.value = draft; if (atEnd) el.scrollTop = el.scrollHeight; }
+  }
+  function showInterim() { const el = document.getElementById("co-interim"); if (el) el.textContent = recInterim; }
   function recStart() {
     delete errs.talk;
     if (window.speechSynthesis) speechSynthesis.cancel();
-    recText = ""; recInterim = ""; recOn = true;
+    recInterim = ""; recOn = true;
     rec = new SR(); rec.lang = "es-MX"; rec.continuous = true; rec.interimResults = true;
-    let base = "";
+    let done = 0; // results already added to the box (counted again from 0 when the phone restarts listening)
     rec.onresult = (e) => {
-      let fin = "", mid = "";
-      for (let i = 0; i < e.results.length; i++) { const r = e.results[i]; if (r.isFinal) fin += r[0].transcript + " "; else mid += r[0].transcript; }
-      recText = (base + fin).replace(/\s+/g, " ").trim(); recInterim = mid;
-      const live = document.getElementById("co-live"); if (live) live.innerHTML = `${esc(recText)} <i>${esc(recInterim)}</i>`;
+      let mid = "";
+      for (let i = done; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal && i === done) { addWords(r[0].transcript); done = i + 1; } else if (!r.isFinal) mid += r[0].transcript;
+      }
+      recInterim = mid; showInterim();
     };
     rec.onerror = (e) => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { errs.talk = "mic_blocked"; recOn = false; api.render(); } };
     // Phones stop listening after a pause; keep going until you tap the button again.
-    rec.onend = () => { if (recOn) { base = recText + " "; try { rec.start(); } catch (e) { /* already running */ } } };
+    rec.onend = () => { if (recOn) { done = 0; addWords(recInterim); recInterim = ""; showInterim(); try { rec.start(); } catch (e) { /* already running */ } } };
     try { rec.start(); } catch (e) { errs.talk = "mic_blocked"; recOn = false; }
     api.render();
   }
-  function recStop(send) {
+  function recStop() {
     if (!recOn) return;
     recOn = false;
     try { rec.stop(); } catch (e) { /* ignore */ }
-    const text = (recText + " " + recInterim).replace(/\s+/g, " ").trim();
-    if (!send) return;
-    if (!text) { errs.talk = "heard_nothing"; api.render(); return; }
-    sendTurn(text, false);
+    addWords(recInterim); recInterim = "";
+  }
+  function sendDraft() {
+    const el = box(); if (el) draft = el.value;
+    if (recOn) { recStop(); const e2 = box(); if (e2) draft = e2.value; }
+    const v = draft.replace(/\s+/g, " ").trim();
+    if (!v) { errs.talk = "heard_nothing"; api.render(); return; }
+    const wasDictated = dictated; draft = ""; dictated = false;
+    sendTurn(v, !wasDictated);
   }
   function stopAll() { if (window.speechSynthesis) speechSynthesis.cancel(); recStop(false); }
   addEventListener("hashchange", stopAll);
@@ -187,17 +214,17 @@ window.Coach = (() => {
       return `${who}<div class="msg cl"><p lang="es">${esc(m.es)}</p>${showEn.has(i) ? `<p class="en">${esc(m.en)}</p>` : ""}
         <div class="meta"><a data-co="play" data-i="${i}">${ICON.spk}${tr("play")}</a><a data-co="en" data-i="${i}">${tr(showEn.has(i) ? "hide_en" : "show_en")}</a></div></div>`;
     }).join("");
-    const live = recOn ? `${last !== "me" ? `<div class="who r">${tr("you")}</div>` : ""}<div class="msg me live" id="co-live">${esc(recText)} <i>${esc(recInterim)}</i></div>` : "";
+    const live = "";
     const dots = busy === "talk" ? `${last !== "cl" ? `<div class="who">${tr("claude")}</div>` : ""}<div class="msg cl co-dots"><span></span><span></span><span></span></div>` : "";
     let below;
     if (t.fb) below = feedbackCard(t.fb, kind) + `<p class="hint center"><a data-co="again">${tr("again")}</a></p>`;
     else {
-      const canTalk = !!SR && !typeMode;
-      const controls = busy ? "" : canTalk
-        ? `<div class="talk"><button class="micbig ${recOn ? "on" : ""}" data-co="mic" aria-label="${tr(recOn ? "mic_on" : "mic_tap")}">${recOn ? ICON.stop : ICON.mic}</button>
-            <p class="hint">${tr(recOn ? "mic_on" : "mic_tap")}</p>${recOn ? "" : `<a class="hint" data-co="type">${tr("type_link")}</a>`}</div>`
-        : `<div class="co-type"><textarea id="co-input" rows="3" lang="es" placeholder="${tr("type_ph")}"></textarea>
-            <div class="co-type-row"><button class="btn" data-co="send">${tr("send")}</button>${SR ? `<a class="hint" data-co="speak">${tr("speak_link")}</a>` : ""}</div></div>`;
+      // One answer box: speak into it, type into it, fix words in it, then Send.
+      const controls = busy ? "" : `<div class="co-type co-dict"><textarea id="co-input" rows="4" lang="es" placeholder="${tr(SR ? "dict_ph" : "type_ph")}">${esc(draft)}</textarea>
+          <p class="co-interim" id="co-interim">${esc(recInterim)}</p>
+          <div class="co-type-row">${SR ? `<button class="micbtn ${recOn ? "on" : ""}" data-co="mic" aria-label="${tr(recOn ? "mic_on" : "mic_tap")}">${recOn ? ICON.stop : ICON.mic}<span>${tr(recOn ? "mic_pause" : "mic_talk")}</span></button>` : ""}
+            <button class="cta" data-co="send">${tr("send")}</button></div>
+          <p class="hint">${tr(SR ? (recOn ? "dict_on" : "dict_hint") : "dict_kbd")}</p></div>`;
       const meTurns = msgs.filter((m) => m.r === "me").length;
       below = `${controls}${errBox("talk")}
         ${busy === "finish" ? `<p class="hint center co-wait">${tr("reading_talk")}</p>` : meTurns >= 2 && !recOn && busy !== "talk" ? `<button class="done-btn" data-co="finish">${tr("finish")}</button>` : ""}`;
@@ -333,13 +360,8 @@ window.Coach = (() => {
     const b = e.target.closest("[data-co]"); if (!b || !api) return;
     const act = b.dataset.co, i = Number(b.dataset.i);
     if (act === "start") { if (task) claudeTurn(); }
-    else if (act === "mic") { if (recOn) recStop(true); else recStart(); }
-    else if (act === "type") { typeMode = true; api.render(); const t = document.getElementById("co-input"); if (t) t.focus(); }
-    else if (act === "speak") { typeMode = false; api.render(); }
-    else if (act === "send") {
-      const t = document.getElementById("co-input"), v = t ? t.value.trim() : "";
-      if (v && task) sendTurn(v, true);
-    }
+    else if (act === "mic") { const el = box(); if (el) draft = el.value; if (recOn) { recStop(); api.render(); } else recStart(); }
+    else if (act === "send") { if (task) sendDraft(); }
     else if (act === "play") { const m = talkOf(task.kind).msgs[i]; if (m) speak(m.es); }
     else if (act === "en") { showEn.has(i) ? showEn.delete(i) : showEn.add(i); api.render(); }
     else if (act === "finish") finishTalk();
@@ -356,8 +378,9 @@ window.Coach = (() => {
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && e.target.id === "co-input") { e.preventDefault(); const v = e.target.value.trim(); if (v && task) sendTurn(v, true); }
+    if (e.key === "Enter" && !e.shiftKey && e.target.id === "co-input" && !("ontouchstart" in window)) { e.preventDefault(); if (task) sendDraft(); }
   });
+  document.addEventListener("input", (e) => { if (e.target.id === "co-input") draft = e.target.value; });
   document.addEventListener("input", (e) => {
     const kind = e.target.dataset && e.target.dataset.coCount; if (!kind) return;
     const wc = e.target.parentElement.querySelector("[data-co-wc]"); if (wc) wc.textContent = count(kind, e.target.value);
