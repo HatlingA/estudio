@@ -506,7 +506,7 @@
       const h = verbHistory(v.inf); const recentStruggle = h.struggles.filter((s) => s.t > Date.now() - 30 * DAY).length;
       return [recentStruggle * 3 + (h.times ? 0 : 2) + (h.last ? Math.min(2, (Date.now() - fromKey(h.last)) / (14 * DAY)) : 0) + r() * 2.5, v.inf];
     }).sort((a, b) => b[0] - a[0]);
-    return scored.slice(0, 3).map((x) => x[1]);
+    return scored.slice(0, 5).map((x) => x[1]);
   }
 
   // ---------- struggles → flashcards ----------
@@ -768,28 +768,42 @@
       <p class="hint">${t("recall_note")}</p></div>`;
   }
 
-  // ----- My 3 verbs: little sentences to say out loud, tap a blank to peek at the answer -----
-  const DRILL_TENSES = [["pres", "Presente", "Hoy"], ["pret", "Pretérito", "Ayer"], ["imp", "Imperfecto", "Antes"], ["subj", "Subjuntivo", "Ojalá que"]];
+  // ----- My 5 verbs: little sentences to say out loud, tap a blank to peek at the answer -----
+  const DRILL_TENSES = [["pres", "Presente", "Hoy"], ["pret", "Pretérito", "Ayer"], ["imp", "Imperfecto", "Antes"], ["fut", "Futuro", "Mañana"],
+    ["cond", "Condicional", "En otra vida"], ["subj", "Subjuntivo", "Ojalá que"], ["cmd", "Mandatos", "¡Ándale!"]];
   const THIRD = ["él", "ella", "usted", "mi mamá", "Lupita", "Memo", "Sofía", "Diego", "mi vecina", "el maestro"];
   const THIRD_PL = ["ellos", "ellas", "ustedes", "mis amigos", "mis papás", "los niños"];
   const drillSt = { v: 0, t: 0, open: new Set() };
+  // The lines to say for one verb and tense: [cue, who, answer]
+  function drillLines(inf, v, tk, cue) {
+    if (tk === "cmd") {
+      if (!v) return ["tú", "no · tú", "usted", "no · usted", "nosotros", "ustedes"].map((w) => ["¡", w, ""]);
+      return [["¡", "tú", v.cmd[0]], ["¡No", "tú", v.neg[0]], ["¡", "usted", v.cmd[1]], ["¡No", "usted", v.neg[1]], ["¡", "nosotros", v.cmd[2]], ["¡", "ustedes", v.cmd[3]]];
+    }
+    const r = rng(hashStr(dayKey() + inf + tk));
+    const who = ["yo", "tú", THIRD[Math.floor(r() * THIRD.length)], "nosotros", THIRD_PL[Math.floor(r() * THIRD_PL.length)]];
+    return who.map((w, p) => [cue, w, v ? v.forms[tk][p] : ""]);
+  }
   function drill() {
     const vs = (getDay().verbs || []).filter(Boolean);
     if (!vs.length) return `<p class="hint">${t("drill_none")}</p>`;
     if (drillSt.v >= vs.length) drillSt.v = 0;
     const inf = vs[drillSt.v], v = window.VERBS.find(inf), [tk, tname, cue] = DRILL_TENSES[drillSt.t];
-    const r = rng(hashStr(dayKey() + inf + tk));
-    const who = ["yo", "tú", THIRD[Math.floor(r() * THIRD.length)], "nosotros", THIRD_PL[Math.floor(r() * THIRD_PL.length)]];
+    const lines = drillLines(inf, v, tk, cue);
     const key = (p) => `${inf}|${tk}|${p}`;
-    const allOpen = v && who.every((_, p) => drillSt.open.has(key(p)));
+    const allOpen = v && lines.every((_, p) => drillSt.open.has(key(p)));
     const last = drillSt.t === DRILL_TENSES.length - 1;
     const nextLbl = !last ? DRILL_TENSES[drillSt.t + 1][1] : vs.length > 1 ? vs[(drillSt.v + 1) % vs.length] : DRILL_TENSES[0][1];
+    const odd = v && tk === "cmd" && v.noCmd;
     return `<div class="drill">
       ${vs.length > 1 ? `<div class="dpills">${vs.map((x, i) => `<button class="pill ${i === drillSt.v ? "on" : ""}" data-act="drill-v" data-n="${i}">${esc(x)}</button>`).join("")}</div>` : ""}
       <div class="dhead"><b>${esc(inf)}</b>${v ? `<span>${esc(v.en)}</span>` : ""}</div>
       <div class="dtenses">${DRILL_TENSES.map(([k, name, c], i) => `<button class="${i === drillSt.t ? "on" : ""}" data-act="drill-t" data-n="${i}">${name}<small>${c.toLowerCase()}</small></button>`).join("")}</div>
-      <div class="dlines">${who.map((w, p) => { const open = v && drillSt.open.has(key(p));
-        return `<button class="dline" ${v ? `data-act="peek" data-k="${esc(key(p))}"` : "disabled"}><em>${esc(cue)}</em> ${esc(w)} <span class="blank ${open ? "show" : ""}">${open ? esc(v.forms[tk][p]) : ""}</span></button>`; }).join("")}</div>
+      ${odd ? `<p class="hint">${t("cmd_odd")}</p>` : ""}
+      <div class="dlines">${lines.map(([c, w, form], p) => { const open = v && drillSt.open.has(key(p));
+        const blank = `<span class="blank ${open ? "show" : ""}">${open ? esc(form) : ""}</span>`;
+        const body = tk === "cmd" ? `<em>(${esc(w.replace("no · ", ""))})</em> ${c === "¡No" ? "¡No " : "¡"}${blank}!` : `<em>${esc(c)}</em> ${esc(w)} ${blank}`;
+        return `<button class="dline" ${v ? `data-act="peek" data-k="${esc(key(p))}"` : "disabled"}>${body}</button>`; }).join("")}</div>
       <div class="dfoot"><span class="hint">${v ? t("drill_tip") : t("drill_unknown")}${v ? ` <a data-act="peek-all">${t(allOpen ? "hide_all" : "show_all")}</a>` : ""}</span>
         <button class="btn" data-act="drill-next">${t("drill_next", { x: esc(nextLbl) })} →</button></div>
     </div>`;
@@ -800,13 +814,117 @@
     else if (act === "drill-t") drillSt.t = Number(el.dataset.n);
     else if (act === "peek") { const k = el.dataset.k; drillSt.open.has(k) ? drillSt.open.delete(k) : drillSt.open.add(k); }
     else if (act === "peek-all") {
-      const ks = [0, 1, 2, 3, 4].map((p) => `${inf}|${tk}|${p}`), all = ks.every((k) => drillSt.open.has(k));
+      const n = tk === "cmd" ? 6 : 5, ks = Array.from({ length: n }, (_, p) => `${inf}|${tk}|${p}`), all = ks.every((k) => drillSt.open.has(k));
       ks.forEach((k) => (all ? drillSt.open.delete(k) : drillSt.open.add(k)));
     } else if (act === "drill-next") {
       if (drillSt.t < DRILL_TENSES.length - 1) drillSt.t++; else { drillSt.t = 0; drillSt.v = (drillSt.v + 1) % Math.max(1, vs.length); }
     }
     // redraw only the practice card, so nothing else on the page jumps
     $$(".drill").forEach((d) => { d.outerHTML = drill(); });
+  }
+
+  // ----- Fill in the blanks: type the verb form. Round 1 goes verb by verb (the tense is named), then any
+  // misses come back once; a mixed round makes you work out the tense from the sentence. A form you miss
+  // twice becomes a flashcard. Progress is kept on this device for the day. -----
+  const QZ_KEY = "estudio.vquiz";
+  const QZ_CUES = {
+    pres: ["Todos los días,", "Casi siempre,", "Los lunes,"], pret: ["Ayer", "Anoche", "El sábado pasado,"],
+    imp: ["Antes, siempre", "En aquel entonces, siempre"], fut: ["Dentro de diez años,", "Algún día", "El próximo año,"],
+    cond: ["En otra vida,", "Con más tiempo,"], subj: ["Ojalá que", "Es importante que", "Es posible que"],
+  };
+  const QZ_VOC = [["Memo,", "Sofía,", "Oye,"], ["Señora,", "Don Javier,"], ["Todos juntos:", "Ándale,"], ["Niños,", "Chicos,"]];
+  const capFirst = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  const plainEs = (x) => norm(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  function qzQuestion(v, tk, r) {
+    const pick = (a) => a[Math.floor(r() * a.length)];
+    const ctxFor = (plural) => (Array.isArray(v.ctx) ? v.ctx[plural ? 1 : 0] : v.ctx);
+    if (tk === "cmd" || tk === "neg") {
+      const p = Math.floor(r() * 4), ans = v[tk][p];
+      return { inf: v.inf, tk, p, ans, before: `${pick(QZ_VOC[p])} ¡${tk === "neg" ? "No " : ""}`, after: ` ${ctxFor(p >= 2)}!`, who: window.VERBS.CMD_PERSONS[p] };
+    }
+    const p = Math.floor(r() * 5), who = ["yo", "tú", pick(THIRD), "nosotros", pick(THIRD_PL)][p];
+    return { inf: v.inf, tk, p, ans: v.forms[tk][p], before: capFirst(`${pick(QZ_CUES[tk])} ${who} `), after: ` ${ctxFor(p >= 3)}.`, who: window.VERBS.PERSONS[p] };
+  }
+  function qzTenses(v) { return ["pres", "pret", "imp", "fut", "cond", "subj", ...(v.noCmd ? [] : ["cmd", "neg"])]; }
+  function qzBuild(verbs, seed, mixed) {
+    const r = rng(seed), out = [];
+    if (!mixed) for (const v of verbs) {
+      const pool = qzTenses(v).sort(() => r() - 0.5).slice(0, 3);
+      for (const tk of pool) out.push(qzQuestion(v, tk, r));
+    } else for (let i = 0; i < 8; i++) { const v = verbs[Math.floor(r() * verbs.length)]; const pool = qzTenses(v); out.push(qzQuestion(v, pool[Math.floor(r() * pool.length)], r)); }
+    return out;
+  }
+  function qzState() {
+    const verbs = (getDay().verbs || []).filter(Boolean).map((x) => window.VERBS.find(x)).filter(Boolean);
+    const sig = dayKey() + "|" + verbs.map((v) => v.inf).join(",");
+    let st = null; try { st = JSON.parse(localStorage.getItem(QZ_KEY) || "null"); } catch (e) { st = null; }
+    if (!st || st.sig !== sig) {
+      if (!verbs.length) return { verbs, st: null };
+      const seed = hashStr(sig) + ((st && st.sig === sig && st.seed) || 0);
+      st = { sig, seed: 0, phase: "r1", qs: qzBuild(verbs, seed, false), i: 0, res: [], first: { right: 0, total: 0 }, miss: {} };
+      localStorage.setItem(QZ_KEY, JSON.stringify(st));
+    }
+    return { verbs, st };
+  }
+  const qzSave = (st) => localStorage.setItem(QZ_KEY, JSON.stringify(st));
+  const qzLabel = (q) => `${q.tk === "cmd" ? t("cmd_do") : q.tk === "neg" ? t("cmd_dont") : tenseName(q.tk)} · ${q.who}`;
+  function quiz() {
+    const { verbs, st } = qzState();
+    if (!verbs.length) return `<div class="quiz"><p class="hint">${t("qz_none")}</p></div>`;
+    const mixed = st.phase === "mix" || st.phase === "mixx", retry = st.phase === "r1x" || st.phase === "mixx";
+    const title = { r1: t("qz_r1"), r1x: t("qz_retry"), mix: t("qz_mix"), mixx: t("qz_retry") }[st.phase];
+    if (st.phase === "done") return `<div class="quiz"><div class="qz-end"><b>${t("qz_done")}</b><p>${t("qz_done_score", st.first)}</p>
+      <button class="btn" data-act="qz-new">${t("qz_new")}</button></div></div>`;
+    if (st.i >= st.qs.length) {
+      // end of a round: the score, then the next part
+      const right = st.res.filter((x) => x !== "no").length, misses = st.qs.filter((_, i) => st.res[i] === "no").length;
+      const next = misses && !retry ? ["qz-retry", t("qz_try_again", { n: misses })] : st.phase === "r1" || st.phase === "r1x" ? ["qz-mix", t("qz_go_mix")] : ["qz-finish", t("qz_finish")];
+      return `<div class="quiz"><div class="qz-end"><b>${title}</b><p class="qz-score">${t("qz_score", { n: right, m: st.qs.length })}</p>
+        ${retry && misses ? `<p class="hint">${t("qz_to_cards")}</p>` : ""}<button class="cta" data-act="${next[0]}">${next[1]} →</button></div></div>`;
+    }
+    const q = st.qs[st.i], done = st.res[st.i], shown = !mixed || done;
+    const fb = !done ? "" : done === "ok" ? `<p class="qz-fb ok">${t("qz_right")}</p>` : done === "accent" ? `<p class="qz-fb almost">${t("qz_accent", { a: esc(q.ans) })}</p>`
+      : `<p class="qz-fb no">${t("qz_wrong", { a: esc(q.ans) })}</p>`;
+    return `<div class="quiz"><div class="qz-top"><span>${title}</span><span>${st.i + 1} / ${st.qs.length}</span></div>
+      <div class="qz-bar"><i style="width:${Math.round((st.i / st.qs.length) * 100)}%"></i></div>
+      <p class="qz-tag">${shown ? esc(qzLabel(q)) : t("qz_which")}</p>
+      <form class="qz-q" data-form="qz"><p class="qz-s">${esc(q.before)}<input name="a" class="qz-in ${done || ""}" value="${done ? esc(st.typed || "") : ""}" ${done ? "disabled" : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${t("qz_aria")}"> <span class="qz-inf">(${esc(q.inf)})</span>${esc(q.after)}</p>
+      ${fb}<div class="row">${done ? `<button type="button" class="cta" data-act="qz-next">${t("qz_next")} →</button>` : `<button class="cta">${t("qz_check")}</button>`}</div></form>
+      <p class="hint">${t("qz_tip")}</p></div>`;
+  }
+  function qzRedraw(focus) {
+    $$(".quiz").forEach((d) => { d.outerHTML = quiz(); });
+    if (focus) { const el = $(".quiz .qz-in:not([disabled])") || $(".quiz [data-act=qz-next], .quiz .qz-end button"); if (el) el.focus({ preventScroll: true }); }
+  }
+  function qzCheck(typed) {
+    const { st } = qzState(); if (!st || st.i >= st.qs.length || st.res[st.i]) return;
+    const q = st.qs[st.i];
+    let a = norm(typed).replace(/[¡!.,]/g, "").trim(); if (q.tk === "neg") a = a.replace(/^no\s+/, "");
+    if (!a) return;
+    const ok = [q.ans, ...(q.inf === "ir" && q.tk === "cmd" && q.p === 2 ? ["vayamos"] : [])];
+    const res = ok.some((x) => norm(x) === a) ? "ok" : ok.some((x) => plainEs(x) === plainEs(a)) ? "accent" : "no";
+    st.res[st.i] = res; st.typed = typed;
+    if (st.phase === "r1" || st.phase === "mix") { st.first.total++; if (res !== "no") st.first.right++; }
+    if (res === "no") {
+      const k = `${q.inf}|${q.tk}|${q.p}`; st.miss[k] = (st.miss[k] || 0) + 1;
+      if (st.miss[k] === 2) {
+        // missed twice: it goes to the flashcards
+        const en = `${q.inf} · ${q.who} · ${q.tk === "cmd" ? t("cmd_do") : q.tk === "neg" ? t("cmd_dont") : tenseName(q.tk)}`;
+        const added = addCard({ en, es: q.tk === "neg" ? "no " + q.ans : q.ans, ex: `${q.before}${q.ans}${q.after}`, tag: "verbos" });
+        if (q.tk !== "cmd" && q.tk !== "neg") S.struggles.push({ t: Date.now(), kind: "verb", inf: q.inf, tense: q.tk, person: q.p, form: q.ans });
+        save(); if (added === "ok") toast(t("qz_carded", { a: esc(q.ans) }));
+      }
+    }
+    qzSave(st); qzRedraw(true);
+  }
+  function qzMove(act) {
+    const { verbs, st } = qzState(); if (!st) return;
+    if (act === "qz-next") { st.i++; st.typed = ""; }
+    else if (act === "qz-retry") { st.qs = st.qs.filter((_, i) => st.res[i] === "no"); st.phase = st.phase === "r1" ? "r1x" : "mixx"; st.i = 0; st.res = []; }
+    else if (act === "qz-mix") { st.phase = "mix"; st.qs = qzBuild(verbs, st.seed * 7919 + hashStr(st.sig) + 1, true); st.i = 0; st.res = []; }
+    else if (act === "qz-finish") st.phase = "done";
+    else if (act === "qz-new") { st.seed = (st.seed || 0) + 1; st.phase = "r1"; st.qs = qzBuild(verbs, hashStr(st.sig) + st.seed * 104729, false); st.i = 0; st.res = []; st.first = { right: 0, total: 0 }; }
+    qzSave(st); qzRedraw(true);
   }
 
   function paperNote(txt) { return txt ? `<p class="paper"><b>${t("by_hand")}</b> ${txt}</p>` : ""; }
@@ -822,11 +940,12 @@
       const vs = day.verbs || [];
       return `<div class="vsecs">
         <section class="vsec"><h3><span>1</span>${t("vs_pick")}</h3>
-          <form class="verbs3" data-form="verbs">${[0, 1, 2].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
+          <form class="verbs3" data-form="verbs">${[0, 1, 2, 3, 4].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
           <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
           <div class="vacts"><button class="pill" data-act="choose-verbs">${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></div></section>
         <section class="vsec"><h3><span>2</span>${t("vs_practice")}</h3><p class="vhow">${t("verbs_how")}</p>${drill()}</section>
-        <section class="vsec"><h3><span>3</span>${t("struggle_label")}</h3>${struggleBox()}${paperNote(t("paper_verbs"))}</section>
+        <section class="vsec"><h3><span>3</span>${t("qz_title")}</h3><p class="vhow">${t("qz_how")}</p>${quiz()}</section>
+        <section class="vsec"><h3><span>4</span>${t("struggle_label")}</h3>${struggleBox()}${paperNote(t("paper_verbs"))}</section>
       </div>`;
     }
     // focus
@@ -1197,7 +1316,10 @@
     const P = window.VERBS.PERSONS;
     return `<div class="chart"><h3>${esc(v.inf)} <span class="dim">${esc(v.en)}</span></h3>
       <div class="tablewrap"><table><thead><tr><th></th>${window.VERBS.TENSES.map((tn) => `<th>${esc(tenseName(tn))}</th>`).join("")}</tr></thead>
-      <tbody>${P.map((p, i) => `<tr><th>${esc(p)}</th>${window.VERBS.TENSES.map((tn) => `<td>${esc(v.forms[tn][i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+      <tbody>${P.map((p, i) => `<tr><th>${esc(p)}</th>${window.VERBS.TENSES.map((tn) => `<td>${esc(v.forms[tn][i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <h4 class="cmdh">${t("chart_cmds")}</h4>${v.noCmd ? `<p class="hint">${t("cmd_odd")}</p>` : ""}
+      <div class="tablewrap"><table class="cmdtable"><thead><tr><th></th><th>${t("cmd_do")}</th><th>${t("cmd_dont")}</th></tr></thead>
+      <tbody>${window.VERBS.CMD_PERSONS.map((p, i) => `<tr><th>${esc(p)}</th><td>¡${esc(v.cmd[i])}!</td><td>¡No ${esc(v.neg[i])}!</td></tr>`).join("")}</tbody></table></div></div>`;
   }
   // Opening a cheat sheet from another page (a study step, the level test...) remembers where you came from,
   // so the sheet can show a "Back to ..." button at the top.
@@ -1373,7 +1495,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223g" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223h" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1604,6 +1726,7 @@
     else if (act === "enter-focus") { focusOn = true; render(); }
     else if (act === "exit-focus") exitFocus();
     else if (["drill-v", "drill-t", "peek", "peek-all", "drill-next"].includes(act)) drillMove(act, el);
+    else if (["qz-next", "qz-retry", "qz-mix", "qz-finish", "qz-new"].includes(act)) qzMove(act);
     else if (act === "pause") { pauseTimer(id); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id === "reading"; render(); }
     else if (act === "timer-min" || act === "timer-max") {
@@ -1662,6 +1785,7 @@
     e.preventDefault();
     const fd = new FormData(f), kind = f.dataset.form;
     if (kind === "qa") { qaLookup(fd.get("q")); return; }
+    if (kind === "qz") { qzCheck(String(fd.get("a") || "")); return; }
     if (kind === "log") {
       const mins = Math.round(Number(fd.get("mins"))); if (!(mins > 0 && mins <= 600)) return;
       setField(dayKey(), "logs", [...(getDay().logs || []), { id: uid(), at: Date.now(), mins, what: fd.get("what") || "other" }]);
@@ -1717,7 +1841,7 @@
   document.addEventListener("change", (e) => {
     const f = e.target.closest('[data-form="verbs"]');
     if (f) {
-      const vals = [0, 1, 2].map((i) => norm(f.querySelector(`[name="v${i}"]`).value));
+      const vals = [0, 1, 2, 3, 4].map((i) => norm(f.querySelector(`[name="v${i}"]`).value));
       setField(dayKey(), "verbs", vals); save();
       const box = e.target.parentElement; const old = box.querySelector(".vnote"); if (old) old.remove();
       box.insertAdjacentHTML("beforeend", verbNote(norm(e.target.value)));

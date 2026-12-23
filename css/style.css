@@ -985,3 +985,22 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 @media (prefers-reduced-motion: reduce) { .party .confetti { display: none; } .party-in h1, .party-plants figure { animation: none; } }
 .lt-later { margin: 14px 0 0; }
 .lt-later a { color: var(--muted); font-size: 15px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* fill in the blanks (verbs) */
+.verbs3 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.dtenses { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
+.quiz { text-align: left; }
+.qz-top { display:flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--muted); }
+.qz-bar { height: 6px; border-radius: 99px; background: var(--bg2); margin: 8px 0 14px; overflow: hidden; }
+.qz-bar i { display:block; height: 100%; background: var(--gold); border-radius: 99px; transition: width .3s; }
+.qz-tag { display:inline-block; margin: 0 0 10px; padding: 4px 12px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 18%, var(--card)); font-size: 14px; font-weight: 600; }
+.qz-s { font-size: 21px; line-height: 1.9; margin: 0 0 12px; }
+.qz-in { font: inherit; font-weight: 700; width: 7.5em; padding: 2px 8px; border: 0; border-bottom: 2px solid var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); color: var(--text); border-radius: 6px 6px 0 0; }
+.qz-in:focus { outline: none; border-bottom-color: var(--terra); }
+.qz-in.ok, .qz-in.accent { border-bottom-color: var(--jade); color: var(--jade); }
+.qz-in.no { border-bottom-color: var(--warn); color: var(--warn); text-decoration: line-through; }
+.qz-inf { color: var(--muted); font-style: italic; font-size: 17px; }
+.qz-fb { margin: 0 0 12px; font-size: 17px; }
+.qz-fb.ok, .qz-fb.almost { color: var(--jade); } .qz-fb.no { color: var(--warn); }
+.qz-end { text-align: center; padding: 10px 0; }
+.qz-end b { font-size: 20px; } .qz-score { font-size: 28px; font-weight: 700; margin: 8px 0 14px; }
+.cmdh { margin: 22px 0 8px; } .cmdtable td { white-space: nowrap; }

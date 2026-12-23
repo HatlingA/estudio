@@ -130,7 +130,38 @@
     return out;
   }
 
-  const VERBS = LIST.map((v) => ({ inf: v[0], en: v[1], forms: conjugate(v) }));
+  // Commands, for tú · usted · nosotros · ustedes. "Do" (¡Come!) and "don't" (¡No comas!).
+  const CMD_PERSONS = ["tú", "usted", "nosotros", "ustedes"];
+  const TU_CMD = { decir: "di", hacer: "haz", ir: "ve", poner: "pon", salir: "sal", ser: "sé", tener: "ten", venir: "ven" };
+  // Verbs that sound odd as commands ("¡Puede!", "¡Quiere!") are left out of command practice.
+  const NO_CMD = new Set(["poder", "deber", "querer", "saber", "preferir", "sentir", "entender", "conocer", "quedar", "creer", "estar", "pasar", "encontrar", "perder", "olvidar"]);
+  function commands(inf, f) {
+    const sj = f.subj;
+    return {
+      cmd: [TU_CMD[inf] || f.pres[2], sj[2], inf === "ir" ? "vamos" : sj[3], sj[4]],
+      neg: [sj[1], sj[2], sj[3], sj[4]],
+    };
+  }
+  // The rest of a practice sentence for each verb: "Ayer yo ___ (comer) tacos." Two versions where the words
+  // change for more than one person.
+  const CTX = {
+    ser: ["muy puntual", "muy puntuales"], estar: "en la oficina", tener: "paciencia", hacer: "la tarea", ir: "al mercado",
+    poder: "salir temprano", decir: "la verdad", querer: "un café", saber: "la respuesta", ver: "la tele", dar: "una vuelta",
+    venir: "a la fiesta", poner: "la mesa", salir: "con amigos", llegar: "tarde", pasar: "el fin de semana en la playa",
+    deber: "dormir más", quedar: "en casa", creer: "la historia", hablar: "con el doctor", llevar: "una chamarra",
+    dejar: "las llaves en la mesa", seguir: "las instrucciones", encontrar: "las llaves", llamar: "a la abuela",
+    pensar: "en el viaje", conocer: "a los vecinos", sentir: "frío", vivir: "cerca del centro", volver: "a casa temprano",
+    tomar: "agua", contar: "un chiste", esperar: "el camión", buscar: "trabajo", entender: "la pregunta",
+    pedir: "tacos al pastor", empezar: "el proyecto", trabajar: "desde casa", comer: "tacos", escribir: "un correo",
+    leer: "el periódico", oír: "música", traer: "el pastel", jugar: "fútbol", dormir: "ocho horas", pagar: "la cuenta",
+    comprar: "tortillas", cocinar: "la cena", limpiar: "la cocina", manejar: "con cuidado", preguntar: "el precio",
+    recordar: "su nombre", olvidar: "las llaves", abrir: "la ventana", cerrar: "la puerta", perder: "el camión",
+    ayudar: "a la vecina", conseguir: "boletos", preferir: "el café", terminar: "la tarea",
+  };
+  const VERBS = LIST.map((v) => {
+    const forms = conjugate(v);
+    return { inf: v[0], en: v[1], forms, ...commands(v[0], forms), noCmd: NO_CMD.has(v[0]), ctx: CTX[v[0]] || "" };
+  });
   // look up a typed form: "tuve" → tener, preterite, yo
   const index = new Map();
   for (const v of VERBS) for (const t of TENSES) v.forms[t].forEach((f, p) => {
@@ -140,5 +171,5 @@
     const k = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
     return index.get(k) || index.get(strip(k)) || [];
   }
-  window.VERBS = { list: VERBS, PERSONS, TENSES, lookup, find: (inf) => VERBS.find((v) => strip(v.inf) === strip(String(inf || "").trim().toLowerCase())) };
+  window.VERBS = { list: VERBS, PERSONS, TENSES, CMD_PERSONS, lookup, find: (inf) => VERBS.find((v) => strip(v.inf) === strip(String(inf || "").trim().toLowerCase())) };
 })();
