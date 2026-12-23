@@ -1,5 +1,5 @@
 // Card tidy-up, asked for on December 23, 2026: cards that taught the same thing become one card, a few English
-// sides are clearer.
+// sides are clearer, and a few examples that showed the wrong meaning are fixed.
 // Only the wording below is touched, and only cards made before this was published (or starter cards). Running it
 // again changes nothing, so every device can do it safely. A kept card keeps its progress.
 window.Tidy = (() => {
@@ -8,6 +8,29 @@ window.Tidy = (() => {
   // keep: the card that stays. fold: cards that go away. note: added under the answer. ex: also keep the folded examples.
   const FOLD = [
     { keep: "ya que", fold: ["puesto que", "dado que"], note: "Formal versions, mostly in writing: puesto que, dado que." },
+    { keep: "sin embargo", fold: ["no obstante"], note: "Very formal version: no obstante." },
+    { keep: "por eso", fold: ["por esta razón"], note: "More formal: por esta razón." },
+    { keep: "por lo tanto", fold: ["por consiguiente", "en consecuencia", "por lo cual"], note: "Same idea, mostly in writing: por lo cual, por consiguiente, en consecuencia." },
+    { keep: "debido a", fold: ["a causa de"], note: "Same idea: a causa de." },
+    { keep: "en cuanto a", fold: ["respecto a", "con respecto a", "en relación con"], note: "Same idea: respecto a, con respecto a, en relación con." },
+    { keep: "siempre y cuando", fold: ["siempre que", "con tal de que"], note: "Same idea: con tal de que. (Siempre que can mean this too, but it's usually “every time that”.)" },
+    { keep: "a menos que", fold: ["salvo que", "excepto que"], note: "Same idea: salvo que, excepto que." },
+    { keep: "en cuanto", fold: ["tan pronto como"], note: "Same idea: tan pronto como." },
+    { keep: "en resumen", fold: ["en suma", "en conclusión", "para concluir", "en definitiva", "en pocas palabras"], note: "Same idea: en pocas palabras. More formal: en conclusión, para concluir, en definitiva, en suma." },
+    { keep: "al contrario", fold: ["por el contrario"], note: "More formal: por el contrario." },
+    { keep: "sobre todo", fold: ["especialmente", "en particular"], note: "Same idea: especialmente, en particular." },
+    { keep: "o sea", fold: ["es decir", "en otras palabras"], note: "More formal: es decir, en otras palabras." },
+    { keep: "por un lado… por otro…", fold: ["por un lado... por otro lado...", "por otra parte"], note: "On its own, por otra parte = on the other hand." },
+    { keep: "además", fold: ["asimismo"], note: "Formal version: asimismo." },
+    { keep: "para empezar", fold: ["en primer lugar"], note: "More formal: en primer lugar." },
+    { keep: "para que…", fold: ["con el fin de que"], note: "Formal version: con el fin de que." },
+    { keep: "me da tristeza", fold: ["Me pone triste.", "Me entristece que no estés aquí."], note: "Same idea: me pone triste. With another verb: me entristece que no estés aquí." },
+    { keep: "¿Me echas la mano?", fold: ["echarle una mano a alguien"], note: "In general: echarle una mano a alguien = to give someone a hand." },
+    { keep: "acostarse", fold: ["acostarse / acostado/a"], note: "acostado/a = lying down." },
+    { keep: "desvelarse / el desvelo", fold: ["trasnochar"], note: "Same idea: trasnochar." },
+    { keep: "un par de (horas, veces)", fold: ["hace un par de semanas"], ex: true, note: "hace un par de semanas = a couple of weeks ago." },
+    { keep: "y así fue como…", fold: ["Así fue como lo conocí."], note: "Así fue como lo conocí = That's how I met him." },
+    { keep: "chúpame", fold: ["¡Chúpame, perro!"], note: "Also: ¡Chúpame, perro!" },
     { keep: "yo me encargo", fold: ["no te preocupes, yo me encargo"], ex: true },
     { keep: "vale la pena", fold: ["no vale la pena"], note: "The opposite: no vale la pena." },
     { keep: "estoy de acuerdo contigo", fold: ["no estoy de acuerdo"], note: "The opposite: no estoy de acuerdo." },
@@ -25,16 +48,32 @@ window.Tidy = (() => {
     ["ya que", "since / given that", "since / given that… (everyday)"],
     ["como…", "since (because)… (at the start)", "since… (gives your reason first)"],
     ["total que…", "so in the end… / long story short", "so anyway… (wrapping up a story)"],
+    ["en resumen", "in summary", "in short / to sum up"],
     ["o sea", "I mean / in other words", "I mean… / in other words (everyday)"],
     ["lo que quiero decir es que…", "what I mean is that…", "what I'm trying to say is that…"],
     ["ya nos vamos", "we're heading out", "we're leaving now (saying goodbye)"],
     ["ya voy saliendo", "I'm heading out now", "I'm just heading out the door"],
     ["cuando era chiquito", "when he was little", "when he was little (affectionate)"],
     ["por fin", "finally (at last)", "finally! (at last)"],
+    ["por último", "lastly / finally", "lastly (the last point)"],
+    ["en realidad", "actually / in reality", "actually… (correcting something)"],
+    ["a pesar de que", "despite the fact that / although", "despite the fact that"],
+    ["pícaro/a", "mischievous / sly / flirty", "mischievous / sly"],
+    ["acerca de", "about / regarding", "about (a topic)"],
+    ["aun así", "even so / nevertheless", "even so"],
+    ["mientras que", "whereas / while", "whereas (comparing two things)"],
+    ["así que", "so / therefore", "so… (everyday)"],
     ["acostarse", "go to bed", "go to bed / lie down"],
+    ["encima", "on top of that / furthermore", "and on top of that… (one more thing, often bad)"],
+    ["arrullarse", "to cuddle up / to coo", "to lull to sleep", "arrullar"],
   ];
-  // [Spanish, start of an example that shows the wrong thing, new example, note]
+  // [Spanish, start of the example that shows the wrong thing, new example, note]
   const EXAMPLE = [
+    ["encima", "Deja las llaves encima", "Llegó tarde y encima se enojó conmigo.", "Encima de = on top of (a table)."],
+    ["la fuente", "Nos vemos en la fuente", "¿De dónde sacaste eso? ¿Cuál es tu fuente?", "Also: a fountain."],
+    ["la voluntad", "¿Cuánto le debo por cuidarme", "Me falta fuerza de voluntad para levantarme temprano.", "«Lo que sea su voluntad» = whatever you'd like to give."],
+    ["Apuesto a que…", "Apuesto a que el Chivas", "Apuesto a que las Chivas pierden otra vez este fin de semana."],
+    ["arrullarse", "arrullar a un bebé =", "La abuela arrulló al bebé hasta que se durmió."],
   ];
 
   function run(S, key) {
