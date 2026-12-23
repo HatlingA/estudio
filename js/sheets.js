@@ -84,10 +84,49 @@ window.SHEETS = [
       ["Se me perdieron las llaves.", "I lost my keys", "se me perdieron"],
       ["Se nos acabó el gas.", "we ran out of gas", "se nos acabó"],
       ["Se le descompuso el coche.", "his car broke down", "se le descompuso"] ] } ] },
-  { id: "connectors", en: "Storytelling connectors", es: "Conectores para contar", sections: [
-    { en: "Start", es: "Empezar", rows: [["Resulta que…", "so it turns out…", "para empezar"], ["Una vez…", "one time…", "una vez"], ["El otro día…", "the other day…", "el otro día"]] },
-    { en: "Move it along", es: "Avanzar", rows: [["En eso…", "just then…", "en ese momento"], ["De repente…", "suddenly…", "de pronto"], ["Mientras tanto…", "meanwhile…", "al mismo tiempo"], ["Luego / después", "then / after that", "luego / después"]] },
-    { en: "React and finish", es: "Reaccionar y terminar", rows: [["Lo peor fue que…", "the worst part was…", "lo peor"], ["Total que…", "so anyway… (to wrap up)", "para resumir"], ["Al final…", "in the end…", "al final"], ["Y así fue como…", "and that's how…", "y así fue"]] } ] },
+  // Rows here have a fourth part: an example sentence.
+  { id: "connectors", en: "Connectors", es: "Conectores", sections: [
+    { en: "Start a story", es: "Empezar a contar", rows: [
+      ["Resulta que…", "so it turns out…", "para empezar", "Resulta que el restaurante estaba cerrado."],
+      ["Una vez…", "one time…", "en una ocasión", "Una vez me perdí en el centro."],
+      ["El otro día…", "the other day…", "hace unos días", "El otro día vi a tu prima en el súper."],
+      ["Fíjate que…", "you know what? / so, get this…", "te cuento que", "Fíjate que ya conseguí trabajo."],
+      ["Lo que pasa es que…", "the thing is…", "el asunto es que", "Lo que pasa es que no me avisaron."] ] },
+    { en: "Move it along", es: "Avanzar", rows: [
+      ["En eso…", "just then…", "en ese momento", "Íbamos a salir y en eso sonó el teléfono."],
+      ["De repente…", "suddenly…", "de pronto", "De repente se fue la luz."],
+      ["Mientras tanto…", "meanwhile…", "al mismo tiempo", "Tú pon la mesa; mientras tanto, yo caliento las tortillas."],
+      ["Luego / después…", "then / after that…", "más tarde", "Comimos y luego fuimos por un helado."],
+      ["En cuanto…", "as soon as…", "apenas", "En cuanto llegué, empezó a llover."] ] },
+    { en: "Add or explain", es: "Agregar o explicar", rows: [
+      ["Además…", "also / on top of that…", "también", "Está cerca y, además, es barato."],
+      ["Aparte…", "besides… (casual)", "además (informal)", "No tengo ganas, y aparte ya es tarde."],
+      ["O sea…", "I mean… / in other words…", "es decir", "Está a dos cuadras, o sea, cerquita."],
+      ["Por ejemplo…", "for example…", "para dar un ejemplo", "Me gusta la comida picosa; por ejemplo, el aguachile."] ] },
+    { en: "Give a reason or a result", es: "Dar una razón o un resultado", rows: [
+      ["Es que…", "it's just that… (to give a reason or excuse)", "para dar una razón o excusa", "No fui; es que me sentía mal."],
+      ["Como…", "since… (goes first in the sentence)", "porque (va al principio)", "Como no contestabas, te mandé un mensaje."],
+      ["Por eso…", "that's why…", "por esa razón", "Había mucho tráfico; por eso llegué tarde."],
+      ["Así que…", "so…", "entonces", "Ya no había boletos, así que nos regresamos."],
+      ["Para que…", "so that… (+ subjunctive)", "con el fin de que (+ subjuntivo)", "Te lo escribo para que no se te olvide."] ] },
+    { en: "Show a contrast", es: "Marcar un contraste", rows: [
+      ["Aunque…", "although / even though…", "a pesar de que", "Aunque estaba cansada, fui a la fiesta."],
+      ["En cambio…", "on the other hand… (comparing two)", "por el contrario", "A mí me encanta el calor; en cambio, a él no."],
+      ["De todos modos…", "anyway / either way…", "de cualquier manera", "Va a llover, pero de todos modos vamos."],
+      ["Aun así…", "even so…", "a pesar de eso", "Estaba muy caro y aun así lo compré."] ] },
+    { en: "Steer the conversation", es: "Llevar la plática", rows: [
+      ["Por cierto…", "by the way…", "a propósito", "Por cierto, ¿cómo sigue tu mamá?"],
+      ["Hablando de…", "speaking of…", "ya que mencionas", "Hablando de comida, ¿ya tienes hambre?"],
+      ["De hecho…", "actually / in fact…", "en realidad", "Sí la conozco; de hecho, somos vecinas."] ] },
+    { en: "React and finish", es: "Reaccionar y terminar", rows: [
+      ["Lo peor fue que…", "the worst part was…", "lo más malo", "Lo peor fue que dejé las llaves adentro."],
+      ["Total que…", "so anyway… (to wrap up)", "para resumir", "Total que nos quedamos en la casa."],
+      ["Al final…", "in the end…", "finalmente", "Al final todo salió bien."],
+      ["Y así fue como…", "and that's how…", "de esa manera", "Y así fue como nos conocimos."] ] },
+    { en: "A little more advanced", es: "Un poco más avanzados", rows: [
+      ["Sin embargo…", "however… (more formal than pero)", "pero (más formal)", "Estudié mucho; sin embargo, el examen estuvo difícil."],
+      ["A pesar de que…", "despite the fact that…", "aunque", "A pesar de que llovía, salimos a caminar."],
+      ["Ya que…", "since / given that…", "puesto que", "Ya que estás aquí, ayúdame con esto."] ] } ] },
   { id: "mex", en: "Everyday Mexican Spanish", es: "Español mexicano de diario", sections: [
     { en: "You'll hear these every day", es: "Las vas a oír todos los días", rows: [
       ["¿Mande?", "Pardon? (polite)", "¿cómo? (amable)"], ["Ahorita", "right now… or later, or never", "ahora… o más tarde, o nunca"],
