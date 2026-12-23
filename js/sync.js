@@ -30,8 +30,16 @@
     // "Start today over" on one device: that fresh day replaces the older copy.
     if ((a.resetAt || 0) !== (b.resetAt || 0)) return (a.resetAt || 0) > (b.resetAt || 0) ? a : b;
     const out = { ...a };
-    const pickA = (a.bupd || 0) >= (b.bupd || 0);
-    out.blocks = { ...(pickA ? a.blocks : b.blocks) };
+    // Each step's check mark is merged on its own: the most recent change to that step wins. (Copies saved before
+    // steps had their own times use the day's last change time.) A device left open with older info no longer
+    // wipes out a step finished on another device.
+    out.blocks = {}; out.bat = {};
+    const stamp = (d, id) => ((d.bat || {})[id] || ((d.blocks || {})[id] !== undefined ? d.bupd || 0 : 0));
+    for (const id of new Set([...Object.keys(a.blocks || {}), ...Object.keys(b.blocks || {})])) {
+      const sa = stamp(a, id), sb = stamp(b, id), va = (a.blocks || {})[id], vb = (b.blocks || {})[id];
+      const useA = va !== undefined && (vb === undefined || sa > sb || (sa === sb && !!va));
+      out.blocks[id] = useA ? va : vb; out.bat[id] = Math.max(sa, sb);
+    }
     out.bupd = Math.max(a.bupd || 0, b.bupd || 0);
     out.timers = {};
     for (const id of new Set([...Object.keys(a.timers || {}), ...Object.keys(b.timers || {})])) {

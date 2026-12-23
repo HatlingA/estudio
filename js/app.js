@@ -83,7 +83,7 @@
   // A day field that syncs by "last change wins".
   function setField(k, field, val) { const d = getDay(k); d[field] = val; d.upd[field] = Date.now(); }
   function setBlock(id, on) {
-    const d = getDay(); d.blocks[id] = on; d.bupd = Date.now();
+    const d = getDay(); d.blocks[id] = on; d.bupd = Date.now(); (d.bat = d.bat || {})[id] = d.bupd;
     if (on && !isWeekend(new Date())) {
       const v = dayPlants()[STEPS.indexOf(id)];
       if (v && !S.garden[v.id]) { S.garden[v.id] = dayKey(); (S.gardenAt = S.gardenAt || {})[v.id] = Date.now(); toast(t("new_plant", { name: plantName(v) })); }
@@ -350,6 +350,20 @@
     if (!next) { celebrate(); return; }
     if (next) { breakState = { until: Date.now() + BREAK_MS, after: id, next, idea: Math.floor(Math.random() * 1000) }; ensureTick(); }
     if (route().page !== "today" && route().page !== "review") location.hash = "#today";
+  }
+  // A step whose timer ran all the way (and, for reading, with five saved words) counts as done, even if another
+  // device that was left open with older info saved over the check mark. A step you undid on purpose stays undone.
+  function healBlocks() {
+    if (isWeekend(new Date())) return false;
+    const d = getDay(); let fixed = false;
+    for (const s of STEPS) {
+      if (d.blocks[s] !== undefined) continue;
+      const tm = (d.timers || {})[s];
+      if (!tm || tm.since || elapsedOf(tm) < blockDur(s)) continue;
+      if (s === "reading" && (d.chunks || 0) < MIN_WORDS) continue;
+      d.blocks[s] = true; d.bupd = Date.now(); (d.bat = d.bat || {})[s] = d.bupd; fixed = true;
+    }
+    return fixed;
   }
   const allDone = () => !isWeekend(new Date()) && STEPS.every((s) => getDay().blocks[s]);
   // A step finished some other way than its timer running out (reading's 5th word saved after the time was up,
@@ -1338,7 +1352,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223c" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223d" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1735,12 +1749,13 @@
     S.settings.nameDone = true; save();
   }
   checkTimers(true);
+  if (healBlocks()) save();
   render();
   setTimeout(oneTimeReset, 5000);
   scheduleExamples(9000); // after the first sync, so cards from your other devices are included
   window.__estudio = {
     get state() { return S; },
-    setState(s) { S = upgrade(s); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
+    setState(s) { S = upgrade(s); if (healBlocks()) window.EstudioSync && window.EstudioSync.changed(); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
     render, t, schedule, parseCSV, closeModal, toast,
   };
 })();
