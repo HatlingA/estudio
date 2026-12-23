@@ -358,4 +358,6 @@
     return `<svg viewBox="0 0 200 248" aria-hidden="true">${defs(id, opts)}${pot(id, potKind, plant)}</svg>`;
   };
   window.drawVariety = function (v, g) { return window.drawPlant(v.type, v.pot, g, v.opts); };
+  // Each page draw starts the drawing ids over, so redrawing the same page gives the same picture (no flicker).
+  window.resetPlantIds = function () { uid = 0; };
 })();

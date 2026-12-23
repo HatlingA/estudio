@@ -594,6 +594,25 @@
   // rendering
   // =====================================================================
   const app = () => $("#app");
+  // Redrawing a page with exactly what's already on screen does nothing: no flicker, the welcome page's
+  // opening animation doesn't replay, and anything half-typed stays put. (Signing in and syncing when the
+  // site opens used to redraw the page two or three times.)
+  (function steadyApp() {
+    const el = $("#app"), d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"), tpl = document.createElement("template");
+    Object.defineProperty(el, "innerHTML", {
+      configurable: true, get() { return d.get.call(this); },
+      set(v) { tpl.innerHTML = v; if (tpl.innerHTML === d.get.call(this)) return; d.set.call(this, v); },
+    });
+  })();
+  // While a timer is running, keep the phone's screen from locking, so the timer keeps going and can ring.
+  let wakeLock = null;
+  async function keepAwake() {
+    const want = !document.hidden && !!(runningStep() || breakState || roundState);
+    try {
+      if (want && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      else if (!want && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+    } catch (e) { wakeLock = null; }
+  }
   function route() {
     const [page, a, b] = (location.hash.replace("#", "") || "welcome").split("/");
     return { page: page === "garden" ? "patio" : page || "welcome", a, b };
@@ -616,6 +635,8 @@
     const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#142b36" : "#fff8ec";
   }
   function render() {
+    keepAwake();
+    if (window.resetPlantIds) window.resetPlantIds();
     document.documentElement.lang = S.lang;
     const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
@@ -1352,7 +1373,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223d" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223g" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1485,7 +1506,9 @@
   // ----- Quick add: a word or phrase from anywhere, checked and defined by Claude -----
   let qa = { reading: false, cur: null, token: 0 };
   function quickAdd(opts = {}) {
-    qa = { reading: !!opts.reading, cur: null, token: 0 };
+    // Words added with the + button count toward reading too, while you're on the reading step.
+    const onReading = runningStep() === "reading" || (route().page === "today" && !isWeekend(new Date()) && firstOpenStep() === "reading");
+    qa = { reading: !!opts.reading || onReading, cur: null, token: 0 };
     openModal(`<h3 class="qa-title">${t(qa.reading ? "save_word" : "quick_add")}</h3><p>${t("qa_help")}</p>
       <form class="qa-form" data-form="qa"><input id="qa-in" name="q" placeholder="${t("qa_ph")}" autocomplete="off" autocapitalize="off" spellcheck="false" required><button>${t("qa_go")}</button></form>
       <div id="qa-res"></div><div class="qa-recent" id="qa-recent"></div>`, null, "qa-card");
@@ -1733,7 +1756,7 @@
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { leaveScreen(); return; }
     if (document.activeElement && document.activeElement.matches("input, textarea")) return;
-    S = load(); checkTimers(false); render();
+    S = load(); checkTimers(false); render(); keepAwake();
   });
   window.addEventListener("storage", (e) => { if (e.key === KEY) { S = load(); render(); } });
   setInterval(setTheme, 60 * 1000);
