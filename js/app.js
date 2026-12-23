@@ -825,7 +825,7 @@
 
   // ----- Fill in the blanks: type the verb form. Round 1 goes verb by verb (the tense is named), then any
   // misses come back once; a mixed round makes you work out the tense from the sentence. A form you miss
-  // twice becomes a flashcard. Progress is kept on this device for the day. -----
+  // twice becomes a flashcard. Progress is saved with the day, so it carries over between your devices. -----
   const QZ_KEY = "estudio.vquiz";
   const QZ_CUES = {
     pres: ["Todos los días,", "Casi siempre,", "Los lunes,"], pret: ["Ayer", "Anoche", "El sábado pasado,"],
@@ -857,16 +857,17 @@
   function qzState() {
     const verbs = (getDay().verbs || []).filter(Boolean).map((x) => window.VERBS.find(x)).filter(Boolean);
     const sig = dayKey() + "|" + verbs.map((v) => v.inf).join(",");
-    let st = null; try { st = JSON.parse(localStorage.getItem(QZ_KEY) || "null"); } catch (e) { st = null; }
+    let st = getDay().vquiz || null;
+    if (!st) { try { st = JSON.parse(localStorage.getItem(QZ_KEY) || "null"); } catch (e) { st = null; } } // saved by the first version, on this device only
     if (!st || st.sig !== sig) {
       if (!verbs.length) return { verbs, st: null };
       const seed = hashStr(sig) + ((st && st.sig === sig && st.seed) || 0);
       st = { sig, seed: 0, phase: "r1", qs: qzBuild(verbs, seed, false), i: 0, res: [], first: { right: 0, total: 0 }, miss: {} };
-      localStorage.setItem(QZ_KEY, JSON.stringify(st));
+      qzSave(st);
     }
     return { verbs, st };
   }
-  const qzSave = (st) => localStorage.setItem(QZ_KEY, JSON.stringify(st));
+  const qzSave = (st) => { setField(dayKey(), "vquiz", JSON.parse(JSON.stringify(st))); save(); localStorage.removeItem(QZ_KEY); };
   const qzLabel = (q) => `${q.tk === "cmd" ? t("cmd_do") : q.tk === "neg" ? t("cmd_dont") : tenseName(q.tk)} · ${q.who}`;
   function quiz() {
     const { verbs, st } = qzState();
@@ -1495,7 +1496,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223h" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223i" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
