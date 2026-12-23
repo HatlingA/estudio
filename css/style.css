@@ -1004,3 +1004,10 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .qz-end { text-align: center; padding: 10px 0; }
 .qz-end b { font-size: 20px; } .qz-score { font-size: 28px; font-weight: 700; margin: 8px 0 14px; }
 .cmdh { margin: 22px 0 8px; } .cmdtable td { white-space: nowrap; }
+/* Tuesday story + voice picker */
+.storybox { width: 100%; font: inherit; font-size: 17px; line-height: 1.6; padding: 14px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg); color: var(--text); resize: vertical; box-sizing: border-box; }
+.voicelist { display:flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; margin: 10px 0; }
+.vrow { display:flex; align-items:center; gap: 8px; border-radius: 12px; padding: 4px 6px 4px 4px; border: 1px solid var(--hair); }
+.vrow.on { border-color: var(--accent); background: var(--accentsoft); }
+.vname { flex: 1; text-align: left; border: 0; background: none; color: var(--text); padding: 8px; cursor: pointer; display:flex; flex-direction: column; gap: 2px; font: inherit; }
+.vname small { color: var(--muted); font-size: 13px; }

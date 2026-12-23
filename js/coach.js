@@ -96,10 +96,7 @@ window.Coach = (() => {
   const errBox = (area) => errs[area] ? `<p class="lt-warn co-err">${tr(errs[area])}</p>` : "";
 
   // ---------- voice ----------
-  function spanishVoice() {
-    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    return vs.find((v) => /^es[-_]MX/i.test(v.lang)) || vs.find((v) => /^es[-_]US/i.test(v.lang)) || vs.find((v) => /^es\b/i.test(v.lang)) || null;
-  }
+  function spanishVoice() { return window.EstudioVoice.best(S().settings.voice); }
   if (window.speechSynthesis) speechSynthesis.getVoices();
   function speak(text) {
     if (!window.speechSynthesis || S().settings.mute) return;
@@ -176,10 +173,11 @@ window.Coach = (() => {
 
   function talkTool(kind, opts = {}) {
     task = { kind, prompt: opts.prompt || "", topic: opts.topic || "" };
+    const intro = opts.intro || tr("talk_intro"), startLbl = opts.start || tr("talk_start");
     const t = talkOf(kind), msgs = t.msgs;
     if (!msgs.length && busy !== "talk") {
-      return `<div class="co-talk"><p class="hint">${tr("talk_intro")}</p>
-        <button class="cta co-start" data-co="start">${tr("talk_start")}</button>${errBox("talk")}</div>`;
+      return `<div class="co-talk"><p class="hint">${intro}</p>
+        <button class="cta co-start" data-co="start">${startLbl}</button>${errBox("talk")}</div>`;
     }
     let last = "";
     const bubbles = msgs.map((m, i) => {

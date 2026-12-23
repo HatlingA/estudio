@@ -527,10 +527,7 @@ window.LevelTest = (() => {
   }
 
   // ---------- listening: the browser's Spanish voice ----------
-  function spanishVoice() {
-    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    return vs.find((v) => /^es[-_]MX/i.test(v.lang)) || vs.find((v) => /^es[-_]US/i.test(v.lang)) || vs.find((v) => /^es\b/i.test(v.lang)) || null;
-  }
+  function spanishVoice() { return window.EstudioVoice.best(S().settings.voice); }
   if (window.speechSynthesis) speechSynthesis.getVoices();
   let playingId = null;
   function stopAudio() { if (window.speechSynthesis) speechSynthesis.cancel(); if (recOn) { recOn = false; clearInterval(recTick); try { rec.stop(); } catch (e) { /* ignore */ } } }

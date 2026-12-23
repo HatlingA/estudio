@@ -956,11 +956,13 @@
     let talk = "";
     if (dow === 1) tool = window.Coach.writeTool("sentences", { topic });
     if (dow === 2) {
-      const done = day.rounds || [];
-      tool = `<div class="rounds">${[4, 3, 2].map((m, i) => `<button class="roundbtn ${done.includes(i) ? "done" : ""} ${roundState && roundState.n === i ? "on" : ""}" data-act="round" data-n="${i}" data-m="${m}"><b>${m}:00</b><small>${roundState && roundState.n === i ? `<span data-round></span>` : done.includes(i) ? "✓" : t("round_n", { n: i + 1 })}</small></button>`).join("")}</div>
-        <p class="hint">${t("rounds_hint")}</p>
+      // Write a story, read it out loud to Claude, then just talk about it. A summary of what to work on comes at the end.
+      const idea = C.stories[(wk + (new Date().getMonth() * 3)) % C.stories.length], story = day.story || "";
+      tool = `<textarea class="storybox" data-field="story" rows="10" lang="es" spellcheck="true" placeholder="${t("story_ph")}">${esc(story)}</textarea>
+        <p class="hint" data-sc>${storyCount(story)}</p>
         <div class="chips">${window.CONTENT.connectors.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
-      talk = window.Coach.talkTool("story", { prompt: C.stories[(wk + (new Date().getMonth() * 3)) % C.stories.length] });
+      talk = window.Coach.talkTool("story", { intro: t("story_talk_intro"), start: t("story_talk_start"),
+        prompt: `She wrote a story (today's idea was "${idea}", but she may have picked her own topic) and will read it out loud as her first turn. Open by warmly asking her to read you her story. Then react to it and talk about it like a friend: details, feelings, what happened next, her opinions. Never correct her during the chat.` });
     } else if (dow === 3) {
       tool = window.Coach.writeTool("writing", { prompt: C.writing[wk % C.writing.length], ph: t("write_ph") });
     } else if (dow === 4) {
@@ -978,11 +980,31 @@
     return `<div class="vsecs fsecs">
         ${sec(t("fs_task"), `<p class="assign">${fi.desc}</p>${fi.sheet ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : ""}`)}
         ${dow === 5 && talk ? sec(t("fs_talk"), talk) : ""}
-        ${tool ? sec(dow === 5 ? t("struggle_label") : dow === 1 || dow === 3 ? t("fs_type") : t("fs_do"), tool) : ""}
-        ${dow !== 5 && talk ? sec(t("fs_talk"), talk) : ""}
+        ${tool ? sec(dow === 5 ? t("struggle_label") : dow === 2 ? t("fs_story") : dow === 1 || dow === 3 ? t("fs_type") : t("fs_do"), tool) : ""}
+        ${dow !== 5 && talk ? sec(dow === 2 ? t("fs_story_talk") : t("fs_talk"), talk) : ""}
         ${fi.paper ? sec(t("fs_hand"), `<p class="ptxt">${fi.paper}</p>`) : ""}
       </div>
       <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
+  }
+  // ----- the Spanish voice: pick from the ones this device has -----
+  function voiceLabel() { const v = window.EstudioVoice.best(S.settings.voice); return v ? v.name + (window.EstudioVoice.quality(v) === "basic" ? " · " + t("voice_basic") : "") : t("voice_none"); }
+  function voiceSample(uri) {
+    if (!window.speechSynthesis) return;
+    const v = uri ? window.EstudioVoice.list().find((x) => x.voiceURI === uri) : window.EstudioVoice.best(S.settings.voice); if (!v) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t("voice_sample")); u.voice = v; u.lang = v.lang; u.rate = 0.95; speechSynthesis.speak(u);
+  }
+  function voiceModal() {
+    const vs = window.EstudioVoice.list(), cur = window.EstudioVoice.best(S.settings.voice), q = { great: t("voice_great"), good: t("voice_good"), basic: t("voice_basic") };
+    const anyGood = vs.some((v) => window.EstudioVoice.quality(v) !== "basic");
+    openModal(`<h3>${t("voice_title")}</h3><p class="sub">${t("voice_sub")}</p>
+      ${vs.length ? `<div class="voicelist">${vs.map((v) => `<div class="vrow ${cur && v.voiceURI === cur.voiceURI ? "on" : ""}"><button class="vname" data-act="voice-pick" data-uri="${esc(v.voiceURI)}"><b>${esc(v.name)}</b><small>${esc(v.lang)} · ${q[window.EstudioVoice.quality(v)]}</small></button><button class="pill" data-act="voice-play" data-uri="${esc(v.voiceURI)}">${t("voice_play")}</button></div>`).join("")}</div>` : `<p>${t("voice_none")}</p>`}
+      ${anyGood ? "" : `<p class="hint">${t("voice_get_more")}</p>`}
+      <div class="row"><button class="btn" data-close>${t("close")}</button></div>`);
+  }
+  // Sentences in a story, counted roughly: pieces ending in . ! ? with at least two words.
+  function storyCount(txt) {
+    const n = String(txt || "").split(/[.!?…]+/).filter((x) => x.trim().split(/\s+/).filter(Boolean).length >= 2).length;
+    return n < 8 ? t("story_n_low", { n }) : n <= 12 ? t("story_n_ok", { n }) : t("story_n_high", { n });
   }
   function readingBits() {
     const day = getDay(), n = day.chunks || 0, need = Math.max(0, MIN_WORDS - n);
@@ -1252,6 +1274,7 @@
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
         <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
+        <div class="trow"><span>${t("voice_row")}</span><a data-act="voice">${esc(voiceLabel())}</a></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
 </div>
       <div class="card" id="sync-box"></div>
@@ -1496,7 +1519,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223i" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223j" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1723,6 +1746,9 @@
     if (act === "begin") beginStep(id);
     else if (act === "log-time") openLog();
     else if (act === "unlog") { setField(dayKey(), "logs", (getDay().logs || []).filter((l) => l.id !== id)); save(); closeModal(); openLog(); render(); }
+    else if (act === "voice") voiceModal();
+    else if (act === "voice-pick") { S.settings.voice = el.dataset.uri; S.settings.at = Date.now(); save(); voiceSample(); voiceModal(); }
+    else if (act === "voice-play") voiceSample(el.dataset.uri);
     else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
     else if (act === "enter-focus") { focusOn = true; render(); }
     else if (act === "exit-focus") exitFocus();
@@ -1837,6 +1863,7 @@
       const val = e.target.value;
       clearTimeout(typing); typing = setTimeout(() => { setField(dayKey(), fld, val); save(); }, 600);
       const wc = $("[data-wc]"); if (wc && fld === "writing") wc.textContent = t("word_count", { n: val.trim().split(/\s+/).filter(Boolean).length });
+      const sc = $("[data-sc]"); if (sc && fld === "story") sc.textContent = storyCount(val);
     }
   });
   document.addEventListener("change", (e) => {

@@ -1,0 +1,26 @@
+// The Spanish voice that reads Claude's turns and La Brújula's listening.
+// Phones and computers come with a basic voice that sounds robotic; most also offer free, much more natural ones
+// ("Enhanced" or "Premium") that you can download in your device's settings. This picks the best one you have,
+// unless you chose one yourself in Settings.
+(() => {
+  "use strict";
+  const spanish = () => ((window.speechSynthesis && speechSynthesis.getVoices()) || []).filter((v) => /^es\b|^es[-_]/i.test(v.lang));
+  function score(v) {
+    const n = v.name.toLowerCase(), lang = v.lang.replace("_", "-").toLowerCase();
+    let s = 0;
+    if (/premium|prémium/.test(n)) s += 60;
+    else if (/enhanced|mejorad|neural|natural|siri/.test(n)) s += 45;
+    else if (/google/.test(n)) s += 30; // Chrome's online voice is fairly natural
+    if (/eloquence|compact|grandma|grandpa|rocko|shelley|flo|reed|sandy|eddy/.test(n)) s -= 40; // novelty or low-quality voices
+    if (lang === "es-mx") s += 12; else if (lang === "es-us") s += 9; else if (/^es-(419|co|ar|cl|pe)/.test(lang)) s += 5;
+    return s;
+  }
+  function list() { return spanish().sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name)); }
+  function best(saved) {
+    const vs = list();
+    return (saved && vs.find((v) => v.voiceURI === saved)) || vs[0] || null;
+  }
+  const quality = (v) => (score(v) >= 45 ? "great" : score(v) >= 30 ? "good" : "basic");
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+  window.EstudioVoice = { list, best, quality };
+})();
