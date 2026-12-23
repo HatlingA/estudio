@@ -983,3 +983,5 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 @keyframes pop { 0% { opacity: 0; transform: scale(.6); } 100% { opacity: 1; transform: none; } }
 @media (max-width: 560px) { .party-plants { grid-template-columns: repeat(2, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .party .confetti { display: none; } .party-in h1, .party-plants figure { animation: none; } }
+.lt-later { margin: 14px 0 0; }
+.lt-later a { color: var(--muted); font-size: 15px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }

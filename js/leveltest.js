@@ -15,7 +15,7 @@ window.LevelTest = (() => {
     en: {
       title: "La Brújula", tagline: "Your Spanish level check", title_new: "First, let's find your level",
       lede: "Five sections, about 45 minutes in all. Stop whenever you like and pick up right where you left off.",
-      lede_new: "Before you start studying, take La Brújula so the site knows where to begin. Five sections, about 45 minutes in all, and you can stop and come back any time.",
+      lede_new: "Before you start studying, take the La Brújula exam so we know where to begin. There are five sections, about 45 minutes total. You can pause and come back any time.", later: "Maybe later",
       rules_h: "Before you start",
       rule1: "No dictionary or translator. This is to see where you are, not to get a perfect score.",
       rule2: "If you don't know an answer, tap <b>No sé</b> instead of guessing. It makes your level more accurate.",
@@ -84,7 +84,7 @@ window.LevelTest = (() => {
     es: {
       title: "La Brújula", tagline: "Tu examen de nivel de español", title_new: "Primero, vamos a ver tu nivel",
       lede: "Cinco secciones, unos 45 minutos en total. Para cuando quieras y sigue justo donde te quedaste.",
-      lede_new: "Antes de empezar a estudiar, haz La Brújula para saber por dónde empezar. Cinco secciones, unos 45 minutos en total, y puedes parar y volver cuando quieras.",
+      lede_new: "Antes de empezar a estudiar, haz el examen La Brújula para saber por dónde empezar. Son cinco secciones, unos 45 minutos en total. Puedes pausar y volver cuando quieras.", later: "Quizás después",
       rules_h: "Antes de empezar",
       rule1: "Sin diccionario ni traductor. Es para ver dónde estás, no para sacar todo perfecto.",
       rule2: "Si no sabes una respuesta, toca <b>No sé</b> en lugar de adivinar. Así tu nivel sale más exacto.",
@@ -368,7 +368,7 @@ window.LevelTest = (() => {
       <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">
         <span class="n">${i + 1}</span><div><b>${secName(s)}</b><small>${tr("d_" + s)}</small></div><span class="m">${tr("min_n", { n: MINS[s] })}${sectionStatus(x, s)}</span></${x ? "a" : "div"}>`).join("")}</div>
       <div class="card lt-rules"><h3>${tr("rules_h")}</h3><ul><li>${tr("rule1")}</li><li>${tr("rule2")}</li><li>${tr("rule3")}</li></ul></div>
-      <div class="center lt-go">${x ? `<a class="cta" href="#test/${go}">${tr("cont", { part: secName(go) })}</a>` : `<button class="cta" data-lt="new">${tr(last ? "again" : "start")}</button>`}</div>
+      <div class="center lt-go">${x ? `<a class="cta" href="#test/${go}">${tr("cont", { part: secName(go) })}</a>` : `<button class="cta" data-lt="new">${tr(last ? "again" : "start")}</button>${fresh ? `<p class="lt-later"><a data-lt="later">${tr("later")}</a></p>` : ""}`}</div>
       ${finished().length ? historyList() : ""}
     </div></section>`;
   }
@@ -687,6 +687,8 @@ window.LevelTest = (() => {
     const el = e.target.closest("[data-lt]"); if (!el || !api) return;
     const act = el.dataset.lt;
     if (act === "new") { newTest(); location.hash = "#test/grammar"; return; }
+    // "Maybe later": go straight to the daily study. La Brújula stays on Home to take any time.
+    if (act === "later") { S().settings.testLater = true; api.save(); if (location.hash.startsWith("#test")) location.hash = "#home"; else api.render(); return; }
     if (act === "retake") { if (draft() || !latest()) return; const y = newTest(el.dataset.sec); location.hash = `#test/${y.only}`; return; }
     if (act === "grade") { const x = byId(el.dataset.id); if (x) { delete x.aiErr; grade(x); api.render(); } return; }
     const x = draft(); if (!x) return;
@@ -725,7 +727,7 @@ window.LevelTest = (() => {
 
   return {
     init(a) { api = a; logOld(); },
-    render, isNew, homeCard, progressCard, focusRows,
+    render, isNew, gated: () => isNew() && !S().settings.testLater, homeCard, progressCard, focusRows,
     renderGate(el) { root = el; renderIntro(true); },
     _internals: { skills, overall, label, weakTopics },
   };

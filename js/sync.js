@@ -187,7 +187,7 @@
       const fd = new FormData(form), email = String(fd.get("email")).trim(), password = String(fd.get("password"));
       message = "…"; renderBox();
       const res = mode === "up"
-        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+        ? await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { name: (E().state.settings.name || "").trim() } } })
         : await client.auth.signInWithPassword({ email, password });
       if (res.error) message = res.error.message;
       else if (mode === "up" && !res.data.session) message = t("check_email");
