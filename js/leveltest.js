@@ -49,7 +49,7 @@ window.LevelTest = (() => {
       grading: "Claude is grading your writing and speaking. This takes about a minute…",
       grade_now: "Grade my writing and speaking", grade_retry: "Try again",
       grade_offline: "Claude grading isn't set up yet. Your answers are saved, so you can grade them later.",
-      grade_signin: "Sign in to sync first (on My cards), then Claude can grade your writing and speaking.",
+      grade_signin: "Estudio's AI corrections are for paid users only. Everything else is free to try! Already a paid user? Sign in at the top, then grade your writing and speaking.", grade_paid: "Estudio's AI corrections are for paid users only. Everything else is free to try!",
       grade_error: "Something went wrong while grading. Your answers are saved.",
       strengths: "What you do well", practice: "What to practice next", fixes_w: "Your writing: small fixes", fixes_s: "Your speaking: small fixes",
       you_wrote: "You wrote", you_said: "You said", better: "Better",
@@ -118,7 +118,7 @@ window.LevelTest = (() => {
       grading: "Claude está calificando tu escritura y tu expresión oral. Tarda como un minuto…",
       grade_now: "Calificar escritura y expresión oral", grade_retry: "Intentar otra vez",
       grade_offline: "La calificación con Claude todavía no está lista. Tus respuestas están guardadas para calificarlas después.",
-      grade_signin: "Primero inicia sesión para sincronizar (en Mis tarjetas) y así Claude puede calificar.",
+      grade_signin: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar! ¿Ya tienes cuenta de pago? Inicia sesión arriba y califica tu escritura y tu expresión oral.", grade_paid: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar!",
       grade_error: "Algo salió mal al calificar. Tus respuestas están guardadas.",
       strengths: "Lo que haces bien", practice: "Qué practicar ahora", fixes_w: "Tu escritura: pequeñas correcciones", fixes_s: "Tu expresión oral: pequeñas correcciones",
       you_wrote: "Escribiste", you_said: "Dijiste", better: "Mejor",
@@ -603,7 +603,7 @@ window.LevelTest = (() => {
     if (!x.done) status = `<div class="card lt-wait"><p>${tr("so_far_note")}</p><a class="cta" href="#test/${nextSec(x)}">${tr("cont", { part: secName(nextSec(x)) })}</a></div>`;
     else if (!aiDone) {
       if (grading[x.id]) status = `<div class="card lt-wait"><span class="spin"></span>${tr("grading")}</div>`;
-      else if (x.aiErr) status = `<div class="card lt-wait"><p>${tr(x.aiErr === "offline" ? "grade_offline" : x.aiErr === "signin" ? "grade_signin" : "grade_error")}</p><button class="btn" data-lt="grade" data-id="${x.id}">${tr(x.aiErr === "error" ? "grade_retry" : "grade_now")}</button></div>`;
+      else if (x.aiErr) status = `<div class="card lt-wait"><p>${tr(x.aiErr === "offline" ? "grade_offline" : x.aiErr === "signin" ? "grade_signin" : x.aiErr === "paid" ? "grade_paid" : "grade_error")}</p>${x.aiErr === "paid" ? "" : `<button class="btn" data-lt="grade" data-id="${x.id}">${tr(x.aiErr === "error" ? "grade_retry" : "grade_now")}</button>`}</div>`;
     }
     root.innerHTML = `<section class="page lt"><div class="wrap">
       <div class="center"><div class="eyebrow">${esc(x.done ? tr("res_sub", { date: fmt(x.done) }) : tr("so_far_h"))}</div><h1 class="lt-level">${label(n)}</h1>
@@ -648,7 +648,7 @@ window.LevelTest = (() => {
     const cur = byId(x.id) || x;
     // A writing or speaking retake keeps Claude's grade for the other one from your earlier result.
     if (res.status === "ok") { cur.ai = { ...res.data, ...(cur.aiKeep || {}) }; delete cur.aiErr; }
-    else cur.aiErr = res.status === "offline" ? "offline" : res.status === "signin" ? "signin" : "error";
+    else cur.aiErr = res.code === "not_allowed" ? "paid" : res.status === "offline" ? "offline" : res.status === "signin" ? "signin" : "error";
     touch(cur);
     if (location.hash.startsWith("#test/results")) api.render();
   }

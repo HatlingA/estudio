@@ -551,7 +551,7 @@
         const es = String(c0.es || "").trim();
         if (!es || es.length > 120) { c0.exSkip = true; c0.updated = Date.now(); save(); continue; }
         const res = await window.EstudioSync.lookup(es);
-        if (res.status === "offline" || res.status === "signin") break; // not signed in or no connection: try another time
+        if (res.status === "offline" || res.status === "signin" || res.code === "not_allowed") break; // not signed in or no connection: try another time
         const c = S.cards[c0.id]; if (!c || (c.examples || []).length) continue;
         const ex = res.status === "ok" && res.data && String(res.data.example_es || "").trim();
         if (ex) { c.examples = [ex]; if (res.data.example_en) c.exen = String(res.data.example_en); delete c.exTry; }
@@ -1338,7 +1338,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223c" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1489,7 +1489,7 @@
     res.innerHTML = `<div class="qa-wait">${t("qa_looking", { w: esc(typed) })}<span class="dots"></span></div>`;
     const out = window.EstudioSync && window.EstudioSync.lookup ? await window.EstudioSync.lookup(typed) : { status: "offline" };
     if (my !== qa.token || !$("#qa-res")) return; // a newer lookup started, or the window closed
-    if (out.status !== "ok") return qaManual(typed, out.status === "signin" ? "qa_signin" : out.status === "offline" ? "qa_offline" : "qa_error");
+    if (out.status !== "ok") return qaManual(typed, out.code === "not_allowed" ? "qa_paid" : out.status === "signin" ? "qa_signin" : out.status === "offline" ? "qa_offline" : "qa_error");
     const d = out.data;
     const alts = (d.alternatives || []).filter((a) => a && norm(a) !== norm(typed)).slice(0, 3);
     if (d.not_spanish) {

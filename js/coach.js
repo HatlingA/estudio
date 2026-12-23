@@ -29,7 +29,7 @@ window.Coach = (() => {
       lines: "{n} sentences", words: "{n} words", empty_text: "Write something first.",
       err_offline: "Claude isn't reachable right now. Check your internet connection. (Or the \"coach\" function isn't set up in Supabase yet.)",
       err_missing: "Almost there: the \"coach\" function still needs to be added in Supabase. Your work is saved.",
-      err_signin: "Sign in to sync first (on My cards), then Claude can help.",
+      err_signin: "Estudio's AI corrections are for paid users only. Everything else is free to try! Already a paid user? Sign in at the top.", err_paid: "Estudio's AI corrections are for paid users only. Everything else is free to try!",
       err_error: "Something went wrong. Try again.",
       d_title: "Diario", d_lede: "3 to 5 sentences about your day, in Spanish. Claude corrects them right away.",
       d_card_new: "Write 3 to 5 sentences about your day. Claude corrects them right away.",
@@ -61,7 +61,7 @@ window.Coach = (() => {
       lines: "{n} oraciones", words: "{n} palabras", empty_text: "Primero escribe algo.",
       err_offline: "No se puede contactar a Claude ahorita. Revisa tu internet. (O la función \"coach\" todavía no está en Supabase.)",
       err_missing: "Ya casi: falta agregar la función \"coach\" en Supabase. Tu trabajo está guardado.",
-      err_signin: "Primero inicia sesión para sincronizar (en Mis tarjetas) y así Claude te ayuda.",
+      err_signin: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar! ¿Ya tienes cuenta de pago? Inicia sesión arriba.", err_paid: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar!",
       err_error: "Algo salió mal. Intenta otra vez.",
       d_title: "Diario", d_lede: "De 3 a 5 oraciones sobre tu día, en español. Claude las corrige al momento.",
       d_card_new: "Escribe de 3 a 5 oraciones sobre tu día. Claude las corrige al momento.",
@@ -92,7 +92,7 @@ window.Coach = (() => {
     if (res.data) delete res.data.usage;
     return res;
   }
-  const errKey = (res) => ({ offline: "err_offline", missing: "err_missing", signin: "err_signin" }[res.status] || "err_error");
+  const errKey = (res) => (res.code === "not_allowed" ? "err_paid" : { offline: "err_offline", missing: "err_missing", signin: "err_signin" }[res.status] || "err_error");
   const errBox = (area) => errs[area] ? `<p class="lt-warn co-err">${tr(errs[area])}</p>` : "";
 
   // ---------- voice ----------

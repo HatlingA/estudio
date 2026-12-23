@@ -139,7 +139,7 @@ window.I18N = {
     qa_mean_ph: "What does it mean? (English)", qa_ex_ph: "An example sentence (optional)", qa_yours: "your spelling",
     qa_added: "Added <b>{w}</b>. It shows up in your next flashcards.", qa_added_reading: "Added <b>{w}</b>. {n} saved for reading.", qa_have: "You already have <b>{w}</b>.",
     qa_today: "Added today", qa_phrase: "phrase", qa_word: "word",
-    qa_offline: "The automatic lookup isn't connected yet, so type the meaning yourself for now.", qa_signin: "Sign in (Cards → Sync) to use the automatic lookup. For now, type the meaning yourself.",
+    qa_offline: "The automatic lookup isn't connected yet, so type the meaning yourself for now.", qa_signin: "Estudio's AI word lookup is for paid users only. Already a paid user? Sign in at the top. For now, type the meaning yourself.", qa_paid: "Estudio's AI word lookup is for paid users only. You can still type the meaning yourself.",
     qa_error: "Couldn't look that up right now. You can type the meaning yourself.", qa_notes: "Not Spanish? It looks like {lang}. Try again, or add it anyway.",
     qa_unsure: "Not sure about this one. Check it with your partner.",
     // garden
@@ -301,7 +301,7 @@ window.I18N = {
     qa_mean_ph: "¿Qué significa? (en inglés)", qa_ex_ph: "Una oración de ejemplo (opcional)", qa_yours: "como la escribiste",
     qa_added: "Agregada: <b>{w}</b>. Aparece en tus próximas tarjetas.", qa_added_reading: "Agregada: <b>{w}</b>. Llevas {n} de lectura.", qa_have: "Ya tienes <b>{w}</b>.",
     qa_today: "Agregadas hoy", qa_phrase: "frase", qa_word: "palabra",
-    qa_offline: "La búsqueda automática todavía no está conectada; por ahora escribe el significado tú.", qa_signin: "Inicia sesión (Tarjetas → Sincronizar) para usar la búsqueda automática. Por ahora escribe el significado tú.",
+    qa_offline: "La búsqueda automática todavía no está conectada; por ahora escribe el significado tú.", qa_signin: "La búsqueda con IA de estudio es solo para usuarios de pago. ¿Ya tienes cuenta de pago? Inicia sesión arriba. Por ahora escribe el significado tú.", qa_paid: "La búsqueda con IA de estudio es solo para usuarios de pago. Puedes escribir el significado tú.",
     qa_error: "No se pudo buscar ahora. Puedes escribir el significado tú.", qa_notes: "¿No es español? Parece {lang}. Intenta otra vez, o agrégala así.",
     qa_unsure: "No estoy segura de esta. Pregúntale a tu pareja.",
     garden_title: "Tu jardín.", garden_lede: "Cada paso que terminas hace crecer una planta. Haz crecer las cuatro en un día y colecciona todas las variedades.",
