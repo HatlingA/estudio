@@ -20,7 +20,7 @@ window.LevelTest = (() => {
       rule1: "No dictionary or translator. This is to see where you are, not to get a perfect score.",
       rule2: "If you don't know an answer, tap <b>No sé</b> instead of guessing. It makes your level more accurate.",
       rule3: "Turn your sound on for listening, and find a quiet spot with a microphone for speaking.",
-      start: "Start La Brújula", cont: "Continue: {part}", again: "Take La Brújula again", see_results: "See your results",
+      start: "Start La Brújula", cont: "Continue: {part}", again: "Take the whole test again", see_results: "See your results",
       part_n: "Part {n} of 5", min_n: "about {n} min", done_tick: "Done", in_progress: "Started", not_started: "Not started",
       s_grammar: "Grammar", s_reading: "Reading", s_listening: "Listening", s_writing: "Writing", s_speaking: "Speaking",
       d_grammar: "20 quick fill-in-the-blank questions, from easy to hard.",
@@ -68,7 +68,10 @@ window.LevelTest = (() => {
       lv_B2: "Upper intermediate: you talk with native speakers with ease and can explain your point of view.",
       lv_C1: "Advanced: you express yourself fluently and flexibly, even about complex topics.",
       lv_C2: "Mastery: you understand almost everything and express yourself precisely.",
-      card_h: "Your level", card_res: "La Brújula: your level is {lvl}", retake_h: "Retake one part", retake_sub: "Your other four parts stay as they are. You get an updated level, with new questions.", retake_of: "{part} retake", kept_from: "Kept from {date}", retake_note: "{part} retaken on {date}. Your other parts are kept from earlier results.", retake_busy: "Finish the test you started first, then you can retake one part.", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
+      card_h: "Your level", card_res: "La Brújula: your level is {lvl}", retake_btn: "Retake", retake_any: "Retake one part or the whole test", cancel: "Cancel this test",
+      cancel_q: "Cancel this test?\n\nYour answers in the test you just started won't count. Your earlier results stay as they are.", cancel_q1: "Cancel this test?\n\nYour answers so far won't count. You can start again any time.", cancelled: "Test canceled.",
+      fb_h: "Claude's feedback on your writing and speaking", fb_note: "The other three parts are multiple choice, so the site scores them. See “Your five skills” and “What to practice next” above.",
+      retake_h: "Retake one part", retake_sub: "Your other four parts stay as they are. You get an updated level, with new questions.", retake_of: "{part} retake", kept_from: "Kept from {date}", retake_note: "{part} retaken on {date}. Your other parts are kept from earlier results.", retake_busy: "You have a test you haven't finished. Finish or cancel it, then you can retake one part.", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
       card_cont: "Continue La Brújula", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
       pending: "waiting", from_test: "La Brújula",
@@ -89,7 +92,7 @@ window.LevelTest = (() => {
       rule1: "Sin diccionario ni traductor. Es para ver dónde estás, no para sacar todo perfecto.",
       rule2: "Si no sabes una respuesta, toca <b>No sé</b> en lugar de adivinar. Así tu nivel sale más exacto.",
       rule3: "Sube el volumen para la parte de escuchar y busca un lugar tranquilo con micrófono para la de hablar.",
-      start: "Empezar La Brújula", cont: "Seguir: {part}", again: "Hacer La Brújula otra vez", see_results: "Ver tus resultados",
+      start: "Empezar La Brújula", cont: "Seguir: {part}", again: "Hacer toda la prueba otra vez", see_results: "Ver tus resultados",
       part_n: "Parte {n} de 5", min_n: "unos {n} min", done_tick: "Listo", in_progress: "Empezada", not_started: "Sin empezar",
       s_grammar: "Gramática", s_reading: "Lectura", s_listening: "Comprensión auditiva", s_writing: "Escritura", s_speaking: "Expresión oral",
       d_grammar: "20 preguntas rápidas para completar, de fáciles a difíciles.",
@@ -137,7 +140,10 @@ window.LevelTest = (() => {
       lv_B2: "Intermedio alto: platicas con nativos con soltura y explicas tu punto de vista.",
       lv_C1: "Avanzado: te expresas con fluidez y flexibilidad, incluso sobre temas complejos.",
       lv_C2: "Maestría: entiendes casi todo y te expresas con precisión.",
-      card_h: "Tu nivel", card_res: "La Brújula: tu nivel es {lvl}", retake_h: "Repetir una parte", retake_sub: "Las otras cuatro partes se quedan igual. Obtienes un nivel actualizado, con preguntas nuevas.", retake_of: "{part} (repetida)", kept_from: "Del {date}", retake_note: "{part} repetida el {date}. Las otras partes vienen de resultados anteriores.", retake_busy: "Primero termina la prueba que empezaste y luego puedes repetir una parte.", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
+      card_h: "Tu nivel", card_res: "La Brújula: tu nivel es {lvl}", retake_btn: "Repetir", retake_any: "Repetir una parte o toda la prueba", cancel: "Cancelar esta prueba",
+      cancel_q: "¿Cancelar esta prueba?\n\nLas respuestas de la prueba que empezaste no contarán. Tus resultados anteriores se quedan igual.", cancel_q1: "¿Cancelar esta prueba?\n\nTus respuestas no contarán. Puedes empezar de nuevo cuando quieras.", cancelled: "Prueba cancelada.",
+      fb_h: "Comentarios de Claude sobre tu escritura y tu expresión oral", fb_note: "Las otras tres partes son de opción múltiple y las califica el sitio. Mira «Tus cinco habilidades» y «Qué practicar ahora» arriba.",
+      retake_h: "Repetir una parte", retake_sub: "Las otras cuatro partes se quedan igual. Obtienes un nivel actualizado, con preguntas nuevas.", retake_of: "{part} (repetida)", kept_from: "Del {date}", retake_note: "{part} repetida el {date}. Las otras partes vienen de resultados anteriores.", retake_busy: "Tienes una prueba sin terminar. Termínala o cancélala y luego puedes repetir una parte.", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
       card_cont: "Sigue con La Brújula", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
       pending: "pendiente", from_test: "La Brújula",
@@ -365,13 +371,15 @@ window.LevelTest = (() => {
       <div class="center"><div class="eyebrow">${tr("tagline")}</div><h1>${tr(fresh ? "title_new" : "title")}</h1><p class="lede">${tr(fresh ? "lede_new" : "lede")}</p></div>
       ${last && !x ? resultStrip(last) : ""}
       ${x && Object.keys(x.fin).length ? soFarStrip(x) : ""}
+      ${last && !x ? `<div class="center lt-reh"><h3>${tr("retake_h")}</h3><p class="hint">${tr("retake_sub")}</p></div>` : ""}
       <div class="lt-parts">${SECS.map((s, i) => `<${x ? "a" : "div"} class="lt-part" ${x ? `href="#test/${s}"` : ""} style="--c:var(--${COLORS[s]})">
-        <span class="n">${i + 1}</span><div><b>${secName(s)}</b><small>${tr("d_" + s)}</small></div><span class="m">${tr("min_n", { n: MINS[s] })}${sectionStatus(x, s)}</span></${x ? "a" : "div"}>`).join("")}</div>
+        <span class="n">${i + 1}</span><div><b>${secName(s)}</b><small>${tr("d_" + s)}</small></div><span class="m">${tr("min_n", { n: MINS[s] })}${sectionStatus(x, s)}${last && !x ? `<button class="pill lt-re" data-lt="retake" data-sec="${s}" aria-label="${tr("retake_btn")}: ${secName(s)}">${tr("retake_btn")}</button>` : ""}</span></${x ? "a" : "div"}>`).join("")}</div>
       <div class="card lt-rules"><h3>${tr("rules_h")}</h3><ul><li>${tr("rule1")}</li><li>${tr("rule2")}</li><li>${tr("rule3")}</li></ul></div>
-      <div class="center lt-go">${x ? `<a class="cta" href="#test/${go}">${tr("cont", { part: secName(go) })}</a>` : `<button class="cta" data-lt="new">${tr(last ? "again" : "start")}</button>${fresh ? `<p class="lt-later"><a data-lt="later">${tr("later")}</a></p>` : ""}`}</div>
+      <div class="center lt-go">${x ? `<a class="cta" href="#test/${go}">${tr("cont", { part: secName(go) })}</a>${cancelLink()}` : `<button class="cta" data-lt="new">${tr(last ? "again" : "start")}</button>${fresh ? `<p class="lt-later"><a data-lt="later">${tr("later")}</a></p>` : ""}`}</div>
       ${finished().length ? historyList() : ""}
     </div></section>`;
   }
+  const cancelLink = () => `<p class="lt-later"><a data-lt="cancel" role="button" tabindex="0">${tr("cancel")}</a></p>`;
   function resultStrip(x) {
     const n = overall(x);
     return `<a class="card lt-strip" href="#test/results/${x.id}"><span class="lvl">${label(n)}</span><div><b>${tr("res_title")}</b><small>${esc(tr("res_sub", { date: fmt(x.done) }))}</small></div><span class="arrow">${tr("see_results")} →</span></a>`;
@@ -400,7 +408,7 @@ window.LevelTest = (() => {
     root.innerHTML = `<section class="page lt narrow">${head(x, sec)}
       ${note ? `<p class="lt-note">${note}</p>` : ""}
       <div class="lt-intro" style="--c:var(--${COLORS[sec]})"><span class="n">${i + 1}</span><h2>${secName(sec)}</h2><p>${tr("d_" + sec)}</p><p class="hint">${tr("min_n", { n: MINS[sec] })}</p>
-      <a class="cta" href="#test/${sec}/${resumeAt(x, sec)}">${tr("begin_part", { part: secName(sec) })}</a></div></section>`;
+      <a class="cta" href="#test/${sec}/${resumeAt(x, sec)}">${tr("begin_part", { part: secName(sec) })}</a>${x.only ? cancelLink() : ""}</div></section>`;
   }
   // First screen without an answer, so you continue where you stopped.
   function resumeAt(x, sec) {
@@ -611,7 +619,7 @@ window.LevelTest = (() => {
         <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}
           ${low && vals.length > 1 ? `<p class="hint">${tr("lowest", { skill: secName(low).toLowerCase() })} ${tr("tip_" + low)}</p>` : ""}
           ${x.only && x.done ? `<p class="hint">${esc(tr("retake_note", { part: secName(x.only), date: fmt(x.done) }))}</p>` : ""}
-          ${x.done && latest() === x ? (draft() ? `<p class="hint lt-retake">${tr("retake_busy")}</p>` : `<div class="lt-retake"><h3>${tr("retake_h")}</h3><p class="hint">${tr("retake_sub")}</p>
+          ${x.done && latest() === x ? (draft() ? `<p class="hint lt-retake">${tr("retake_busy")} <a href="#test">La Brújula →</a></p>` : `<div class="lt-retake"><h3>${tr("retake_h")}</h3><p class="hint">${tr("retake_sub")}</p>
             <div class="pills">${SECS.map((s) => `<button class="pill" data-lt="retake" data-sec="${s}" style="--c:var(--${COLORS[s]})">${secName(s)}</button>`).join("")}</div></div>`) : ""}</div>
         <div class="card"><h3>${tr("practice")}</h3>
           ${weak.length ? `<ul class="lt-topics">${weak.map((w) => `<li><b>${esc(S().lang === "es" ? w.es : w.en)}</b>${w.sheet ? ` <a href="#sheets/${w.sheet}">${tr("topic_link")} →</a>` : ""}</li>`).join("")}</ul>` : ""}
@@ -620,7 +628,7 @@ window.LevelTest = (() => {
       </div>
       ${aiDone ? `<div class="cards2">
         <div class="card"><h3>${tr("strengths")}</h3>${ai.summary ? `<p>${esc(ai.summary)}</p>` : ""}<ul>${list([...(ai.writing.strengths || []), ...(ai.speaking.strengths || [])].slice(0, 6))}</ul></div>
-        <div class="card"><h3>${secName("writing")} · ${esc(ai.writing.level)}</h3><p>${esc(ai.writing.summary)}</p><h3 class="mt">${secName("speaking")} · ${esc(ai.speaking.level)}</h3><p>${esc(ai.speaking.summary)}</p></div>
+        <div class="card lt-fb"><h3>${tr("fb_h")}</h3><p class="hint">${tr("fb_note")}</p><h4>${secName("writing")} · ${esc(ai.writing.level)}</h4><p>${esc(ai.writing.summary)}</p><h4>${secName("speaking")} · ${esc(ai.speaking.level)}</h4><p>${esc(ai.speaking.summary)}</p></div>
       </div>
       ${(ai.writing.fixes || []).length ? `<div class="card"><h3>${tr("fixes_w")}</h3>${saveable(ai.writing.fixes, "w", true)}</div>` : ""}
       ${(ai.speaking.fixes || []).length ? `<div class="card"><h3>${tr("fixes_s")}</h3>${saveable(ai.speaking.fixes, "s", false)}</div>` : ""}` : ""}
@@ -672,7 +680,7 @@ window.LevelTest = (() => {
     return `<div class="card lt-pcard"><h3>${tr("card_h")}</h3><a class="lt-pl" href="#test/results/${last.id}"><span class="lvl">${label(overall(last))}</span><span><b>${esc(descFor(overall(last)))}</b><small>${esc(tr("res_sub", { date: fmt(last.done) }))}</small></span></a>
       <p class="hint">${tr("card_skills", { g: L("grammar"), r: L("reading"), l: L("listening"), w: L("writing"), s: L("speaking") })}</p>
       ${finished().length > 1 ? `<p class="hint">${finished().map((t) => `${esc(new Date(t.done).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "short", day: "numeric" }))}: <b>${label(overall(t))}</b>`).join(" → ")}</p>` : ""}
-      <a class="btn" href="#test">${tr(x ? "card_cont" : "again")} →</a></div>`;
+      <a class="btn" href="#test">${tr(x ? "card_cont" : "retake_any")} →</a></div>`;
   }
   // For "Where to focus": the grammar topics you missed on your latest test.
   function focusRows() {
@@ -690,6 +698,12 @@ window.LevelTest = (() => {
     if (act === "grade") { const x = byId(el.dataset.id); if (x) { delete x.aiErr; grade(x); api.render(); } return; }
     const x = draft(); if (!x) return;
     const r = location.hash.replace("#", "").split("/");
+    // Cancel a test you didn't mean to start: it's hidden everywhere, and your earlier results count again.
+    if (act === "cancel") {
+      if (!confirm(tr(latest() ? "cancel_q" : "cancel_q1"))) return;
+      clockStop(); paused = false; x.gone = true; touch(x); api.toast(tr("cancelled"));
+      if (location.hash === "#test") api.render(); else location.hash = "#test"; return;
+    }
     if (act === "pause") {
       keepTyping(x);
       if (recOn) recStopFn(x, Number(r[2]) || 0);

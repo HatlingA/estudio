@@ -642,6 +642,10 @@ body.on-welcome .nav-qa { display: none; }
 .lt-part em { font-style: normal; font-weight: 600; color: var(--muted); } .lt-part em.ok { color: var(--jade); } .lt-part em.go { color: var(--gold); }
 .lt-rules { max-width: 680px; margin: 16px auto 0; } .lt-rules ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; color: var(--text); }
 .lt-go { margin-top: 26px; }
+.lt-reh { max-width: 560px; margin: 34px auto -16px; } .lt-reh h3 { margin: 0 0 4px; } .lt-reh .hint { margin: 0; }
+.lt-part .lt-re { display: block; margin: 6px 0 0 auto; cursor: pointer; font: inherit; font-size: 14px; color: var(--text); border-color: color-mix(in srgb, var(--c) 50%, var(--hair)); }
+.lt-part .lt-re:hover { background: color-mix(in srgb, var(--c) 12%, var(--card)); }
+.lt-fb h4 { margin: 20px 0 6px; font-size: 17px; } .lt-fb .hint { margin: 0; text-align: left; }
 .lt-strip { display:flex; align-items:center; gap: 18px; max-width: 680px; margin: 28px auto 0; }
 .lt-strip .lvl, .lt-pl .lvl { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: 44px; color: var(--terra); min-width: 80px; text-align: center; }
 .lt-strip div { flex: 1; } .lt-strip b, .lt-pl b { display:block; } .lt-strip small, .lt-pl small { color: var(--muted); font-size: 14px; }
