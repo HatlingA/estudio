@@ -1538,6 +1538,29 @@
     resetToday();
   }
 
+  // One-time tidy-up, asked for on December 23, 2026: "ya que", "puesto que" and "dado que" mean the same thing, so
+  // they become one "ya que" card (keeping its progress) that mentions the two formal ones. Only cards made before
+  // this was published, with their original meanings, are touched. Returns true if something changed.
+  const YAQUE_PUBLISHED = 1798051746000;
+  function combineYaQue() {
+    const find = (es, en) => Object.values(S.cards).filter((c) => !c.starter && (c.created || 0) < YAQUE_PUBLISHED && cardKey(c.es) === es && (!en || cardKey(c.en) === cardKey(en)));
+    const keep = find("ya que")[0], extra = [...find("puesto que", "since / given that"), ...find("dado que", "given that")];
+    if (!keep || !extra.length) return false;
+    const now = Date.now(), note = "Formal versions, mostly in writing: puesto que, dado que.";
+    keep.en = "since / given that… (everyday)";
+    if (!String(keep.note || "").includes(note)) keep.note = [keep.note, note].filter(Boolean).join(" ");
+    keep.updated = now;
+    S.deleted = S.deleted || {};
+    for (const c of extra) { delete S.cards[c.id]; S.deleted[c.id] = now; }
+    return true;
+  }
+  // At opening, wait for a fresh sync first, so an old copy on this device can't overwrite newer progress.
+  function combineAfterSync() {
+    const last = Number(localStorage.getItem("estudio.lastSync") || 0);
+    if (last && Date.now() - last > 60 * 1000) return;
+    if (combineYaQue()) { save(); if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); }
+  }
+
   // ----- Welcome: the first page of the day -----
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   function firstOpenStep() { const d = getDay(); return STEPS.find((s) => !d.blocks[s]) || null; }
@@ -1550,7 +1573,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223n" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223o" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1968,10 +1991,11 @@
   if (healBlocks()) save();
   render();
   setTimeout(oneTimeReset, 5000);
+  setTimeout(combineAfterSync, 7000);
   scheduleExamples(9000); // after the first sync, so cards from your other devices are included
   window.__estudio = {
     get state() { return S; },
-    setState(s) { S = upgrade(s); if (healBlocks()) window.EstudioSync && window.EstudioSync.changed(); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
+    setState(s) { S = upgrade(s); const tidied = combineYaQue(); if (healBlocks() || tidied) window.EstudioSync && window.EstudioSync.changed(); localStorage.setItem(KEY, JSON.stringify(S)); if (current) current = S.cards[current.id] || null; if (!document.activeElement || !document.activeElement.matches("input, textarea")) render(); },
     render, t, schedule, parseCSV, closeModal, toast,
   };
 })();
