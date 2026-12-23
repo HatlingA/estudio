@@ -95,6 +95,10 @@
     for (const x of [...(a.struggles || []), ...(b.struggles || [])]) { const k = x.t + "|" + (x.form || x.text); if (sk.has(k)) continue; sk.add(k); st.push(x); }
     out.struggles = st.sort((x, y) => x.t - y.t);
 
+    // My mistakes: for each one, the most recent practice wins.
+    out.mist = { ...(a.mist || {}) };
+    for (const [k, m] of Object.entries(b.mist || {})) if (!out.mist[k] || (m.at || 0) > (out.mist[k].at || 0)) out.mist[k] = m;
+
     // Resets: forget answers, struggles and plants from the part of a day that was started over.
     const rk = new Set(), resets = [];
     for (const r of [...(a.resets || []), ...(b.resets || [])]) { const k = r.day + "|" + r.to; if (!rk.has(k)) { rk.add(k); resets.push(r); } }
@@ -143,7 +147,7 @@
     debounce = setTimeout(syncNow, 2500);
   }
 
-  // ---------- account box (on the My cards page) ----------
+  // ---------- account box (on the Settings page) ----------
   function setStatus(s) {
     status = s;
     const dot = document.getElementById("sync-dot");
@@ -224,8 +228,8 @@
     if (!window.supabase || !window.supabase.createClient) { setStatus("error"); message = "Could not load the sync library."; return; }
     client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     client.auth.onAuthStateChange((_event, session) => {
-      // Arriving from a "reset password" email: open the new-password box on the cards page.
-      if (_event === "PASSWORD_RECOVERY") { pwOpen = true; pwMsg = ""; if (location.hash !== "#cards") location.hash = "#cards"; }
+      // Arriving from a "reset password" email: open the new-password box on the Settings page.
+      if (_event === "PASSWORD_RECOVERY") { pwOpen = true; pwMsg = ""; if (location.hash !== "#settings") location.hash = "#settings"; }
       const was = user && user.id;
       user = session ? session.user : null; ready = true;
       setStatus(user ? "ok" : "signedout");

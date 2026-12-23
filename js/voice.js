@@ -1,4 +1,4 @@
-// The Spanish voice that reads Claude's turns and La Brújula's listening.
+// The Spanish voice that reads Claude's turns, flashcards and La Brújula's listening.
 // Phones and computers come with a basic voice that sounds robotic; most also offer free, much more natural ones
 // ("Enhanced" or "Premium") that you can download in your device's settings. This picks the best one you have,
 // unless you chose one yourself in Settings.
@@ -22,5 +22,14 @@
   }
   const quality = (v) => (score(v) >= 45 ? "great" : score(v) >= 30 ? "good" : "basic");
   if (window.speechSynthesis) speechSynthesis.getVoices();
-  window.EstudioVoice = { list, best, quality };
+  // Say something in Spanish. Returns false when this device has no Spanish voice.
+  let speaking = null; // kept here so the browser doesn't drop it halfway through
+  function say(text, saved) {
+    const v = window.speechSynthesis && best(saved); if (!v) return false;
+    speechSynthesis.cancel();
+    speaking = new SpeechSynthesisUtterance(text); speaking.voice = v; speaking.lang = v.lang; speaking.rate = 0.95;
+    speechSynthesis.speak(speaking); return true;
+  }
+  const hush = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
+  window.EstudioVoice = { list, best, quality, say, hush };
 })();

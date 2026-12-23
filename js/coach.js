@@ -29,6 +29,7 @@ window.Coach = (() => {
       toast_saved: "Saved to your flashcards", toast_have: "Already in your flashcards", toast_all: "Saved {n} flashcards",
       correct_sentences: "Correct my sentences", correct_writing: "Correct my writing", correct_diario: "Correct my diario", correct_again: "Correct again",
       correcting: "Claude is correcting…", corrected_h: "Your corrections", why_h: "Why",
+      try_h: "Your turn to fix it", try_how: "The marked words need a change. Try each one, then see the full corrected text. It may include a few extra small fixes.", try_skip: "Skip this and show me all the answers", try_done: "See my corrected text", try_score: "You fixed {n} of {m} yourself.",
       sent_ph: "Type your 10 sentences here, one per line (after writing them by hand)…",
       lines: "{n} sentences", words: "{n} words", empty_text: "Write something first.",
       err_offline: "Claude isn't reachable right now. Check your internet connection. (Or the \"coach\" function isn't set up in Supabase yet.)",
@@ -65,6 +66,7 @@ window.Coach = (() => {
       toast_saved: "Guardada en tus tarjetas", toast_have: "Ya está en tus tarjetas", toast_all: "{n} tarjetas guardadas",
       correct_sentences: "Corregir mis oraciones", correct_writing: "Corregir mi texto", correct_diario: "Corregir mi diario", correct_again: "Corregir otra vez",
       correcting: "Claude está corrigiendo…", corrected_h: "Tus correcciones", why_h: "Por qué",
+      try_h: "Te toca corregirlo", try_how: "Las palabras marcadas necesitan un cambio. Intenta corregir cada una y luego mira el texto corregido. Puede incluir otras correcciones pequeñas.", try_skip: "Saltar esto y ver todas las respuestas", try_done: "Ver mi texto corregido", try_score: "Corregiste {n} de {m} por tu cuenta.",
       sent_ph: "Escribe aquí tus 10 oraciones, una por línea (después de escribirlas a mano)…",
       lines: "{n} oraciones", words: "{n} palabras", empty_text: "Primero escribe algo.",
       err_offline: "No se puede contactar a Claude ahorita. Revisa tu internet. (O la función \"coach\" todavía no está en Supabase.)",
@@ -104,14 +106,9 @@ window.Coach = (() => {
   const errBox = (area) => errs[area] ? `<p class="lt-warn co-err">${tr(errs[area])}</p>` : "";
 
   // ---------- voice ----------
-  function spanishVoice() { return window.EstudioVoice.best(S().settings.voice); }
   if (window.speechSynthesis) speechSynthesis.getVoices();
   function speak(text) {
-    if (!window.speechSynthesis || S().settings.mute) return;
-    const voice = spanishVoice(); if (!voice) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.voice = voice; u.lang = voice.lang; u.rate = 0.95;
-    speechSynthesis.speak(u);
+    if (!S().settings.mute) window.EstudioVoice.say(text, S().settings.voice);
   }
 
   // ---------- listening: the browser writes down what you say ----------
@@ -298,6 +295,7 @@ window.Coach = (() => {
   };
   async function correct(kind, opts) {
     const [field, out] = FIELDS[kind];
+    for (const k of Object.keys(tryDraft)) if (k.startsWith(out + "|")) delete tryDraft[k];
     const box = document.querySelector(`textarea[data-field="${field}"]`);
     const text = (box ? box.value : api.getDay()[field] || "").trim();
     if (box) { api.setField(field, box.value); api.save(); }
@@ -306,14 +304,59 @@ window.Coach = (() => {
     const res = await call({ mode: "correct", kind, prompt: opts.prompt || "", topic: opts.topic || "", text });
     busy = null;
     if (res.status !== "ok") { errs[out] = errKey(res); api.render(); return; }
-    api.setField(out, { text, res: res.data, at: Date.now() }); api.save(); api.render();
+    // own: you fix the mistakes yourself first; the corrected text appears once you've tried (or asked to see it).
+    api.setField(out, { text, res: res.data, at: Date.now(), ...((res.data.fixes || []).length ? { own: true, tries: {} } : {}) }); api.save(); api.render();
   }
   const writeOpts = {};
+  // ---------- fix it yourself first ----------
+  const tryDraft = {}; // half-typed fixes, so a redraw never loses them
+  const isLetter = (c) => !!c && /[\p{L}\p{N}]/u.test(c);
+  // Your text with each mistake marked and numbered. A phrase that can't be found word for word is just listed below.
+  function marked(text, fixes) {
+    const low = text.toLowerCase(), spots = [];
+    fixes.forEach((f, i) => {
+      const w = String(f.wrong || "").trim().toLowerCase(); if (!w || low.length !== text.length) return;
+      for (let p = low.indexOf(w); p >= 0; p = low.indexOf(w, p + 1)) {
+        const end = p + w.length;
+        if ((isLetter(low[p - 1]) && isLetter(w[0])) || (isLetter(low[end]) && isLetter(w[w.length - 1])) || spots.some((s) => p < s.end && end > s.p)) continue;
+        spots.push({ p, end, i }); break;
+      }
+    });
+    spots.sort((a, b) => a.p - b.p);
+    let out = "", at = 0;
+    for (const s of spots) { out += esc(text.slice(at, s.p)) + `<mark>${esc(text.slice(s.p, s.end))}<sup>${s.i + 1}</sup></mark>`; at = s.end; }
+    return (out + esc(text.slice(at))).replace(/\r?\n/g, "<br>");
+  }
+  const solved = (x) => !!x && x.st !== "no";
+  function tryCard(kind, r) {
+    const fixes = r.res.fixes, src = FIELDS[kind][1], tries = r.tries || {}, left = fixes.filter((_, i) => !solved(tries[i])).length;
+    return `<div class="co-fb co-result co-try"><h3>${tr("try_h")}</h3>${r.res.praise ? `<p>${esc(r.res.praise)}</p>` : ""}
+      <p class="try-how">${tr("try_how")}</p>
+      <p class="diff" lang="es">${marked(r.text, fixes)}</p>
+      <div class="tries">${fixes.map((f, i) => { const x = tries[i] || {};
+        return window.Mistakes.tryRow(f, { num: i + 1, state: x.st || "", typed: tryDraft[src + "|" + i] ?? x.a ?? f.wrong, id: `try-${src}-${i}`, form: `data-co-try="${kind}" data-i="${i}"`, see: `data-co="trysee" data-kind="${kind}" data-i="${i}"` }); }).join("")}</div>
+      ${left ? `<p class="hint center"><a data-co="tryall" data-kind="${kind}">${tr("try_skip")}</a></p>` : `<button class="cta try-done" data-co="tryall" data-kind="${kind}">${tr("try_done")} →</button>`}</div>`;
+  }
+  function setTry(kind, i, val) {
+    const out = FIELDS[kind][1], r = api.getDay()[out]; if (!r) return;
+    api.setField(out, { ...r, tries: { ...(r.tries || {}), [i]: val } }); api.save(); api.render();
+  }
+  function checkTry(form) {
+    const kind = form.dataset.coTry, i = Number(form.dataset.i), out = FIELDS[kind][1], r = api.getDay()[out], el = form.querySelector("input");
+    const f = r && r.res.fixes[i]; if (!f) return;
+    const st = window.Mistakes.checkFix(el.value, f); if (!st) return;
+    const id = el.id, before = (r.tries || {})[i];
+    tryDraft[out + "|" + i] = el.value; el.blur();
+    setTry(kind, i, { st, a: el.value, miss: !!(before && before.miss) || st === "no" });
+    if (st === "no") { const again = document.getElementById(id); if (again) again.focus({ preventScroll: true }); }
+  }
   function resultCard(kind, r) {
     const fixes = r.res.fixes || [], src = FIELDS[kind][1];
-    return `<div class="co-fb co-result"><h3>${tr("corrected_h")}</h3>${r.res.praise ? `<p>${esc(r.res.praise)}</p>` : ""}
+    if (r.own && !r.shown) return tryCard(kind, r);
+    const own = r.own ? fixes.filter((_, i) => solved((r.tries || {})[i]) && r.tries[i].st !== "shown").length : 0;
+    return `<div class="co-fb co-result"><h3>${tr("corrected_h")}</h3>${own ? `<p class="try-score">${tr("try_score", { n: own, m: fixes.length })}</p>` : ""}${r.res.praise ? `<p>${esc(r.res.praise)}</p>` : ""}
       <p class="diff" lang="es">${diff(r.text, r.res.corrected)}</p>
-      ${fixes.length ? `<h4>${tr("why_h")}</h4>${fixRows(fixes, src, kind, true)}${saveAllBtn(fixes, src)}` : `<h4>${tr("no_fixes")}</h4>`}</div>`;
+      ${fixes.length ? `<h4>${tr("why_h")}</h4>${fixRows(fixes, src, kind, true)}${saveAllBtn(fixes, src)}<p class="hint center"><a href="#mistakes">${window.Mistakes.goLabel()}</a></p>` : `<h4>${tr("no_fixes")}</h4>`}</div>`;
   }
   function writeTool(kind, opts = {}) {
     writeOpts[kind] = opts;
@@ -367,6 +410,8 @@ window.Coach = (() => {
     else if (act === "finish") finishTalk();
     else if (act === "again") { if (confirm(tr("again_sure"))) { showEn.clear(); putTalk({ kind: task.kind, msgs: [] }); api.render(); } }
     else if (act === "correct") correct(b.dataset.kind, writeOpts[b.dataset.kind] || {});
+    else if (act === "trysee") setTry(b.dataset.kind, i, { st: "shown", miss: true });
+    else if (act === "tryall") { const out = FIELDS[b.dataset.kind][1], r = api.getDay()[out]; if (r) { api.setField(out, { ...r, shown: true }); api.save(); api.render(); const c = document.querySelector(".co-result"); if (c) c.scrollIntoView({ block: "start" }); } }
     else if (act === "save") {
       const res = saveFix(b.dataset.src, i);
       if (res === "ok" || res === "exists") { api.toast(tr(res === "ok" ? "toast_saved" : "toast_have")); api.render(); }
@@ -377,6 +422,8 @@ window.Coach = (() => {
       api.toast(n ? tr("toast_all", { n }) : tr("toast_have")); api.render();
     }
   });
+  document.addEventListener("submit", (e) => { if (e.target.dataset.coTry) { e.preventDefault(); checkTry(e.target); } });
+  document.addEventListener("input", (e) => { const m = /^try-(\w+)-(\d+)$/.exec(e.target.id || ""); if (m) tryDraft[m[1] + "|" + m[2]] = e.target.value; });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && e.target.id === "co-input" && !("ontouchstart" in window)) { e.preventDefault(); if (task) sendDraft(); }
   });

@@ -144,7 +144,7 @@
   function grade(c, g) {
     const day = getDay(); day.before = day.before || {};
     if (!day.before[c.id]) day.before[c.id] = { state: c.state, ivl: c.ivl, ease: c.ease, due: c.due, reps: c.reps, lapses: c.lapses };
-    const r = schedule(c, g);
+    const r = plan && plan.id === c.id && plan.state === c.state && plan[g].state === "review" ? plan[g] : schedule(c, g); // exactly what the button promised
     const wasNew = c.state === "new", wasReview = c.state === "review";
     c.state = r.state; c.ivl = r.ivl; c.ease = r.ease;
     if (wasReview && g === 1) c.lapses++;
@@ -645,14 +645,16 @@
     const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", diario: "nav_diario", patio: "nav_patio" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
-    const page0 = r.page === "cards" ? "review" : r.page === "week" ? "today" : r.page;
+    const page0 = r.page === "cards" ? "review" : r.page === "mistakes" ? "mistakes" : r.page === "week" ? "today" : r.page;
     const mn = $("#mnav");
-    mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav)].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${t(k)}</a>`).join("") + `<a class="mnav-qa" data-act="quick-add">+ ${t("quick_add")}</a>`;
-    $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today")); });
+    mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav), ["mistakes", ""], ["settings", "nav_settings"]].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${k ? t(k) : window.Mistakes.title()}</a>`).join("") + `<a class="mnav-qa" data-act="quick-add">+ ${t("quick_add")}</a>`;
+    $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today") || (r.page === "mistakes" && a.dataset.r === "progress")); });
     const { cur } = streaks();
     $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
     $("#lang").textContent = t("lang_toggle");
     if (r.page === "review") renderReview();
+    else if (r.page === "settings") renderSettings();
+    else if (r.page === "mistakes") window.Mistakes.renderPage(app(), `<div class="pageback"><a class="iconbtn" href="#progress" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>`);
     else if (r.page === "cards") renderCards();
     else if (r.page === "sheets") renderSheets(r.a, r.b);
     else if (r.page === "progress") renderProgress(r.a);
@@ -935,7 +937,7 @@
     if (id === "cards") {
       const c = queueCounts();
       return `<p class="big">${c.due + c.new > 0 ? t("cards_counts", c) : t("cards_none")}</p>${paperNote(t("paper_cards"))}
-        <p class="hint"><a href="#cards">${t("my_cards_link")}</a></p>`;
+        <p class="hint"><a href="#cards">${t("my_cards_link")}</a> · <a href="#settings">${t("settings_link")}</a></p>`;
     }
     if (id === "reading") return readingBits() + paperNote(t("paper_reading"));
     if (id === "verbs") {
@@ -1040,6 +1042,7 @@
     clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg>',
     playIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1 1l8 5-8 5z" fill="currentColor"/></svg>',
     pauseIc: '<svg class="ic" viewBox="0 0 10 12" aria-hidden="true"><path d="M1.5 1h2.4v10H1.5zM6.1 1h2.4v10H6.1z" fill="currentColor"/></svg>',
+    speaker: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
     note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
   };
   function muteBtn(cls = "") {
@@ -1186,6 +1189,19 @@
   }
 
   // ----- Flashcards -----
+  // About 1 in 4 cards you already know asks you to type the answer. New cards are always spoken.
+  const TYPE_ODDS = 0.25;
+  let typeIt = false, typedDraft = "", typedRes = null, plan = null;
+  const canType = (c) => (c.state === "review" || practice) && c.state !== "new" && String(c.es || "").length <= 60;
+  // When each button brings the card back, worked out once per card so the label and the real date always match.
+  function planFor(c) { if (!plan || plan.id !== c.id || plan.state !== c.state) { plan = { id: c.id, state: c.state }; for (const g of [1, 2, 3, 4]) plan[g] = schedule(c, g); } return plan; }
+  function comesBack(r) {
+    if (r.state === "learning") return t("in_min", { n: Math.max(1, Math.round((r.due - Date.now()) / MIN)) });
+    const n = Math.max(1, Math.round((r.due - startOfDay()) / DAY));
+    return n === 1 ? t("in_day") : n < 14 ? t("in_days", { n }) : n < 60 ? t("in_weeks", { n: Math.round(n / 7) }) : t("in_months", { n: Math.round(n / 30) });
+  }
+  // What to read out loud: without notes in brackets or trailing dots.
+  const sayable = (s) => String(s || "").replace(/\([^)]*\)/g, " ").replace(/…|\.\.\./g, " ").replace(/\s*\/\s*/g, ", ").trim();
   let current = null, flipped = false, lastId = null, shownExample = "", practice = false, cardShownAt = 0;
   function renderReview() {
     if (getDay().blocks.cards && !getDay().cardsRound) practice = false;
@@ -1206,18 +1222,22 @@
     app().innerHTML = `<section class="page narrow">${head}
       ${getDay().blocks.cards && timeUp ? `<div class="banner more"><p>${t("review_more", { n: minsOf("cards") })}</p><button class="cta" data-act="cards-more">${t("cards_more", { n: minsOf("cards") })}</button></div>`
         : timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
-      <div class="flash ${flipped ? "flipped" : ""}" ${flipped ? "" : `data-act="flip"`}>
+      <div class="flash ${flipped ? "flipped" : typeIt ? "typing" : ""}" ${flipped || typeIt ? "" : `data-act="flip"`}>
         <p class="tag">${esc(c.from ? window.Coach.fromLabel(c.from) || topicName(c.tag) : topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
-        ${flipped ? `<div class="back"><p class="es">${esc(c.es)}</p>${shownExample ? `<p class="example">${esc(shownExample)}</p>` : ""}${c.note || c.where ? `<p class="hint">${esc([c.note, c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t("say_it")}</p>`}
+        ${flipped ? `<div class="back">${typedRes ? `<p class="typed ${typedRes.st}">${typedRes.st === "ok" ? t("type_ok") : typedRes.st === "accent" ? t("qz_accent", { a: esc(c.es) }) : t("type_no", { w: esc(typedRes.a) })}</p>` : ""}<p class="es" lang="es">${esc(c.es)} ${listen("word")}</p>${shownExample ? `<p class="example" lang="es">${esc(shownExample)} ${listen("ex")}</p>` : ""}${c.note || c.where ? `<p class="hint">${esc([c.note, c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t(typeIt ? "type_hint" : "say_it")}</p>`}
       </div>
-      ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}</button>`).join("")}</div>`
+      ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}${practice ? "" : `<small>${comesBack(planFor(c)[i + 1])}</small>`}</button>`).join("")}</div>`
+                : typeIt ? `<form class="typeform" data-form="typecard"><input name="a" lang="es" value="${esc(typedDraft)}" placeholder="${t("type_ph")}" aria-label="${t("type_hint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="cta">${t("type_check")}</button>
+                  <p class="hint center"><a data-act="type-say">${t("type_say")}</a> · <a data-act="flip">${t("show_answer")}</a></p></form>`
                 : `<div class="controls"><button class="cta wide" data-act="flip">${t("show_answer")}</button></div>`}
-      <div class="row between foot"><span class="hint hide-mobile">${t("keys_hint")}</span><span class="hint"><a data-act="edit-current">${t("edit")}</a> · <a href="#cards">${t("my_cards_link")}</a></span></div>
+      <div class="row between foot"><span class="hint hide-mobile">${t("keys_hint")}</span><span class="hint"><a data-act="edit-current">${t("edit")}</a> · <a href="#cards">${t("my_cards_link")}</a> · <a href="#settings">${t("settings_link")}</a></span></div>
     </section>`;
   }
+  const listen = (what) => `<button class="listen" data-act="listen" data-w="${what}" aria-label="${t("listen_" + what)}">${ICON.speaker}</button>`;
   function pickExample() {
-    cardShownAt = Date.now();
+    cardShownAt = Date.now(); typedDraft = ""; typedRes = null; plan = null;
+    typeIt = !!current && canType(current) && Math.random() < TYPE_ODDS;
     if (!current) { shownExample = ""; return; }
     const ex = current.examples || [];
     shownExample = ex.length ? ex[Math.floor(Math.random() * ex.length)] : "";
@@ -1245,11 +1265,12 @@
     if (!practice) grade(current, g);
     // Cards after the 20 minutes are up still count as study time.
     if (getDay().blocks.cards && !getDay().cardsRound) setField(dayKey(), "extraMs", (getDay().extraMs || 0) + Math.min(Date.now() - (cardShownAt || Date.now()), 2 * MIN));
+    window.EstudioVoice.hush();
     lastId = current.id; current = null; flipped = false;
     render();
   }
 
-  // ----- My cards & settings -----
+  // ----- My cards -----
   let cardSearch = "";
   function renderCards() {
     const all = Object.values(S.cards);
@@ -1259,19 +1280,28 @@
     const shown = list.slice(0, 200);
     const status = (c) => c.state === "new" ? t("st_new") : c.state === "learning" ? t("st_learning") : t("due_in", { d: fmtDate(new Date(c.due), { month: "short", day: "numeric" }) });
     app().innerHTML = `<section class="page narrow">
-      <div class="center"><h1>${t("cards_title")}</h1><p class="lede">${t("total_cards", { n: all.length })}</p></div>
+      <div class="center"><h1>${t("cards_title")}</h1><p class="lede">${t("total_cards", { n: all.length })}</p><p class="hint"><a href="#settings">${t("settings_link")}</a></p></div>
       <div class="card addcard"><a class="x" href="${esc(cardsFrom || "#review")}" aria-label="${t("close")}" title="${t("close")}">×</a><h3>${t("add_card")}</h3>
         <form class="stack" data-form="add">
           <input name="en" placeholder="${t("f_en")}" required autocomplete="off"><input name="es" placeholder="${t("f_es")}" required autocomplete="off"><input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
           <select name="tag">${["mine", "conectores", "expresiones", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
           <div><button class="cta">${t("add")}</button></div></form></div>
-      <div class="card"><h3>${t("import_title")}</h3><p class="sub">${t("import_help")}</p>
+      <details class="card more"><summary><h3>${t("import_title")}</h3></summary><p class="sub">${t("import_help")}</p>
         <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv"><textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>
-        <div><button class="btn" data-act="import-csv">${t("import_btn")}</button></div></div>
+        <div><button class="btn" data-act="import-csv">${t("import_btn")}</button> <button class="btn" data-act="export-csv">${t("export_csv")}</button></div></details>
       <div class="card"><input id="search" type="search" placeholder="${t("search")}" value="${esc(cardSearch)}">
         <ul class="cardlist">${shown.map((c) => `<li><div class="grow"><b>${esc(c.es)}</b><span>${esc(c.en)}</span>${c.examples[0] ? `<em>${esc(c.examples[0])}</em>` : ""}</div>
           <div class="meta"><small>${esc(topicName(c.tag))}</small><small>${status(c)}</small><a data-act="edit" data-id="${c.id}">${t("edit")}</a></div></li>`).join("")}</ul>
         ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
+    </section>`;
+    const search = $("#search");
+    search.addEventListener("input", () => { cardSearch = search.value; const pos = search.selectionStart; renderCards(); const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
+  }
+  // ----- Settings -----
+  function renderSettings() {
+    app().innerHTML = `<section class="page narrow settings">
+      <div class="pageback"><a class="iconbtn" href="${esc(settingsFrom || "#home")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>
+      <div class="center"><h1>${t("settings_page")}</h1></div>
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
         <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
         <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
@@ -1280,12 +1310,10 @@
 </div>
       <div class="card" id="sync-box"></div>
       <div class="card"><h3>${t("backup_title")}</h3><p class="sub">${t("backup_help")}</p>
-        <div class="row wrap"><button class="btn" data-act="export-csv">${t("export_csv")}</button><button class="btn" data-act="export-json">${t("export_json")}</button>
+        <div class="row wrap"><button class="btn" data-act="export-json">${t("export_json")}</button>
         <label class="btn">${t("import_json")}<input type="file" id="json-file" accept=".json,application/json" hidden></label></div></div>
     </section>`;
     if (window.EstudioSync) window.EstudioSync.renderBox();
-    const search = $("#search");
-    search.addEventListener("input", () => { cardSearch = search.value; const pos = search.selectionStart; renderCards(); const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
     $("#snd").addEventListener("change", (e) => { S.settings.sound = e.target.value; S.settings.at = Date.now(); save(); });
     $("#json-file").addEventListener("change", (e) => {
       const file = e.target.files[0]; if (!file) return;
@@ -1348,7 +1376,7 @@
   }
   // Opening a cheat sheet from another page (a study step, the level test...) remembers where you came from,
   // so the sheet can show a "Back to ..." button at the top.
-  let sheetFrom = null, reviewFrom = null, cardsFrom = null;
+  let sheetFrom = null, reviewFrom = null, cardsFrom = null, settingsFrom = null;
   function backName(hash) {
     const [page, a] = hash.replace("#", "").split("/");
     if (page === "today" && a && STEPS[Number(a) - 1]) { const s = STEPS[Number(a) - 1]; return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
@@ -1430,6 +1458,7 @@
     }
     const weak = Object.values(tally).map((x) => ({ n: x.n, html: x.s.kind === "verb" ? `${esc(tenseName(x.s.tense))} · <b>${esc(x.s.inf)}</b> <span>(${esc([...x.forms].slice(0, 3).join(", "))})</span>` : `<b>${esc(x.s.text)}</b>` }))
       .concat(window.LevelTest.focusRows())
+      .concat(window.Mistakes.focusRows())
       .concat(cards.filter((c) => c.lapses >= 2).map((c) => ({ n: c.lapses, html: `<b>${esc(c.es)}</b> <span>(${t("flashcard")})</span>` })))
       .sort((a, b) => b.n - a.n).slice(0, 7);
     const maxN = Math.max(1, ...weak.map((w) => w.n));
@@ -1444,6 +1473,7 @@
       <div class="center"><h1>${t("progress_title")}</h1><p class="lede">${t("progress_lede")}</p></div>
       ${statTiles()}
       ${window.LevelTest.progressCard()}
+      ${window.Mistakes.progressCard()}
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
           <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
@@ -1520,7 +1550,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223l" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223m" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1528,9 +1558,9 @@
         <div class="go"><button class="vamos" data-act="vamos">${t("vamonos")} <i>→</i></button>${hint ? `<p class="hint">${hint}</p>` : ""}${needsSignIn() ? `<a class="signin-link" data-act="signin">${t("signin_link")}</a>` : ""}</div>
       </div></div></section>`;
   }
-  // Sign in / create an account: a pop-up with the account box (on the My cards page, it scrolls to the box there).
+  // Sign in / create an account: a pop-up with the account box (on the Settings page, it scrolls to the box there).
   function signInModal() {
-    const here = route().page === "cards" && $("#sync-box");
+    const here = route().page === "settings" && $("#sync-box");
     if (here) { closeModal(); here.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     openModal(`<div id="sync-box" class="acct"></div>`, () => window.EstudioSync.renderBox());
   }
@@ -1613,13 +1643,13 @@
       <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))}</div>
       ${(() => { const g = greeting(name); return `<h1 class="hello plan" title="${esc(g.en)}">${esc(g.es)}</h1><p class="greet-en">${esc(g.en)}</p>`; })()}
       <p class="lede plan-lede">${weekend ? t("plan_h_weekend_noname") : t("plan_h_noname")}.${name ? "" : ` <a data-act="set-name">${t("add_name")}</a>`}</p>
-      ${statTiles()}
-      ${window.Coach.homeCard()}
-      ${window.LevelTest.homeCard()}
       ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
       : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
-        <div class="docs">${STEPS.map(doc).join("")}</div>
-        <div class="begin"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div></div>`}
+        <div class="begin top"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div>
+        <div class="docs">${STEPS.map(doc).join("")}</div></div>`}
+      ${window.Coach.homeCard()}
+      ${statTiles()}
+      ${window.LevelTest.homeCard()}
       <div class="quote wide"><small class="lab">${t("frase_label")}</small><b>${esc(f.es)}</b><small>${esc(f.en)}</small>${f.ex ? `<p class="fex"><i>${esc(f.ex)}</i><small>${esc(f.exen)}</small></p>` : ""}<a data-act="save-frase">${t("save_it")}</a></div>
       <div class="themepick"><span>${t("theme_label")}</span>${THEMES.map((k) => `<button class="pill ${themePick() === k ? "on" : ""}" data-act="theme" data-k="${k}">${t("theme_" + k)}</button>`).join("")}</div>
       </div></section>`;
@@ -1796,6 +1826,8 @@
     else if (act === "unswap") { setField(dayKey(), "focusDay", 0); save(); render(); }
     else if (act === "usual") { S.settings.mins[id] = Math.max(5, Math.min(120, S.settings.mins[id] + Number(el.dataset.d))); S.settings.at = Date.now(); save(); render(); }
     else if (act === "flip") flip();
+    else if (act === "type-say") { typeIt = false; render(); }
+    else if (act === "listen") { if (current && !window.EstudioVoice.say(sayable(el.dataset.w === "ex" ? shownExample : current.es), S.settings.voice)) toast(t("voice_none")); }
     else if (act === "grade") doGrade(Number(el.dataset.g));
     else if (act === "edit-current") { if (current) openEditor(current); }
     else if (act === "edit") openEditor(S.cards[id]);
@@ -1813,6 +1845,10 @@
     e.preventDefault();
     const fd = new FormData(f), kind = f.dataset.form;
     if (kind === "qa") { qaLookup(fd.get("q")); return; }
+    if (kind === "typecard") {
+      const a = String(fd.get("a") || "").trim(); if (!a || !current) return;
+      typedRes = { a, st: window.Mistakes.compare(a, current.es) || "no" }; if (document.activeElement) document.activeElement.blur(); flip(); return;
+    }
     if (kind === "qz") { qzCheck(String(fd.get("a") || "")); return; }
     if (kind === "log") {
       const mins = Math.round(Number(fd.get("mins"))); if (!(mins > 0 && mins <= 600)) return;
@@ -1857,6 +1893,7 @@
     }
   });
 
+  document.addEventListener("input", (e) => { if (e.target.closest('[data-form="typecard"]')) typedDraft = e.target.value; });
   let typing = null;
   document.addEventListener("input", (e) => {
     const fld = e.target.dataset && e.target.dataset.field;
@@ -1897,7 +1934,9 @@
     // the Flashcards page's back button returns to where you came from (Today's step 1 if unknown)
     if (now === "review" && old !== "#review" && old !== "#" && !/^#sheets/.test(old)) reviewFrom = old;
     // My cards: the × goes back to where you came from (Flashcards if unknown)
-    if (now === "cards" && old !== "#cards" && old !== "#") cardsFrom = old;
+    if (now === "cards" && !["#cards", "#settings", "#"].includes(old)) cardsFrom = old;
+    if (now === "settings" && !["#settings", "#cards", "#"].includes(old)) settingsFrom = old;
+    window.EstudioVoice.hush();
     const run = runningStep();
     if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
@@ -1917,6 +1956,7 @@
   // Time spent working on the level test counts as study time for the day it happened.
   window.Coach.init({ S: () => S, save, esc, toast, render, getDay: () => getDay(), dayKey: () => dayKey(), setField: (f, v) => setField(dayKey(), f, v),
     hasCard, addFixCard, fmtKey: (k) => cap(fmtDate(fromKey(k), { weekday: "long", month: "long", day: "numeric" })) });
+  window.Mistakes.init({ S: () => S, save, esc, render, dayKey: () => dayKey() });
   window.LevelTest.init({ S: () => S, save, esc, toast, render, addStudy: (ms) => setField(dayKey(), "testMs", (getDay().testMs || 0) + ms) });
   // Names used to default to Amanda (the site was built for her). Her devices, which already have study history,
   // keep it as their saved name; anyone new gets asked on the welcome page. Runs once per device.
