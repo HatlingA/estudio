@@ -96,7 +96,7 @@ window.I18N = {
     left: "{n} cards left today", left_word: "left", paused_short: "paused", cards_timer_hint: "Your 20 minutes start when you turn the first card.", cards_done_today: "Flashcards done for today ✓",
     review_done_title: "Done for today.", review_done_body: "No more cards due. Come back tomorrow.",
     review_timer_up: "Your time is up. Finish this card and stop; the rest will wait.",
-    back_today: "Back to Today", start_timer: "Start", wk_working: "Working on", wk_working_short: "Working", wk_cards_left: "{n} cards left", wk_paused: "Paused", wk_up: "Time's up", wk_done: "Done for today", wk_show: "Show timer", wk_hide: "Hide timer", wk_plus: "+5 minutes", wk_leave: "Leave this page and the timer pauses.", back_to: "Back to {x}", back_plain: "Back", edit: "Edit", delete: "Delete", save: "Save",
+    back_today: "Back to Today", start_timer: "Start", wk_working: "Working on", wk_working_short: "Working", wk_cards_left: "{n} cards left", wk_paused: "Paused", wk_up: "Time's up", wk_done: "Done for today", wk_show: "Show timer", wk_hide: "Hide timer", wk_plus: "+5 minutes", wk_auto: "The timer runs while you're on this page. It pauses when you leave and starts again when you tap or type.", wk_leave: "Leave this page and the timer pauses.", back_to: "Back to {x}", back_plain: "Back", edit: "Edit", delete: "Delete", save: "Save",
     keys_hint: "Keys: space = turn · 1 2 3 4 = rate",
     // my cards
     cards_title: "My cards", total_cards: "{n} cards", add_card: "Add a card",
@@ -282,7 +282,7 @@ window.I18N = {
     left: "quedan {n} tarjetas hoy", left_word: "restantes", paused_short: "en pausa", cards_timer_hint: "Tus 20 minutos empiezan al voltear la primera tarjeta.", cards_done_today: "Tarjetas listas por hoy ✓",
     review_done_title: "Listo por hoy.", review_done_body: "No hay más tarjetas pendientes. Regresa mañana.",
     review_timer_up: "Se acabó tu tiempo. Termina esta tarjeta y para; las demás esperan.",
-    back_today: "Volver a Hoy", start_timer: "Empezar", wk_working: "Trabajando en", wk_working_short: "Trabajando", wk_cards_left: "quedan {n} tarjetas", wk_paused: "En pausa", wk_up: "Se acabó el tiempo", wk_done: "Listo por hoy", wk_show: "Mostrar el temporizador", wk_hide: "Ocultar el temporizador", wk_plus: "+5 minutos", wk_leave: "Si sales de esta página, el temporizador se pausa.", back_to: "Volver a {x}", back_plain: "Volver", edit: "Editar", delete: "Borrar", save: "Guardar",
+    back_today: "Volver a Hoy", start_timer: "Empezar", wk_working: "Trabajando en", wk_working_short: "Trabajando", wk_cards_left: "quedan {n} tarjetas", wk_paused: "En pausa", wk_up: "Se acabó el tiempo", wk_done: "Listo por hoy", wk_show: "Mostrar el temporizador", wk_hide: "Ocultar el temporizador", wk_plus: "+5 minutos", wk_auto: "El temporizador corre mientras estás en esta página. Se pausa si sales y sigue cuando tocas o escribes.", wk_leave: "Si sales de esta página, el temporizador se pausa.", back_to: "Volver a {x}", back_plain: "Volver", edit: "Editar", delete: "Borrar", save: "Guardar",
     keys_hint: "Teclas: espacio = voltear · 1 2 3 4 = calificar",
     cards_title: "Mis tarjetas", total_cards: "{n} tarjetas", add_card: "Agregar una tarjeta",
     f_en: "Inglés (frente)", f_es: "Frase en español (reverso)", f_ex: "Oración de ejemplo (opcional)",

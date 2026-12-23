@@ -275,6 +275,24 @@
     const idx = r.a ? Number(r.a) - 1 : STEPS.findIndex((s) => !getDay().blocks[s]);
     return STEPS[idx] === id;
   }
+  // Steps whose timer starts by itself when you work on their page, and the one you're on now (null anywhere else).
+  const AUTO = ["verbs", "focus"];
+  let awayPaused = null; // the step that was paused because you left
+  function workStep() {
+    if (isWeekend(new Date())) return null;
+    const r = route(), from = r.page === "sheets" ? /^#today(?:\/(\d))?/.exec(sheetFrom || "") : r.page === "today" ? [0, r.a] : null;
+    if (!from) return null;
+    const id = STEPS[from[1] ? Number(from[1]) - 1 : STEPS.findIndex((s) => !getDay().blocks[s])];
+    return AUTO.includes(id) ? id : null;
+  }
+  // Shows a timer that started or paused by itself without redrawing the page, so typing isn't interrupted.
+  function showTimer(id) {
+    if (route().page !== "today" || workStep() !== id) return;
+    const wk = $("#app .wk");
+    if (wk) wk.outerHTML = workCard(id);
+    else { const b = $('#app .controls [data-act="begin"], #app .controls [data-act="pause"]'); if (b) b.outerHTML = timer(id).since ? `<button class="cta pause" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>` : `<button class="cta" data-act="begin" data-id="${id}">${ICON.playIc}${t("resume")}</button>`; }
+    updateLive();
+  }
   function runningStep() { return STEPS.find((b) => timer(b).since) || null; }
   let lastRing = { id: null, t: 0 }, moreDone = false;
   function checkTimers(silent) {
@@ -1075,7 +1093,7 @@
         ${go ? `<div class="wk-gorow">${go}</div>` : ""}
         <div class="wk-btns">${snd}${muteBtn()}</div>
         ${done ? "" : `<a class="wk-plus" data-act="plus" data-id="${id}">${t("wk_plus")}</a>`}
-        <p class="wk-leave">${t("wk_leave")}</p>
+        <p class="wk-leave">${t(AUTO.includes(id) ? "wk_auto" : "wk_leave")}</p>
         <button class="wk-hide" data-act="timer-min" title="${t("wk_hide")}" aria-label="${t("wk_hide")}">${ICON.minimize}</button>
       </div></div>`;
   }
@@ -1559,7 +1577,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223q" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223r" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1947,12 +1965,31 @@
     if (now === "settings" && !["#settings", "#cards", "#"].includes(old)) settingsFrom = old;
     window.EstudioVoice.hush();
     const run = runningStep();
-    if (run && !onWorkPage(run)) { pauseTimer(run); focusOn = false; window.Sound.pause(); }
+    if (run && !onWorkPage(run)) { pauseTimer(run); awayPaused = run; focusOn = false; window.Sound.pause(); }
     window.scrollTo(0, 0); closeModal(); render();
   });
+  // My 5 verbs and the focus of the day: working on the page (tapping, typing) starts the timer, or starts it again.
+  // After a pause that came from leaving, just scrolling is enough. Buttons that aren't practice don't count.
+  const NOT_WORK = ["pause", "resume", "begin", "done", "undo", "minus", "plus", "timer-min", "timer-max", "mute", "sound", "stop-alarm", "skip-break", "party-close", "times", "unswap"]
+    .map((a) => `[data-act="${a}"]`).join(",") + ', a[href]:not([href^="#sheets"]), [data-close]';
+  function autoStart(e) {
+    if (document.hidden || breakState || partyOn || focusOn || runningStep()) return;
+    const el = e.target && e.target.closest ? e.target : null;
+    if (!el || !(el.closest("#app, #modal") || !el.isConnected) || el.closest(NOT_WORK)) return;
+    const id = workStep(); if (!id || getDay().blocks[id] || elapsedOf(timer(id)) >= blockDur(id)) return;
+    if ((e.type === "touchmove" || e.type === "wheel") && awayPaused !== id) return;
+    awayPaused = null; startTimer(id); showTimer(id); keepAwake();
+  }
+  for (const ev of ["click", "input", "touchmove", "wheel"]) document.addEventListener(ev, autoStart, { passive: true });
   // Any tap or key on the Flashcards page counts as working the cards (editing a card, too).
   for (const ev of ["pointerdown", "keydown", "input"]) document.addEventListener(ev, () => { if (route().page === "review") cardActive(); }, true);
-  const leaveScreen = () => { if (timer("cards").since) { pauseTimer("cards"); window.Sound.pause(); } };
+  // Leaving the screen (another app or tab, phone locked) pauses the timer. Reading keeps going, since the book
+  // may be in another app.
+  const leaveScreen = () => {
+    const run = runningStep(); if (!run || run === "reading") return;
+    pauseTimer(run); window.Sound.pause();
+    if (AUTO.includes(run)) { awayPaused = run; showTimer(run); }
+  };
   window.addEventListener("pagehide", leaveScreen);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { leaveScreen(); return; }
