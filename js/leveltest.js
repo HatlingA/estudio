@@ -68,7 +68,14 @@ window.LevelTest = (() => {
       lv_B2: "Upper intermediate: you talk with native speakers with ease and can explain your point of view.",
       lv_C1: "Advanced: you express yourself fluently and flexibly, even about complex topics.",
       lv_C2: "Mastery: you understand almost everything and express yourself precisely.",
-      card_h: "Your level", card_res: "La Brújula: your level is {lvl}", retake_btn: "Retake", retake_any: "Retake one part or the whole test", cancel: "Cancel this test",
+      card_h: "Your level", card_res: "La Brújula: your level is {lvl}", sc_h: "Your scores in detail", sc_sub: "Your level is the big picture. These numbers show smaller steps.", of100: "out of 100", n_right: "{c} of {n} correct.", no_score: "Level only",
+      chg_up: "Up {d} points from {p}", chg_down: "Down {d} points from {p}", chg_same: "About the same as last time ({p})", tot_part: "From {parts}.",
+      cr_range: "Range", cr_accuracy: "Accuracy", cr_flow: "Flow", cr_task: "Task",
+      rep_1: "1 of these questions was also in an earlier test, so this score may be a little high.", rep_n: "{n} of these questions were also in an earlier test, so this score may be a little high.",
+      re_sub: "Claude graded this test before scores were added. Your level and feedback will stay the same.", re_btn: "Get writing and speaking scores", re_busy: "Claude is scoring your answers…", re_old: "The scores aren't set up in Supabase yet.",
+      how_h: "How to read your scores", how1: "This isn't a school grade. Questions go from A1 to C1, so about 60 to 70 is B1.", how2: "Grammar, reading and listening are the percent you got right. If a part stopped early, the questions you didn't reach count as not correct.", how3: "Claude gives writing and speaking up to 25 points each for range (vocabulary and structures), accuracy, flow, and task (answering everything asked).", how4: "A change of less than 10 points in one part, or less than 5 in your average, can be luck. Look at the trend over several tests.",
+      hist_note: "The number after your level is your average score out of 100.", hist_star: "* Not all five parts have a score.",
+      retake_btn: "Retake", retake_any: "Retake one part or the whole test", cancel: "Cancel this test",
       cancel_q: "Cancel this test?\n\nYour answers in the test you just started won't count. Your earlier results stay as they are.", cancel_q1: "Cancel this test?\n\nYour answers so far won't count. You can start again any time.", cancelled: "Test canceled.",
       fb_h: "Claude's feedback on your writing and speaking", fb_note: "The other three parts are multiple choice, so the site scores them. See “Your five skills” and “What to practice next” above.",
       retake_h: "Retake one part", retake_sub: "Your other four parts stay as they are. You get an updated level, with new questions.", retake_of: "{part} retake", kept_from: "Kept from {date}", retake_note: "{part} retaken on {date}. Your other parts are kept from earlier results.", retake_busy: "You have a test you haven't finished. Finish or cancel it, then you can retake one part.", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
@@ -140,7 +147,14 @@ window.LevelTest = (() => {
       lv_B2: "Intermedio alto: platicas con nativos con soltura y explicas tu punto de vista.",
       lv_C1: "Avanzado: te expresas con fluidez y flexibilidad, incluso sobre temas complejos.",
       lv_C2: "Maestría: entiendes casi todo y te expresas con precisión.",
-      card_h: "Tu nivel", card_res: "La Brújula: tu nivel es {lvl}", retake_btn: "Repetir", retake_any: "Repetir una parte o toda la prueba", cancel: "Cancelar esta prueba",
+      card_h: "Tu nivel", card_res: "La Brújula: tu nivel es {lvl}", sc_h: "Tus puntajes en detalle", sc_sub: "Tu nivel es el panorama general. Estos números muestran avances más pequeños.", of100: "de 100", n_right: "{c} de {n} correctas.", no_score: "Solo nivel",
+      chg_up: "Subiste {d} puntos (antes {p})", chg_down: "Bajaste {d} puntos (antes {p})", chg_same: "Casi igual que la vez pasada ({p})", tot_part: "De {parts}.",
+      cr_range: "Variedad", cr_accuracy: "Precisión", cr_flow: "Fluidez", cr_task: "Tarea",
+      rep_1: "1 de estas preguntas ya había salido en otra prueba, así que este puntaje puede estar un poco alto.", rep_n: "{n} de estas preguntas ya habían salido en otra prueba, así que este puntaje puede estar un poco alto.",
+      re_sub: "Claude calificó esta prueba antes de que hubiera puntajes. Tu nivel y tus comentarios se quedan igual.", re_btn: "Obtener puntajes de escritura y expresión oral", re_busy: "Claude está calificando tus respuestas…", re_old: "Los puntajes todavía no están configurados en Supabase.",
+      how_h: "Cómo leer tus puntajes", how1: "No es una calificación escolar. Las preguntas van de A1 a C1, así que entre 60 y 70 es más o menos B1.", how2: "Gramática, lectura y comprensión auditiva son el porcentaje de aciertos. Si una parte terminó antes, las preguntas que no viste cuentan como no correctas.", how3: "Claude da hasta 25 puntos en escritura y en expresión oral por cada cosa: variedad (vocabulario y estructuras), precisión, fluidez y tarea (contestar todo lo que se pide).", how4: "Un cambio de menos de 10 puntos en una parte, o de menos de 5 en tu promedio, puede ser suerte. Fíjate en la tendencia de varias pruebas.",
+      hist_note: "El número después de tu nivel es tu puntaje promedio de 100.", hist_star: "* No todas las partes tienen puntaje.",
+      retake_btn: "Repetir", retake_any: "Repetir una parte o toda la prueba", cancel: "Cancelar esta prueba",
       cancel_q: "¿Cancelar esta prueba?\n\nLas respuestas de la prueba que empezaste no contarán. Tus resultados anteriores se quedan igual.", cancel_q1: "¿Cancelar esta prueba?\n\nTus respuestas no contarán. Puedes empezar de nuevo cuando quieras.", cancelled: "Prueba cancelada.",
       fb_h: "Comentarios de Claude sobre tu escritura y tu expresión oral", fb_note: "Las otras tres partes son de opción múltiple y las califica el sitio. Mira «Tus cinco habilidades» y «Qué practicar ahora» arriba.",
       retake_h: "Repetir una parte", retake_sub: "Las otras cuatro partes se quedan igual. Obtienes un nivel actualizado, con preguntas nuevas.", retake_of: "{part} (repetida)", kept_from: "Del {date}", retake_note: "{part} repetida el {date}. Las otras partes vienen de resultados anteriores.", retake_busy: "Tienes una prueba sin terminar. Termínala o cancélala y luego puedes repetir una parte.", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
@@ -332,6 +346,60 @@ window.LevelTest = (() => {
     if (!v.length) return null;
     return Math.floor((v.reduce((a, b) => a + b, 0) / v.length) * 2) / 2;
   }
+  // ---------- scores: percent correct, or Claude's score out of 100 ----------
+  // Every test has the same number of questions per level, so percentages compare from test to test.
+  // Questions you didn't reach (a part that stopped early) count as not correct.
+  const CRIT = ["range", "accuracy", "flow", "task"], AIS = ["writing", "speaking"], SAME = 10, SAME_ALL = 5;
+  function score(x, sec) {
+    if (AIS.includes(sec)) {
+      const sc = x.ai && x.ai[sec] && x.ai[sec].scores; if (!sc) return null;
+      const parts = CRIT.map((k) => Math.max(0, Math.min(25, Math.round(Number(sc[k]) || 0))));
+      return { pct: parts.reduce((a, b) => a + b, 0), parts };
+    }
+    if (!x.fin[sec]) return null;
+    const by = byLevel(x, sec), c = by.reduce((a, b) => a + b[0], 0), n = by.reduce((a, b) => a + b[1], 0);
+    return n ? { pct: Math.round((c / n) * 100), c, n, by } : null;
+  }
+  // The average of the parts that have a score. Two tests are compared on the parts that both have.
+  function total(x, only) {
+    const v = (only || SECS).map((s) => [s, score(x, s)]).filter(([, r]) => r);
+    return v.length ? { pct: Math.round(v.reduce((a, [, r]) => a + r.pct, 0) / v.length), secs: v.map(([s]) => s) } : null;
+  }
+  const kept = (x, s) => !!(x.from && x.from[s]);
+  // The last time you really took this part before this test (not a copy kept by a retake of another part).
+  const prevTake = (x, s) => finished().filter((y) => y.id !== x.id && y.done < (x.done || Infinity) && !kept(y, s) && score(y, s)).pop() || null;
+  function change(now, before, same = SAME) {
+    const d = now - before, cls = Math.abs(d) < same ? "same" : d > 0 ? "up" : "down";
+    return `<span class="lt-chg ${cls}">${tr("chg_" + cls, { d: Math.abs(d), p: before })}</span>`;
+  }
+  // How many of a part's questions were also in an earlier test: a repeat is easier the second time.
+  function repeats(x, s) {
+    const seen = new Set(finished().filter((y) => y.id !== x.id && y.started < x.started && !kept(y, s)).flatMap((y) => items(y, s).filter((i) => i.ans != null).map((i) => i.key)));
+    return items(x, s).filter((i) => i.ans != null && seen.has(i.key)).length;
+  }
+  function scoreCard(x) {
+    const row = (s) => {
+      const r = score(x, s), p = r && !kept(x, s) ? prevTake(x, s) : null, ai = AIS.includes(s);
+      if (!r) return `<div class="lt-sc" style="--c:var(--${COLORS[s]})"><div class="lt-sch"><b>${secName(s)}</b><em><small>${tr(ai && x.ai && x.ai[s] ? "no_score" : "pending")}</small></em></div></div>`;
+      const rep = !ai && !kept(x, s) ? repeats(x, s) : 0;
+      return `<div class="lt-sc" style="--c:var(--${COLORS[s]})"><div class="lt-sch"><b>${secName(s)}</b><em>${r.pct}${ai ? `<small> ${tr("of100")}</small>` : "%"}</em></div>
+        <p>${ai ? "" : tr("n_right", { c: r.c, n: r.n }) + " "}${kept(x, s) ? `<span class="lt-chg same">${esc(tr("kept_from", { date: fmt(x.from[s]) }))}</span>` : p ? change(r.pct, score(p, s).pct) : ""}</p>
+        <div class="lt-lv">${ai ? r.parts.map((v, i) => `<span><small>${tr("cr_" + CRIT[i])}</small><b>${v}<i>/25</i></b><u><i style="width:${v * 4}%"></i></u></span>`).join("")
+          : r.by.map(([c, n], i) => `<span><small>${LV[i]}</small><b>${c}<i>/${n}</i></b><u><i style="width:${n ? (c / n) * 100 : 0}%"></i></u></span>`).join("")}</div>
+        ${rep ? `<p class="hint">${tr(rep === 1 ? "rep_1" : "rep_n", { n: rep })}</p>` : ""}</div>`;
+    };
+    const need = x.done && AIS.some((s) => x.ai && x.ai[s] && !x.ai[s].scores);
+    return `<div class="card lt-scores"><h3>${tr("sc_h")}</h3><p class="hint">${tr("sc_sub")}</p>${SECS.map(row).join("")}
+      ${need ? `<div class="lt-re100"><p class="hint">${tr("re_sub")}</p>${grading[x.id] ? `<p><span class="spin"></span>${tr("re_busy")}</p>` : `<button class="btn" data-lt="rescore" data-id="${x.id}">${tr("re_btn")}</button>`}</div>` : ""}
+      <details class="lt-how"><summary>${tr("how_h")}</summary><ul><li>${tr("how1")}</li><li>${tr("how2")}</li><li>${tr("how3")}</li><li>${tr("how4")}</li></ul></details></div>`;
+  }
+  // The line under your level: the average score, and how it compares with the test before.
+  function totalLine(x) {
+    const a = total(x); if (!a) return "";
+    const y = finished().filter((z) => z.id !== x.id && z.done < (x.done || Infinity)).pop(), both = y ? a.secs.filter((s) => score(y, s)) : [];
+    const cmp = both.length ? change(total(x, both).pct, total(y, both).pct, SAME_ALL) : "";
+    return `<p class="lt-total"><b>${a.pct}</b> ${tr("of100")} ${cmp}${a.secs.length < 5 ? `<small>${tr("tot_part", { parts: a.secs.map((s) => secName(s).toLowerCase()).join(", ") })}</small>` : ""}</p>`;
+  }
   const descFor = (n) => n == null ? "" : n < 1 ? tr("lv_pre") : tr("lv_" + (n >= 6 ? "C2" : LV[Math.floor(n) - 1]));
 
   // Grammar topics missed at or below one level above your own: what to work on.
@@ -389,7 +457,7 @@ window.LevelTest = (() => {
     return `<a class="card lt-strip" href="#test/results/${x.id}"><span class="lvl">${label(n)}</span><div><b>${tr("so_far_h")}</b><small>${esc(tr("so_far_sub", { n: Object.keys(x.fin).length }))}</small></div><span class="arrow">${tr("see_so_far")} →</span></a>`;
   }
   function historyList() {
-    return `<div class="card lt-hist"><h3>${tr("history")}</h3>${finished().slice().reverse().map((x) => `<a class="row" href="#test/results/${x.id}"><span>${esc(fmt(x.done))}${x.only ? ` · <small>${esc(tr("retake_of", { part: secName(x.only) }))}</small>` : ""}</span><b>${label(overall(x))}</b></a>`).join("")}</div>`;
+    return `<div class="card lt-hist"><h3>${tr("history")}</h3>${finished().slice().reverse().map((x) => `<a class="row" href="#test/results/${x.id}"><span>${esc(fmt(x.done))}${x.only ? ` · <small>${esc(tr("retake_of", { part: secName(x.only) }))}</small>` : ""}</span><b>${label(overall(x))}${total(x) ? `<small> · ${total(x).pct}${total(x).secs.length < 5 ? "*" : ""}</small>` : ""}</b></a>`).join("")}${finished().some((x) => total(x)) ? `<p class="hint">${tr("hist_note")}${finished().some((x) => (total(x) || { secs: SECS }).secs.length < 5) ? " " + tr("hist_star") : ""}</p>` : ""}</div>`;
   }
   const fmt = (ts) => new Date(ts).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "long", day: "numeric", year: "numeric" });
 
@@ -613,8 +681,10 @@ window.LevelTest = (() => {
     root.innerHTML = `<section class="page lt"><div class="wrap">
       <div class="center"><div class="eyebrow">${esc(x.done ? tr("res_sub", { date: fmt(x.done) }) : tr("so_far_h"))}</div><h1 class="lt-level">${label(n)}</h1>
         <p class="lede">${esc(descFor(n))}</p><p class="hint">${tr(!x.done ? "so_far_level" : aiDone ? "res_overall_note" : "res_partial")}</p>
+        ${totalLine(x)}
         ${x.secs ? `<p class="lt-time">${esc(tr("time_spent", { t: dur(x.secs) }))}</p>` : ""}</div>
       ${status}
+      ${scoreCard(x)}
       <div class="cards2">
         <div class="card"><h3>${tr("res_skills")}</h3><div class="lt-scale"><span></span>${LV.map((l) => `<span>${l}</span>`).join("")}</div>${SECS.map(bar).join("")}
           ${low && vals.length > 1 ? `<p class="hint">${tr("lowest", { skill: secName(low).toLowerCase() })} ${tr("tip_" + low)}</p>` : ""}
@@ -640,21 +710,35 @@ window.LevelTest = (() => {
     </div></section>`;
   }
 
+  const payloadFor = (x) => ({
+    lang: S().lang,
+    writing: { prompt: wTask(x).es, text: x.w.text, minutes: Math.round(((x.secBy && x.secBy.writing) || x.w.secs || 0) / 60) },
+    speaking: spSet(x).map((q, i) => ({ prompt: q.es, transcript: (x.s[i] || {}).text || "", seconds: (x.s[i] || {}).secs || 0, typed: !!(x.s[i] || {}).typed })),
+  });
   async function grade(x) {
     if (!window.EstudioSync || !window.EstudioSync.grade) { x.aiErr = "offline"; return; }
     grading[x.id] = true; delete x.aiErr;
-    const payload = {
-      lang: S().lang,
-      writing: { prompt: wTask(x).es, text: x.w.text, minutes: Math.round(((x.secBy && x.secBy.writing) || x.w.secs || 0) / 60) },
-      speaking: spSet(x).map((q, i) => ({ prompt: q.es, transcript: (x.s[i] || {}).text || "", seconds: (x.s[i] || {}).secs || 0, typed: !!(x.s[i] || {}).typed })),
-    };
-    const res = await window.EstudioSync.grade(payload);
+    const res = await window.EstudioSync.grade(payloadFor(x));
     delete grading[x.id];
     const cur = byId(x.id) || x;
     // A writing or speaking retake keeps Claude's grade for the other one from your earlier result.
     if (res.status === "ok") { cur.ai = { ...res.data, ...(cur.aiKeep || {}) }; delete cur.aiErr; }
     else cur.aiErr = res.code === "not_allowed" ? "paid" : res.status === "offline" ? "offline" : res.status === "signin" ? "signin" : "error";
     touch(cur);
+    if (location.hash.startsWith("#test/results")) api.render();
+  }
+
+  // Scores for a test Claude graded before scores existed. The level and the feedback stay as they were.
+  async function rescore(x) {
+    if (grading[x.id]) return;
+    if (!window.EstudioSync || !window.EstudioSync.grade) { api.toast(tr("grade_offline")); return; }
+    grading[x.id] = true; api.render();
+    const lv = (s) => (x.ai && x.ai[s] ? x.ai[s].level : undefined);
+    const res = await window.EstudioSync.grade({ ...payloadFor(x), keep: { writing: lv("writing"), speaking: lv("speaking") } });
+    delete grading[x.id];
+    const cur = byId(x.id) || x, ok = res.status === "ok" && AIS.some((s) => res.data[s] && res.data[s].scores);
+    if (ok) { for (const s of AIS) if (cur.ai[s] && !cur.ai[s].scores && res.data[s] && res.data[s].scores) cur.ai[s] = { ...cur.ai[s], scores: res.data[s].scores }; touch(cur); }
+    else api.toast(tr(res.status === "ok" ? "re_old" : res.code === "not_allowed" ? "grade_paid" : res.status === "offline" ? "grade_offline" : res.status === "signin" ? "grade_signin" : "grade_error"));
     if (location.hash.startsWith("#test/results")) api.render();
   }
 
@@ -695,6 +779,7 @@ window.LevelTest = (() => {
     // "Maybe later": go straight to the daily study. La Brújula stays on Home to take any time.
     if (act === "later") { S().settings.testLater = true; api.save(); if (location.hash.startsWith("#test")) location.hash = "#home"; else api.render(); return; }
     if (act === "retake") { if (draft() || !latest()) return; const y = newTest(el.dataset.sec); location.hash = `#test/${y.only}`; return; }
+    if (act === "rescore") { const x = byId(el.dataset.id); if (x) rescore(x); return; }
     if (act === "grade") { const x = byId(el.dataset.id); if (x) { delete x.aiErr; grade(x); api.render(); } return; }
     const x = draft(); if (!x) return;
     const r = location.hash.replace("#", "").split("/");
