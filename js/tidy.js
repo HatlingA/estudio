@@ -76,27 +76,33 @@ window.Tidy = (() => {
     ["arrullarse", "arrullar a un bebé =", "La abuela arrulló al bebé hasta que se durmió."],
   ];
 
-  function run(S, key) {
+  // rules: a review file { at, fold, label, example } made for you privately and loaded in My cards. Without one,
+  // the changes listed above are used.
+  function run(S, key, rules) {
+    const R = rules || { at: PUBLISHED, fold: FOLD, label: LABEL, example: EXAMPLE };
     const now = Date.now(), old = {}, all = Object.values(S.cards);
-    const touchable = (c) => c.starter || (c.created || 0) < PUBLISHED;
+    const touchable = (c) => c.starter || (c.created || 0) < R.at;
     const byEs = {}; for (const c of all) if (touchable(c)) (byEs[key(c.es)] = byEs[key(c.es)] || []).push(c);
     const find = (es) => (byEs[key(es)] || []).find((c) => S.cards[c.id]);
     const before = (c) => { if (!old[c.id]) old[c.id] = JSON.parse(JSON.stringify(c)); };
-    // A starter card you've never studied stays "untouched", so a new device can't overwrite real progress when it syncs.
-    const touch = (c) => { if (!(c.starter && !c.updated)) c.updated = now; };
+    // A starter card you've never studied counts up by 1 instead of getting today's date: that beats the old wording
+    // on your other devices, but never beats a copy you've really studied.
+    const touch = (c) => { c.updated = c.starter && (c.updated || 0) < 1e6 ? (c.updated || 0) + 1 : now; };
     const addNote = (c, n) => { if (n && !String(c.note || "").includes(n)) c.note = [c.note, n].filter(Boolean).join(" "); };
 
-    for (const [es, bad, good, note] of EXAMPLE) {
-      const c = find(es), i = c ? (c.examples || []).findIndex((x) => String(x).startsWith(bad)) : -1; if (i < 0) continue;
+    for (const [es, bad, good, note] of R.example || []) {
+      const c = find(es); if (!c) continue;
+      const i = bad ? (c.examples || []).findIndex((x) => String(x).startsWith(bad)) : (c.examples || []).length ? -1 : 0; if (i < 0) continue;
       before(c); c.examples[i] = good; addNote(c, note); touch(c);
     }
-    for (const [es, from, to, es2] of LABEL) {
+    for (const [es, from, to, es2] of R.label || []) {
       const c = find(es); if (!c || c.en !== from) continue;
       before(c); c.en = to; if (es2) c.es = es2; touch(c);
     }
-    for (const f of FOLD) {
+    for (const f of R.fold || []) {
       const c = find(f.keep); if (!c) continue;
-      const gone = f.fold.map(find).filter((x) => x && x.id !== c.id); if (!gone.length) continue;
+      const gone = f.fold.map(find).filter((x) => x && x.id !== c.id);
+      if (!gone.length) { if (!rules) repair(c, f, before, touch, addNote); continue; }
       before(c); addNote(c, f.note);
       for (const g of gone) {
         before(g);
@@ -108,8 +114,20 @@ window.Tidy = (() => {
     }
     const n = Object.keys(old).length;
     // The cards as they were, kept on this device just in case.
-    if (n) try { const k = "estudio.beforeTidy"; localStorage.setItem(k, JSON.stringify({ ...old, ...JSON.parse(localStorage.getItem(k) || "{}") })); } catch (e) { /* no room: skip */ }
+    if (n && !(rules && rules.dry)) try { const k = "estudio.beforeTidy"; localStorage.setItem(k, JSON.stringify({ ...old, ...JSON.parse(localStorage.getItem(k) || "{}") })); } catch (e) { /* no room: skip */ }
     return n > 0;
+  }
+  // The first version of this lost the new wording of starter cards you hadn't studied yet when devices synced
+  // (the folded card stayed away, but the kept card went back to its old text). Put it back.
+  function repair(c, f, before, touch, addNote) {
+    if (!c.starter) return;
+    const deck = Object.values(window.STARTER_DECK || {}).flat(), row = (es) => deck.find((r) => r[1] === es);
+    const ex = f.ex ? f.fold.map((es) => (row(es) || [])[2]).filter((x) => x && !c.examples.includes(x)) : [];
+    const note = f.note && !String(c.note || "").includes(f.note), orig = row(f.keep), en = f.en && orig && c.en === orig[0];
+    if (!note && !ex.length && !en) return;
+    before(c); if (note) addNote(c, f.note); c.examples = [...c.examples, ...ex];
+    if (en) { c.en = f.en; if (f.es) c.es = f.es; }
+    touch(c);
   }
   return { run, FOLD, LABEL, EXAMPLE };
 })();

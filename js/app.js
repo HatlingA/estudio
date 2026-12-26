@@ -560,6 +560,29 @@
 
   // ---------- cards ----------
   const hasCard = (es) => Object.values(S.cards).some((c) => cardKey(c.es) === cardKey(es));
+  // ----- "This looks like a card you have" -----
+  // Asks before a near repeat becomes a new card. go(card) carries on: with the card you chose, or null for a new one.
+  let simAsk = null;
+  function checkSimilar({ en, es, ex }, box, go) {
+    if (hasCard(es)) return go(null); // an exact repeat never makes a second card
+    const found = window.Repeats.find(Object.values(S.cards), { en, es }); if (!found.length) return go(null);
+    simAsk = { es: String(es).trim(), ex: String(ex || "").trim(), found, go };
+    const html = `<div class="sim"><h3>${t("sim_h")}</h3><p class="sub">${t("sim_new", { w: esc(simAsk.es) })}${en ? ` · ${esc(en)}` : ""}</p>
+      ${found.map((f, i) => `<div class="sim-c"><div><b>${esc(f.c.es)}</b><span>${esc(f.c.en)}</span><small>${t("sim_" + f.kind)}</small></div><button type="button" class="btn" data-act="sim-use" data-i="${i}">${t(f.kind === "meaning" ? "sim_join" : "sim_use")}</button></div>`).join("")}
+      <button type="button" class="ghostbtn" data-act="sim-new">${t("sim_own")}</button><p class="hint">${t("sim_help")}</p></div>`;
+    if (box) box.innerHTML = html; else openModal(html);
+    const h = $(".sim"); if (h) h.scrollIntoView({ block: "nearest" });
+  }
+  function simChoose(i) {
+    const a = simAsk; if (!a) return; simAsk = null;
+    const f = i == null ? null : a.found[i], c = f && S.cards[f.c.id];
+    if (c) {
+      if (f.kind === "meaning") c.note = [c.note, `Same idea: ${a.es}.`].filter(Boolean).join(" ");
+      if (a.ex && !c.examples.some((x) => norm(x) === norm(a.ex))) c.examples.push(a.ex);
+      c.updated = c.starter && (c.updated || 0) < 1e6 ? (c.updated || 0) + 1 : Date.now(); save(); // a starter card not studied yet: see touch() in js/tidy.js
+    }
+    a.go(c || null);
+  }
   // A correction from Claude becomes a flashcard: front = the English meaning, back = the right Spanish,
   // with what you said and why underneath.
   function addFixCard({ en, es, note, from }) {
@@ -1307,13 +1330,41 @@
       <details class="card more"><summary><h3>${t("import_title")}</h3></summary><p class="sub">${t("import_help")}</p>
         <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv"><textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>
         <div><button class="btn" data-act="import-csv">${t("import_btn")}</button> <button class="btn" data-act="export-csv">${t("export_csv")}</button></div></details>
+      <details class="card more"><summary><h3>${t("rev_title")}</h3></summary><p class="sub">${t("rev_help")}</p>
+        <div><label class="btn">${t("rev_pick")}<input type="file" id="review-file" accept=".json,application/json" hidden></label></div></details>
       <div class="card"><input id="search" type="search" placeholder="${t("search")}" value="${esc(cardSearch)}">
         <ul class="cardlist">${shown.map((c) => `<li><div class="grow"><b>${esc(c.es)}</b><span>${esc(c.en)}</span>${c.examples[0] ? `<em>${esc(c.examples[0])}</em>` : ""}</div>
           <div class="meta"><small>${esc(topicName(c.tag))}</small><small>${status(c)}</small><a data-act="edit" data-id="${c.id}">${t("edit")}</a></div></li>`).join("")}</ul>
         ${list.length > shown.length ? `<p class="hint">+ ${list.length - shown.length}…</p>` : ""}</div>
     </section>`;
+    $("#review-file").addEventListener("change", (e) => { const file = e.target.files[0]; e.target.value = ""; if (file) file.text().then(openReview); });
     const search = $("#search");
     search.addEventListener("input", () => { cardSearch = search.value; const pos = search.selectionStart; renderCards(); const s2 = $("#search"); s2.focus(); s2.setSelectionRange(pos, pos); });
+  }
+  // ----- A review file: changes to your cards worked out in a chat with Claude. You see the list before anything changes. -----
+  let review = null;
+  function openReview(text) {
+    let r; try { r = JSON.parse(text); } catch (e) { r = null; }
+    if (!r || r.kind !== "estudio-review" || !r.at) { toast(t("rev_bad")); return; }
+    review = r;
+    // Try it on a copy first, to count what would really change on this device.
+    const copy = JSON.parse(JSON.stringify(S)); window.Tidy.run(copy, cardKey, { ...r, dry: true });
+    const n = Object.keys(S.cards).length - Object.keys(copy.cards).length;
+    const m = Object.values(copy.cards).filter((c) => JSON.stringify(c) !== JSON.stringify(S.cards[c.id])).length;
+    if (!n && !m) { review = null; openModal(`<h3>${t("rev_title")}</h3><p>${t("rev_none")}</p><button class="cta" data-close>${t("close")}</button>`); return; }
+    const list = (h, rows) => rows.length ? `<details class="rev-l"><summary>${h} (${rows.length})</summary><ul>${rows.map((x) => `<li>${x}</li>`).join("")}</ul></details>` : "";
+    openModal(`<h3>${t("rev_title")}</h3><p>${t("rev_sum", { m, n })}</p>
+      ${list(t("rev_fold"), (r.fold || []).map((f) => `<b>${esc(f.es || f.keep)}</b> ← ${esc(f.fold.join(", "))}`))}
+      ${list(t("rev_label"), (r.label || []).map((x) => `<b>${esc(x[3] || x[0])}</b>: ${esc(x[2])}`))}
+      ${list(t("rev_ex"), (r.example || []).map((x) => `<b>${esc(x[0])}</b>: ${esc(x[2])}`))}
+      <div class="row"><button class="cta" data-act="review-go">${t("rev_go")}</button><button class="ghostbtn" data-close>${t("rev_no")}</button></div>`);
+  }
+  async function applyReview() {
+    const r = review; if (!r) return; review = null;
+    const b = $('[data-act="review-go"]'); if (b) b.disabled = true;
+    // Bring in the newest cards from your other devices first.
+    if (window.EstudioSync && window.EstudioSync.syncNow) try { await Promise.race([window.EstudioSync.syncNow(), new Promise((ok) => setTimeout(ok, 8000))]); } catch (e) { /* offline: carry on with this device's cards */ }
+    window.Tidy.run(S, cardKey, r); save(); closeModal(); toast(t("rev_done")); render();
   }
   // ----- Settings -----
   function renderSettings() {
@@ -1582,7 +1633,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1772,16 +1823,21 @@
   }
   function qaAdd() {
     const c = qa.cur; if (!c) return;
-    const val = (id) => { const el = $("#" + id); return el ? el.value.trim() : ""; };
-    const en = c.manual ? val("qa-mean") : c.en, ex = c.manual ? val("qa-ex") : c.ex, where = val("qa-where");
-    if (!en) { const m = $("#qa-mean"); if (m) m.focus(); return; }
-    const res = addCard({ en, es: c.es, ex, tag: qa.reading ? "lectura" : "calle" });
+    const v = (id) => { const el = $("#" + id); return el ? el.value.trim() : ""; };
+    if (c.manual) { c.en = v("qa-mean"); c.ex = v("qa-ex"); }
+    c.where = v("qa-where");
+    if (!c.en) { const m = $("#qa-mean"); if (m) m.focus(); return; }
+    checkSimilar(c, $("#qa-res"), (used) => qaSave(c, used));
+  }
+  function qaSave(c, used) {
+    const where = c.where;
+    const res = used ? "used" : addCard({ en: c.en, es: c.es, ex: c.ex, tag: qa.reading ? "lectura" : "calle" });
     if (res === "need_fields") { toast(t(res)); return; }
-    const card = Object.values(S.cards).find((x) => norm(x.es) === norm(c.es));
+    const card = used || Object.values(S.cards).find((x) => norm(x.es) === norm(c.es));
     if (card && res === "ok") { if (c.note) card.note = c.note; if (where) card.where = where; card.updated = Date.now(); }
     const d = getDay();
     if (card) d.words = [...new Set([...(d.words || []), card.id])];
-    let msg = res === "exists" ? t("qa_have", { w: esc(c.es) }) : t("qa_added", { w: esc(c.es) });
+    let msg = used ? t("sim_done", { w: esc(used.es) }) : res === "exists" ? t("qa_have", { w: esc(c.es) }) : t("qa_added", { w: esc(c.es) });
     if (qa.reading) {
       // A word you already have still counts: you found it in your book.
       d.chunks = (d.chunks || 0) + 1;
@@ -1867,6 +1923,9 @@
       if (!confirm(t("delete_confirm"))) return;
       delete S.cards[id]; (S.deleted = S.deleted || {})[id] = Date.now(); if (current && current.id === id) current = null; save(); closeModal(); render();
     }
+    else if (act === "sim-use") simChoose(Number(el.dataset.i));
+    else if (act === "sim-new") simChoose(null);
+    else if (act === "review-go") applyReview();
     else if (act === "import-csv") { const file = $("#csv-file").files[0], pasted = $("#csv-text").value; if (file) file.text().then(importCSV); else if (pasted.trim()) importCSV(pasted); }
     else if (act === "export-csv") download(`estudio-cards-${dayKey()}.csv`, ["english,spanish,example,topic", ...Object.values(S.cards).map((c) => [c.en, c.es, c.examples[0] || "", c.tag].map(csvField).join(","))].join("\n"), "text/csv");
     else if (act === "export-json") download(`estudio-backup-${dayKey()}.json`, JSON.stringify(S), "application/json");
@@ -1889,20 +1948,21 @@
     }
     if (kind === "welcome-name") { vamos(); return; }
     if (kind === "name") { S.settings.name = String(fd.get("name") || "").trim().slice(0, 40); S.settings.at = Date.now(); save(); closeModal(); render(); return; }
-    if (kind === "word") {
-      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
+    if (kind === "word") checkSimilar({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex") }, null, (used) => {
+      const res = used ? "exists" : addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: "lectura" });
       // A word you already have still counts: you found it in your book.
       if (res === "ok" || res === "merged" || res === "exists") {
         const d = getDay(); d.chunks = (d.chunks || 0) + 1;
-        const card = Object.values(S.cards).find((c) => norm(c.es) === norm(fd.get("es")));
+        const card = used || Object.values(S.cards).find((c) => norm(c.es) === norm(fd.get("es")));
         if (card) d.words = [...new Set([...(d.words || []), card.id])];
         if (d.chunks >= MIN_WORDS && !d.blocks.reading && elapsedOf(timer("reading")) >= blockDur("reading")) { setBlock("reading", true); setTimeout(() => finishLive("reading"), 60); }
-        save(); toast(t(res === "exists" ? "added_word_known" : "added_word", { n: d.chunks })); f.reset(); f.querySelector("input").focus();
+        save(); toast(t(res === "exists" ? "added_word_known" : "added_word", { n: d.chunks })); if (!f.isConnected) closeModal(); else { f.reset(); f.querySelector("input").focus(); }
         const hint = f.querySelector(".hint"); if (hint) hint.textContent = t("saved_n", { n: d.chunks, m: MIN_WORDS });
         if (!$("#focus").classList.contains("on")) { closeModal(); render(); } else { renderOverlays(); updatePlants(); }
         if (d.blocks.reading && !breakState) render();
       } else toast(t(res));
-    } else if (kind === "struggle") {
+    });
+    else if (kind === "struggle") {
       const text = fd.get("text"), mean = f.querySelector('[name="meaning"]');
       const res = addStruggle(text, mean.hidden ? "" : fd.get("meaning"));
       const msg = f.parentElement.querySelector("[data-struggle-msg]");
@@ -1914,9 +1974,12 @@
     } else if (kind === "recall") {
       setField(dayKey(), "recall", String(fd.get("recall") || "")); setField(dayKey(), "recallDone", true); save(); render(); window.scrollTo(0, 0);
     } else if (kind === "add") {
-      const res = addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: fd.get("tag") });
-      toast(t(res === "ok" || res === "merged" ? "added" : res));
-      if (res === "ok" || res === "merged") renderCards();
+      checkSimilar({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex") }, null, (used) => {
+        const res = used ? "used" : addCard({ en: fd.get("en"), es: fd.get("es"), ex: fd.get("ex"), tag: fd.get("tag") });
+        if (!f.closest("#modal")) closeModal();
+        toast(used ? t("sim_done", { w: esc(used.es) }) : t(res === "ok" || res === "merged" ? "added" : res));
+        if (used || res === "ok" || res === "merged") renderCards();
+      });
     } else if (kind === "edit") {
       const c = S.cards[f.dataset.id]; if (!c) return;
       c.en = String(fd.get("en")).trim(); c.es = String(fd.get("es")).trim();

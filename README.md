@@ -8,6 +8,7 @@ Plain HTML, CSS and JavaScript: no build step. Serve the folder as static files.
 - `js/app.js`: Today (one step at a time, focus mode, breaks, recall), flashcards (spaced repetition), my cards, cheat sheets, week, progress, garden
 - `js/plants.js`: the plant drawings and the 24 varieties to collect
 - `js/mistakes.js`: My mistakes (every correction in one place, with practice) and the "fix it yourself first" checking
+- `js/repeats.js`: warns when a new word looks like a card you already have
 - `js/tidy.js`: one-time card tidy-up (repeats combined, clearer wording)
 - `js/verbs.js`: the 60 verbs and their conjugations
 - `js/sheets.js`: cheat sheets and the break-time facts
