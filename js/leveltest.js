@@ -729,6 +729,17 @@ window.LevelTest = (() => {
   }
 
   // Scores for a test Claude graded before scores existed. The level and the feedback stay as they were.
+  // A retake of one part keeps the other answers, so several tests can hold the same writing or speaking.
+  // They all get the same scores: one set of answers is only ever scored once.
+  function shareScores(x, s, scores) {
+    const when = (y) => (y.from && y.from[s]) || y.done;
+    for (const y of tests()) {
+      if (y.gone || when(y) !== when(x)) continue;
+      let hit = false;
+      for (const ai of [y.ai, y.aiKeep]) if (ai && ai[s] && !ai[s].scores) { ai[s] = { ...ai[s], scores }; hit = true; }
+      if (hit) touch(y);
+    }
+  }
   async function rescore(x) {
     if (grading[x.id]) return;
     if (!window.EstudioSync || !window.EstudioSync.grade) { api.toast(tr("grade_offline")); return; }
@@ -737,7 +748,7 @@ window.LevelTest = (() => {
     const res = await window.EstudioSync.grade({ ...payloadFor(x), keep: { writing: lv("writing"), speaking: lv("speaking") } });
     delete grading[x.id];
     const cur = byId(x.id) || x, ok = res.status === "ok" && AIS.some((s) => res.data[s] && res.data[s].scores);
-    if (ok) { for (const s of AIS) if (cur.ai[s] && !cur.ai[s].scores && res.data[s] && res.data[s].scores) cur.ai[s] = { ...cur.ai[s], scores: res.data[s].scores }; touch(cur); }
+    if (ok) { for (const s of AIS) if (cur.ai[s] && !cur.ai[s].scores && res.data[s] && res.data[s].scores) shareScores(cur, s, res.data[s].scores); }
     else api.toast(tr(res.status === "ok" ? "re_old" : res.code === "not_allowed" ? "grade_paid" : res.status === "offline" ? "grade_offline" : res.status === "signin" ? "grade_signin" : "grade_error"));
     if (location.hash.startsWith("#test/results")) api.render();
   }
