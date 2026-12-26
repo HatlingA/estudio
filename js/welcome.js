@@ -6,14 +6,15 @@ const SCENES = {
   night: { sky: "linear-gradient(180deg,#120f33 0%,#241c4f 40%,#4b2f6b 68%,#93476e 90%,#c0607a 100%)", hi: "Buenas <em>noches</em>.", sun: { x: 860, y: 320, r: 40, c: "#fdf3dc", glow: "#d9cdf5", moon: true }, hills: ["#2c2652", "#221d45"], stone: "#d7a874", stoneShade: "#b98a5c", spire: "#f4c55a", tile: "#2d4f96", houses: ["#3b2b57", "#4a2f5f", "#2e2a58", "#53325b", "#3a3462", "#43305a"], win: "#ffcf72", plaza: "#2a1f3e", plaza2: "#241a36", wall: "#3a2a52", birds: null },
 };
 const PP = ["#d63b7a", "#f2a33a", "#2f9a6f", "#2f6db5", "#e0603a", "#8a4fc2"];
-function flagsSVG() {
-  const y = (x) => 62 + 74 * (1 - Math.pow((x - 720) / 780, 2));
+// W: how wide the string is. A wide window gets more flags, not bigger ones, so the bottoms are never cut off.
+function flagsSVG(W = 1440) {
+  const y = (x) => 62 + 74 * (1 - Math.pow((x - W / 2) / (W / 2 + 60), 2));
   let s = `<defs><mask id="ppcut" maskUnits="userSpaceOnUse" x="-4" y="-4" width="64" height="84"><rect x="-4" y="-4" width="64" height="84" fill="#fff"/>
     <circle cx="28" cy="34" r="6.5"/>${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${28 + 13 * Math.cos(a * Math.PI / 180)}" cy="${34 + 13 * Math.sin(a * Math.PI / 180)}" r="3.4"/>`).join("")}
     ${[8, 18, 28, 38, 48].map((x) => `<path d="M${x} 8 l4 5 -4 5 -4 -5z"/>`).join("")}
     <path d="M6 54 l4 4 -4 4 -4 -4z"/><path d="M50 54 l4 4 -4 4 -4 -4z"/><path d="M28 52 l3.5 5 -3.5 5 -3.5 -5z"/></mask></defs>`;
-  s += `<path d="M-40 ${y(-40)} Q720 ${2 * y(720) - (y(-40) + y(1480)) / 2} 1480 ${y(1480)}" fill="none" stroke="rgba(60,30,30,.45)" stroke-width="1.6"/>`;
-  for (let i = 0, x = -10; x < 1450; i++, x += 64) {
+  s += `<path d="M-40 ${y(-40)} Q${W / 2} ${2 * y(W / 2) - (y(-40) + y(W + 40)) / 2} ${W + 40} ${y(W + 40)}" fill="none" stroke="rgba(60,30,30,.45)" stroke-width="1.6"/>`;
+  for (let i = 0, x = -10; x < W + 10; i++, x += 64) {
     const yy = y(x + 28), c = PP[i % PP.length];
     s += `<g transform="translate(${x} ${yy})"><g class="pf" style="animation-delay:${-(i * 0.53) % 4.5}s"><path mask="url(#ppcut)" fill="${c}" d="M0 0 H56 V66 l-4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 -4.7 6 -4.6 -6 Z"/></g></g>`;
   }

@@ -1569,15 +1569,20 @@
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
   function firstOpenStep() { const d = getDay(); return STEPS.find((s) => !d.blocks[s]) || null; }
   function stepLabel(s) { return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
+  const flagsW = () => Math.max(1440, window.innerWidth);
+  window.addEventListener("resize", () => {
+    const f = $(".land .flags"), box = `0 0 ${flagsW()} 230`; if (!f || f.getAttribute("viewBox") === box) return;
+    f.setAttribute("viewBox", box); f.innerHTML = window.EstudioScene.flagsSVG(flagsW());
+  });
   function renderWelcome() {
     const SC = window.EstudioScene, now = new Date(), k = SC.sceneFor(now.getHours()), P = SC.SCENES[k];
     const { cur } = streaks(), f = SC.frase(), weekend = isWeekend(now), next = weekend ? null : firstOpenStep();
     const eyebrow = cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })) + (cur ? " · " + t("streak_eyebrow", { n: cur }) : "");
     const hint = weekend ? t("weekend_hint") : !next ? t("all_done_hint") : "";
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
-      <svg class="flags" viewBox="0 0 1440 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG()}</svg>
+      <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261223t" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
