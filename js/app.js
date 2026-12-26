@@ -497,18 +497,50 @@
   }
 
   // ---------- the focus block of each weekday ----------
-  const SHEET_FOR_TOPIC = ["pretimp", "subj", "serestar", "porpara", "pron", "gustar", "se", "subj", null, null, null, "subj"];
   function weekNumber(d = new Date()) {
-    const start = fromKey(S.created); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    return Math.max(0, Math.floor((startOfDay(d) - start.getTime()) / (7 * DAY)));
+    const start = mondayOf(fromKey(S.created));
+    return Math.max(0, Math.round((mondayOf(d).getTime() - start.getTime()) / (7 * DAY)));
   }
+  // The grammar plan (js/plan.js). It starts on its first Monday, or on yours if you joined later.
+  const PLAN = window.PLAN;
+  const addWeeks = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + 7 * n); return x; };
+  const planStart = () => new Date(Math.max(fromKey(PLAN.start).getTime(), mondayOf(fromKey(S.created)).getTime()));
+  // A review week switches to a topic you missed on La Brújula (two or more misses, and more than the planned one).
+  // Only tests finished before that Monday count, so the topic never changes in the middle of a week.
+  function reviewTopic(planned, monday, used) {
+    const miss = {};
+    for (const w of window.LevelTest.missedBefore(monday.getTime())) { const id = PLAN.fromTest[w.topic]; if (id) miss[id] = (miss[id] || 0) + w.n; }
+    const best = Object.entries(miss).filter(([id, n]) => n >= 2 && id !== planned && !used.has(id)).sort((a, b) => b[1] - a[1])[0];
+    return best && best[1] > (miss[planned] || 0) ? best[0] : planned;
+  }
+  function planWeek(d = new Date()) {
+    const monday = mondayOf(d), start = planStart(), n = Math.round((monday.getTime() - start.getTime()) / (7 * DAY));
+    if (n < 0) return { n, monday, id: PLAN.before[weekNumber(d) % PLAN.before.length] };
+    const at = n % PLAN.weeks.length, w = PLAN.weeks[at];
+    if (!w.review) return { n, monday, id: w };
+    const used = new Set(); let id = w.review;
+    for (let i = 0; i <= at; i++) { const r = PLAN.weeks[i].review; if (!r) continue; id = reviewTopic(r, addWeeks(monday, i - at), used); if (id !== r) used.add(id); }
+    return { n, monday, id, review: true, missed: id !== w.review };
+  }
+  // Two topics from before, to mix in: last week's and one from about a month ago (or the nearest there is).
+  function olderTopics(d = new Date()) {
+    const now = planWeek(d), first = mondayOf(fromKey(S.created)).getTime(), out = [];
+    for (const back of [1, 4, 3, 2, 5, 6]) {
+      const m = addWeeks(now.monday, -back); if (m.getTime() < first) continue;
+      const id = planWeek(m).id; if (id !== now.id && !out.includes(id)) out.push(id);
+      if (out.length === 2) break;
+    }
+    return out;
+  }
+  const topicEs = (id) => PLAN.topics[id].es;
+  const shortEs = (id) => topicEs(id).replace(/\s*\([^)]*\)/g, "");
   function focusInfo(dow, d = new Date()) {
-    const wk = weekNumber(d), C = window.CONTENT;
-    const ti = wk % C.grammar.length;
-    const topic = C.grammar[ti];
+    const wk = weekNumber(d), C = window.CONTENT, pw = planWeek(d), old = olderTopics(d).map((id) => `<b>${esc(shortEs(id))}</b>`);
     const prompt = dow === 2 ? C.stories[(wk + (d.getMonth() * 3)) % C.stories.length] : C.writing[wk % C.writing.length];
+    const why = pw.review && (dow === 1 || dow === 4) ? ` ${t(pw.missed ? "review_missed" : "review_week")}` : "";
+    const key = dow === 1 && !old.length ? "focus_desc_1_new" : "focus_desc_" + dow;
     // Tuesday has no "By hand" note: writing the story is the by-hand part.
-    return { dow, title: t("focus_" + dow), desc: t("focus_desc_" + dow, { topic: esc(topic), prompt: esc(prompt) }), paper: dow === 2 ? "" : t("focus_paper_" + dow), sheet: (dow === 1 || dow === 4) ? SHEET_FOR_TOPIC[ti] : dow === 2 ? "connectors" : null };
+    return { dow, title: t("focus_" + dow), desc: t(key, { topic: esc(topicEs(pw.id)), prompt: esc(prompt), old: old.join(` ${t("and")} `) }) + why, paper: dow === 2 ? "" : t("focus_paper_" + dow), sheet: (dow === 1 || dow === 4) ? pw.id : dow === 2 ? "connectors" : null };
   }
   const todaysFocusDow = (k = dayKey()) => (S.days[k] && S.days[k].focusDay) || fromKey(k).getDay();
 
@@ -812,59 +844,60 @@
       <p class="hint">${t("recall_note")}</p></div>`;
   }
 
-  // ----- My 5 verbs: little sentences to say out loud, tap a blank to peek at the answer -----
-  const DRILL_TENSES = [["pres", "Presente", "Hoy"], ["pret", "Pretérito", "Ayer"], ["imp", "Imperfecto", "Antes"], ["fut", "Futuro", "Mañana"],
-    ["cond", "Condicional", "En otra vida"], ["subj", "Subjuntivo", "Ojalá que"], ["cmd", "Mandatos", "¡Ándale!"]];
+  // ----- My 5 verbs: quick questions to answer out loud (js/quick.js). Two per verb each round, mixed together,
+  // so you use the form instead of reciting a chart. The bar is only a nudge: nothing happens when it runs out. -----
   const THIRD = ["él", "ella", "usted", "mi mamá", "Lupita", "Memo", "Sofía", "Diego", "mi vecina", "el maestro"];
   const THIRD_PL = ["ellos", "ellas", "ustedes", "mis amigos", "mis papás", "los niños"];
-  const drillSt = { v: 0, t: 0, open: new Set() };
-  // The lines to say for one verb and tense: [cue, who, answer]
-  function drillLines(inf, v, tk, cue) {
-    if (tk === "cmd") {
-      if (!v) return ["tú", "no · tú", "usted", "no · usted", "nosotros", "ustedes"].map((w) => ["¡", w, ""]);
-      return [["¡", "tú", v.cmd[0]], ["¡No", "tú", v.neg[0]], ["¡", "usted", v.cmd[1]], ["¡No", "usted", v.neg[1]], ["¡", "nosotros", v.cmd[2]], ["¡", "ustedes", v.cmd[3]]];
-    }
-    const r = rng(hashStr(dayKey() + inf + tk));
-    const who = ["yo", "tú", THIRD[Math.floor(r() * THIRD.length)], "nosotros", THIRD_PL[Math.floor(r() * THIRD_PL.length)]];
-    return who.map((w, p) => [cue, w, v ? v.forms[tk][p] : ""]);
+  const QK_SECS = 10, QK_OFF = "estudio.quickNoTimer";
+  let qk = null; // { sig, list, i, said, at, res }
+  const qkVerbs = () => (getDay().verbs || []).filter(Boolean).map((x) => window.VERBS.find(x)).filter((v) => v && window.QUICK[v.inf]);
+  const qkSig = () => dayKey() + "|" + qkVerbs().map((v) => v.inf).join(",");
+  function qkQuestions(round) {
+    const sets = qkVerbs().map((v) => {
+      const r = rng(hashStr(dayKey() + v.inf)), all = window.QUICK[v.inf].map((x) => { const [k, q, a] = x.split("|"), tk = k.slice(0, -1), p = Number(k.slice(-1)); return { inf: v.inf, tk, p, q, a, form: v.forms[tk][p] }; });
+      const mixed = all.map((x) => [r(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      return round % 2 ? mixed.slice(2) : mixed.slice(0, 2);
+    });
+    return [...sets.map((x) => x[0]), ...sets.map((x) => x[1]).reverse()].filter(Boolean);
   }
-  function drill() {
-    const vs = (getDay().verbs || []).filter(Boolean);
-    if (!vs.length) return `<p class="hint">${t("drill_none")}</p>`;
-    if (drillSt.v >= vs.length) drillSt.v = 0;
-    const inf = vs[drillSt.v], v = window.VERBS.find(inf), [tk, tname, cue] = DRILL_TENSES[drillSt.t];
-    const lines = drillLines(inf, v, tk, cue);
-    const key = (p) => `${inf}|${tk}|${p}`;
-    const allOpen = v && lines.every((_, p) => drillSt.open.has(key(p)));
-    const last = drillSt.t === DRILL_TENSES.length - 1;
-    const nextLbl = !last ? DRILL_TENSES[drillSt.t + 1][1] : vs.length > 1 ? vs[(drillSt.v + 1) % vs.length] : DRILL_TENSES[0][1];
-    const odd = v && tk === "cmd" && v.noCmd;
-    return `<div class="drill">
-      ${vs.length > 1 ? `<div class="dpills">${vs.map((x, i) => `<button class="pill ${i === drillSt.v ? "on" : ""}" data-act="drill-v" data-n="${i}">${esc(x)}</button>`).join("")}</div>` : ""}
-      <div class="dhead"><b>${esc(inf)}</b>${v ? `<span>${esc(v.en)}</span>` : ""}</div>
-      <div class="dtenses">${DRILL_TENSES.map(([k, name, c], i) => `<button class="${i === drillSt.t ? "on" : ""}" data-act="drill-t" data-n="${i}">${name}<small>${c.toLowerCase()}</small></button>`).join("")}</div>
-      ${odd ? `<p class="hint">${t("cmd_odd")}</p>` : ""}
-      <div class="dlines">${lines.map(([c, w, form], p) => { const open = v && drillSt.open.has(key(p));
-        const blank = `<span class="blank ${open ? "show" : ""}">${open ? esc(form) : ""}</span>`;
-        const body = tk === "cmd" ? `<em>(${esc(w.replace("no · ", ""))})</em> ${c === "¡No" ? "¡No " : "¡"}${blank}!` : `<em>${esc(c)}</em> ${esc(w)} ${blank}`;
-        return `<button class="dline" ${v ? `data-act="peek" data-k="${esc(key(p))}"` : "disabled"}>${body}</button>`; }).join("")}</div>
-      <div class="dfoot"><span class="hint">${v ? t("drill_tip") : t("drill_unknown")}${v ? ` <a data-act="peek-all">${t(allOpen ? "hide_all" : "show_all")}</a>` : ""}</span>
-        <button class="btn" data-act="drill-next">${t("drill_next", { x: esc(nextLbl) })} →</button></div>
-    </div>`;
-  }
-  function drillMove(act, el) {
-    const vs = (getDay().verbs || []).filter(Boolean), inf = vs[drillSt.v], tk = DRILL_TENSES[drillSt.t][0];
-    if (act === "drill-v") drillSt.v = Number(el.dataset.n);
-    else if (act === "drill-t") drillSt.t = Number(el.dataset.n);
-    else if (act === "peek") { const k = el.dataset.k; drillSt.open.has(k) ? drillSt.open.delete(k) : drillSt.open.add(k); }
-    else if (act === "peek-all") {
-      const n = tk === "cmd" ? 6 : 5, ks = Array.from({ length: n }, (_, p) => `${inf}|${tk}|${p}`), all = ks.every((k) => drillSt.open.has(k));
-      ks.forEach((k) => (all ? drillSt.open.delete(k) : drillSt.open.add(k)));
-    } else if (act === "drill-next") {
-      if (drillSt.t < DRILL_TENSES.length - 1) drillSt.t++; else { drillSt.t = 0; drillSt.v = (drillSt.v + 1) % Math.max(1, vs.length); }
+  function quick() {
+    const chosen = (getDay().verbs || []).filter(Boolean), vs = qkVerbs();
+    if (!vs.length) return `<div class="quick"><p class="hint">${t(chosen.length ? "drill_unknown" : "drill_none")}</p></div>`;
+    if (qk && qk.sig !== qkSig()) qk = null;
+    const noTimer = !!localStorage.getItem(QK_OFF), sw = `<p class="hint center"><a data-act="qk-timer">${t(noTimer ? "qk_timer_on" : "qk_timer_off")}</a></p>`;
+    if (!qk) return `<div class="quick"><div class="qz-end"><p>${t("qk_ready", { n: vs.length * 2 })}</p><button class="cta" data-act="qk-start">${t("qk_start")} →</button></div>${sw}</div>`;
+    if (qk.i >= qk.list.length) {
+      const n = (k) => qk.res.filter((x) => x === k).length;
+      return `<div class="quick"><div class="qz-end"><b>${t("qk_done")}</b><p>${t("qk_score", { a: n("fast"), b: n("slow"), c: n("stuck") })}</p>${n("stuck") ? `<p class="hint">${t("qk_noted")}</p>` : ""}
+        <button class="btn" data-act="qk-start">${t("qk_more")}</button></div></div>`;
     }
-    // redraw only the practice card, so nothing else on the page jumps
-    $$(".drill").forEach((d) => { d.outerHTML = drill(); });
+    const q = qk.list[qk.i], gone = (Date.now() - qk.at) / 1000;
+    const answer = esc(q.a).replace(new RegExp(`(^|[^\\p{L}])(${q.form})(?![\\p{L}])`, "iu"), "$1<mark>$2</mark>");
+    return `<div class="quick"><div class="qz-top"><span>${esc(q.inf)}</span><span>${qk.i + 1} / ${qk.list.length}</span></div>
+      <p class="qk-q" lang="es">${esc(q.q)}</p>
+      ${qk.said ? `<div class="qk-a"><small>${t("qk_example")} · ${esc(tenseName(q.tk))}</small><p lang="es">${answer}</p></div>
+        <p class="qk-how">${t("qk_how")}</p><div class="qk-rate"><button class="btn" data-act="qk-rate" data-r="fast">${t("qk_fast")}</button><button class="btn" data-act="qk-rate" data-r="slow">${t("qk_slow")}</button><button class="btn" data-act="qk-rate" data-r="stuck">${t("qk_stuck")}</button></div>`
+      : `${noTimer ? "" : `<div class="qk-bar"><i style="animation-duration:${QK_SECS}s;animation-delay:-${gone.toFixed(2)}s"></i></div>`}
+        <button class="cta qk-said" data-act="qk-said">${t("qk_said")}</button><p class="hint center"><a data-act="qk-say">${t("qk_hear")}</a></p>${sw}`}</div>`;
+  }
+  function qkMove(act, el) {
+    if (act === "qk-timer") { localStorage.getItem(QK_OFF) ? localStorage.removeItem(QK_OFF) : localStorage.setItem(QK_OFF, "1"); if (qk) qk.at = Date.now(); }
+    else if (act === "qk-start") { const n = getDay().quick || 0; qk = { sig: qkSig(), list: qkQuestions(n), i: 0, said: false, at: Date.now(), res: [] }; }
+    else if (!qk || qk.i >= qk.list.length) return;
+    else if (act === "qk-say") { window.EstudioVoice.say(qk.list[qk.i].q, S.settings.voice); return; }
+    else if (act === "qk-said") qk.said = true;
+    else if (act === "qk-rate") {
+      const q = qk.list[qk.i], r = el.dataset.r;
+      if (!q.again) qk.res.push(r);
+      if (r === "stuck" && !q.again) {
+        qk.list.push({ ...q, again: true }); // you get one more try at the end
+        S.struggles.push({ t: Date.now(), kind: "verb", inf: q.inf, tense: q.tk, person: q.p, form: q.form });
+      }
+      qk.i++; qk.said = false; qk.at = Date.now();
+      if (qk.i >= qk.list.length) setField(dayKey(), "quick", (getDay().quick || 0) + 1);
+      save();
+    }
+    $$(".quick").forEach((d) => { d.outerHTML = quick(); }); // only this card, so nothing else jumps
   }
 
   // ----- Fill in the blanks: type the verb form. Round 1 goes verb by verb (the tense is named), then any
@@ -972,6 +1005,21 @@
     qzSave(st); qzRedraw(true);
   }
 
+  // Monday starts with three sentences to try before the cheat sheet: a real attempt makes the explanation stick.
+  function tryFirst(id) {
+    const T3 = PLAN.topics[id].tries, d = getDay().try || {}, a = d.id === id ? d.a || [] : [], shown = d.id === id && d.shown;
+    const sheet = `<a class="${shown ? "cta" : "pill"} try-sheet" href="#sheets/${id}">${t("open_sheet")}</a>`;
+    return `<p class="vhow">${t("try_how")}</p><ol class="try3">${T3.map(([en, es], i) => `<li><span>${esc(en)}</span>
+      ${shown ? `${a[i] ? `<em>${t("try_you")} ${esc(a[i])}</em>` : ""}<b lang="es">${esc(es)}</b>` : `<input data-try="${i}" data-id="${id}" lang="es" value="${esc(a[i] || "")}" aria-label="${esc(en)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`}</li>`).join("")}</ol>
+      ${shown ? `<p class="hint">${t("try_after")}</p>${sheet}` : `<button class="btn" data-act="try-show">${t("try_show")}</button>`}`;
+  }
+  // Tuesday: tell the same story three times, with less time each round.
+  function storyRounds() {
+    const done = getDay().rounds || [];
+    return `<p class="vhow">${t("rounds_hint")}</p><div class="rounds">${[4, 3, 2].map((m, i) => { const on = roundState && roundState.n === i;
+      return `<button class="roundbtn ${done.includes(i) ? "done" : ""} ${on ? "on" : ""}" data-act="round" data-n="${i}" data-m="${m}"><b>${on ? "<span data-round></span>" : `${m}:00`}</b><small>${on ? t("round_stop") : done.includes(i) ? "✓" : t("round_n", { n: i + 1 })}</small></button>`; }).join("")}</div>
+      <p class="hint">${done.length >= 3 ? t("rounds_done") : t("rounds_tip")}</p>`;
+  }
   function paperNote(txt) { return txt ? `<p class="paper"><b>${t("by_hand")}</b> ${txt}</p>` : ""; }
   function stepPanel(id, fi) {
     const day = getDay();
@@ -988,7 +1036,7 @@
           <form class="verbs3" data-form="verbs">${[0, 1, 2, 3, 4].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
           <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
           <div class="vacts"><button class="pill" data-act="choose-verbs">${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></div></section>
-        <section class="vsec"><h3><span>2</span>${t("vs_practice")}</h3><p class="vhow">${t("verbs_how")}</p>${drill()}</section>
+        <section class="vsec"><h3><span>2</span>${t("vs_practice")}</h3><p class="vhow">${t("verbs_how")}</p>${quick()}</section>
         <section class="vsec"><h3><span>3</span>${t("qz_title")}</h3><p class="vhow">${t("qz_how")}</p>${quiz()}</section>
         <section class="vsec"><h3><span>4</span>${t("struggle_label")}</h3>${struggleBox()}${paperNote(t("paper_verbs"))}</section>
       </div>`;
@@ -996,7 +1044,7 @@
     // focus
     const dow = fi.dow;
     let tool = "";
-    const C = window.CONTENT, wk = weekNumber(), topic = C.grammar[wk % C.grammar.length];
+    const C = window.CONTENT, wk = weekNumber(), pw = planWeek(), old = olderTopics().map(shortEs), topic = topicEs(pw.id) + (old.length ? `. Also mixes in earlier topics: ${old.join("; ")}` : "");
     let talk = "";
     if (dow === 1) tool = window.Coach.writeTool("sentences", { topic });
     if (dow === 2) {
@@ -1006,7 +1054,7 @@
         <p class="hint" data-sc>${storyCount(story)}</p>
         <div class="chips">${window.CONTENT.connectors.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
       talk = window.Coach.talkTool("story", { intro: t("story_talk_intro"), start: t("story_talk_start"),
-        prompt: `She wrote a story (today's idea was "${idea}", but she may have picked her own topic) and will read it out loud as her first turn. Open by warmly asking her to read you her story. Then react to it and talk about it like a friend: details, feelings, what happened next, her opinions. Never correct her during the chat.` });
+        prompt: `She wrote a story (today's idea was "${idea}", but she may have picked her own topic) told it out loud three times to practise, and will now tell it to you from memory as her first turn. Open by warmly asking her to tell you her story. Then react to it and talk about it like a friend: details, feelings, what happened next, her opinions. Never correct her during the chat.` });
     } else if (dow === 3) {
       tool = window.Coach.writeTool("writing", { prompt: C.writing[wk % C.writing.length], ph: t("write_ph") });
     } else if (dow === 4) {
@@ -1022,9 +1070,12 @@
     let n = 0;
     const sec = (title, inner) => `<section class="vsec"><h3><span>${++n}</span>${title}</h3>${inner}</section>`;
     return `<div class="vsecs fsecs">
-        ${sec(t("fs_task"), `<p class="assign">${fi.desc}</p>${fi.sheet ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : ""}`)}
+        ${sec(t("fs_task"), `<p class="assign">${fi.desc}</p>${fi.sheet && dow !== 1 ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : ""}`)}
+        ${dow === 1 ? sec(t("try_title"), tryFirst(pw.id)) : ""}
         ${dow === 5 && talk ? sec(t("fs_talk"), talk) : ""}
         ${tool ? sec(dow === 5 ? t("struggle_label") : dow === 2 ? t("fs_story") : dow === 1 || dow === 3 ? t("fs_type") : t("fs_do"), tool) : ""}
+        ${dow === 2 ? sec(t("rounds_title"), storyRounds()) : ""}
+        ${dow === 5 ? window.Mistakes.weekSection((x) => sec(x.title, x.html)) : ""}
         ${dow !== 5 && talk ? sec(dow === 2 ? t("fs_story_talk") : t("fs_talk"), talk) : ""}
         ${fi.paper ? sec(t("fs_hand"), `<p class="ptxt">${fi.paper}</p>`) : ""}
       </div>
@@ -1048,7 +1099,7 @@
   // Sentences in a story, counted roughly: pieces ending in . ! ? with at least two words.
   function storyCount(txt) {
     const n = String(txt || "").split(/[.!?…]+/).filter((x) => x.trim().split(/\s+/).filter(Boolean).length >= 2).length;
-    return n < 8 ? t("story_n_low", { n }) : n <= 12 ? t("story_n_ok", { n }) : t("story_n_high", { n });
+    return n < 5 ? t("story_n_low", { n }) : n <= 8 ? t("story_n_ok", { n }) : t("story_n_high", { n });
   }
   function readingBits() {
     const day = getDay(), n = day.chunks || 0, need = Math.max(0, MIN_WORDS - n);
@@ -1166,7 +1217,7 @@
         <div class="fx-what"><b>${esc(label)}</b>${sub ? `<span>${sub}</span>` : ""}${running ? "" : `<span class="paused">${t("paused")}</span>`}</div>
         ${action}
         ${id === "focus" && showTask ? `<div class="task">${fi.desc}</div>` : ""}</div>
-        ${id === "verbs" ? `<div class="fx-drill">${drill()}</div>` : ""}</div>`;
+        ${id === "verbs" ? `<div class="fx-drill">${quick()}</div>` : ""}</div>`;
     } else if (f.innerHTML) { f.innerHTML = ""; f.removeAttribute("style"); }
 
     b.classList.toggle("on", !!breakState);
@@ -1455,7 +1506,12 @@
   }
   function renderSheets(which = "verbs", verb) {
     const sheets = window.SHEETS;
-    const tabs = `<div class="pills"><a class="pill ${which === "verbs" ? "on" : ""}" href="#sheets/verbs">${t("sheet_verbs")}</a>${sheets.map((s) => `<a class="pill ${which === s.id ? "on" : ""}" href="#sheets/${s.id}">${esc(S.lang === "es" ? s.es : s.en)}</a>`).join("")}</div>`;
+    // This week's topic, the ones being mixed in and the everyday sheets come first; the rest fold away.
+    const pill = (s) => `<a class="pill ${which === s.id ? "on" : ""}" href="#sheets/${s.id}">${esc(S.lang === "es" ? s.es : s.en)}</a>`;
+    const topIds = [planWeek().id, ...olderTopics(), "connectors", "mex"]; if (which !== "verbs" && !topIds.includes(which)) topIds.unshift(which);
+    const top = [...new Set(topIds)].map((id) => sheets.find((x) => x.id === id)).filter(Boolean), rest = sheets.filter((x) => !top.includes(x));
+    const tabs = `<div class="pills"><a class="pill ${which === "verbs" ? "on" : ""}" href="#sheets/verbs">${t("sheet_verbs")}</a>${top.map(pill).join("")}</div>
+      <details class="moresheets"><summary>${t("more_sheets", { n: rest.length })}</summary><div class="pills">${rest.map(pill).join("")}</div></details>`;
     let body;
     if (which === "verbs") {
       const v = window.VERBS.find(decodeURIComponent(verb || "")) || window.VERBS.find((getDay().verbs || [])[0]) || window.VERBS.list[0];
@@ -1466,7 +1522,7 @@
         <div class="card">${verbChart(v)}<p class="hint">${t("chart_note")}</p></div>`;
     } else {
       const s = sheets.find((x) => x.id === which) || sheets[0];
-      body = s.sections.map((sec) => `<div class="card"><h3>${esc(S.lang === "es" ? sec.es : sec.en)}</h3><ul class="sheetlist">${sec.rows.map(([ex, en, es, sample]) => `<li><b>${esc(ex)}</b><span>${esc(S.lang === "es" ? es : en)}</span>${sample ? `<em lang="es">${esc(sample)}</em>` : ""}</li>`).join("")}</ul></div>`).join("");
+      body = s.sections.map((sec) => `<div class="card"><h3>${esc(S.lang === "es" ? sec.es : sec.en)}</h3><ul class="sheetlist ${sec.bad ? "bad" : ""}">${sec.rows.map(([ex, en, es, sample]) => sec.bad ? `<li><b lang="es">${esc(ex)}</b><span lang="es"><s>${esc(en)}</s></span></li>` : `<li><b>${esc(ex)}</b><span>${esc(S.lang === "es" ? es : en)}</span>${sample ? `<em lang="es">${esc(sample)}</em>` : ""}</li>`).join("")}</ul></div>`).join("");
     }
     const nm = sheetFrom ? backName(sheetFrom) : "";
     const back = sheetFrom ? `<a class="backlink" href="${esc(sheetFrom)}">← ${nm ? t("back_to", { x: esc(nm) }) : t("back_plain")}</a>` : "";
@@ -1477,6 +1533,12 @@
   }
 
   // ----- Week -----
+  function planList() {
+    const cur = planWeek(), start = planStart(), from = addWeeks(start, Math.floor(Math.max(0, cur.n) / PLAN.weeks.length) * PLAN.weeks.length);
+    return `<details class="card plan" id="plan"><summary><h3>${t("plan_title")}</h3></summary><p class="sub">${t("plan_sub")}</p><ol>${PLAN.weeks.map((_, i) => {
+      const w = planWeek(addWeeks(from, i)), now = w.n === cur.n, tp = PLAN.topics[w.id];
+      return `<li class="${now ? "now" : w.n < cur.n ? "past" : ""}"><small>${esc(fmtDate(w.monday, { month: "short", day: "numeric" }))}</small><a href="#sheets/${w.id}"><b lang="es">${w.review ? `${t("plan_review")}: ` : ""}${esc(tp.es)}</b>${S.lang === "es" ? "" : `<span>${esc(tp.en)}</span>`}</a></li>`; }).join("")}</ol></details>`;
+  }
   function renderWeek() {
     const today = dayKey();
     app().innerHTML = `<section class="page"><div class="wrap"><div class="center"><h1>${t("week_title")}</h1><p class="lede">${t("week_lede")}</p></div>
@@ -1487,7 +1549,7 @@
           <h3>${esc(fi.title)}</h3><p class="assign">${fi.desc}</p>${paperNote(fi.paper)}
           ${!isWeekend(new Date()) ? (usingToday ? `<p class="hint">${t("doing_today")}</p>` : `<button class="btn" data-act="swap" data-dow="${d.getDay()}">${t("do_today")}</button>`) : ""}</div>`;
       }).join("")}</div>
-      <p class="hint center">${t("week_note")}</p></div></section>`;
+      <p class="hint center">${t("week_note")}</p>${planList()}</div></section>`;
   }
 
   // ----- Progress -----
@@ -1633,7 +1695,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226d" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226e" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1871,7 +1933,8 @@
     else if (act === "set-name") openModal(`<h3>${t("name_q")}</h3><form class="stack" data-form="name"><input name="name" value="${esc(S.settings.name || "")}" autocomplete="given-name" required><div><button class="cta">${t("name_save")}</button></div></form>`);
     else if (act === "enter-focus") { focusOn = true; render(); }
     else if (act === "exit-focus") exitFocus();
-    else if (["drill-v", "drill-t", "peek", "peek-all", "drill-next"].includes(act)) drillMove(act, el);
+    else if (act.startsWith("qk-")) qkMove(act, el);
+    else if (act === "try-show") { setField(dayKey(), "try", { a: [], ...((getDay().try || {}).id === planWeek().id ? getDay().try : {}), id: planWeek().id, shown: true }); save(); render(); }
     else if (["qz-next", "qz-retry", "qz-mix", "qz-finish", "qz-new"].includes(act)) qzMove(act);
     else if (act === "pause") { pauseTimer(id); window.Sound.pause(); render(); }
     else if (act === "resume") { startTimer(id); focusOn = id === "reading"; render(); }
@@ -1907,6 +1970,7 @@
     }
     else if (act === "choose-verbs") { setField(dayKey(), "verbs", pickVerbs()); save(); render(); }
     else if (act === "chart") chartModal(el.dataset.v);
+    else if (act === "round" && roundState && roundState.n === Number(el.dataset.n)) { const n = roundState.n, long = Date.now() - roundState.since > 20 * 1000; roundState = null; if (long && !(getDay().rounds || []).includes(n)) { setField(dayKey(), "rounds", [...(getDay().rounds || []), n]); save(); } render(); }
     else if (act === "round") { roundState = { n: Number(el.dataset.n), len: Number(el.dataset.m) * MIN, since: Date.now() }; window.Sound.unlock(); window.Sound.start(); ensureTick(); render(); }
     else if (act === "count") { setField(dayKey(), "count", (getDay().count || 0) + 1); save(); render(); }
     else if (act === "count-reset") { setField(dayKey(), "count", 0); save(); render(); }
@@ -1989,6 +2053,12 @@
   });
 
   document.addEventListener("input", (e) => { if (e.target.closest('[data-form="typecard"]')) typedDraft = e.target.value; });
+  // Monday's "Try it first" boxes save as you type.
+  document.addEventListener("input", (e) => {
+    if (!e.target.dataset || !e.target.dataset.try) return;
+    const d = getDay().try || {}, id = e.target.dataset.id, a = d.id === id ? [...(d.a || [])] : []; a[Number(e.target.dataset.try)] = e.target.value;
+    setField(dayKey(), "try", { id, a: [0, 1, 2].map((i) => a[i] || ""), shown: false }); save();
+  });
   let typing = null;
   document.addEventListener("input", (e) => {
     const fld = e.target.dataset && e.target.dataset.field;

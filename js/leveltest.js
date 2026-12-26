@@ -403,6 +403,7 @@ window.LevelTest = (() => {
   const descFor = (n) => n == null ? "" : n < 1 ? tr("lv_pre") : tr("lv_" + (n >= 6 ? "C2" : LV[Math.floor(n) - 1]));
 
   // Grammar topics missed at or below one level above your own: what to work on.
+  const missedBefore = (ts) => weakTopics(finished().filter((x) => x.done < ts).pop() || null);
   function weakTopics(x) {
     if (!x || !x.fin.grammar) return [];
     const lvl = Math.max(1, Math.floor(skillNum(x, "grammar")));
@@ -834,7 +835,7 @@ window.LevelTest = (() => {
 
   return {
     init(a) { api = a; logOld(); },
-    render, isNew, gated: () => isNew() && !S().settings.testLater, homeCard, progressCard, focusRows,
+    render, isNew, gated: () => isNew() && !S().settings.testLater, homeCard, progressCard, focusRows, missedBefore,
     renderGate(el) { root = el; renderIntro(true); },
     _internals: { skills, overall, label, weakTopics },
   };

@@ -752,26 +752,6 @@ body.on-welcome .nav-qa { display: none; }
 .vsec .paper { margin-top: 16px !important; }
 
 /* the practice card */
-.drill { text-align: left; }
-.dpills { display:flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.dpills .pill { cursor: pointer; color: var(--text); font-weight: 600; }
-.dpills .pill.on { background: var(--gold); border-color: var(--gold); color: #203a3d; }
-.dhead { display:flex; align-items: baseline; gap: 10px; margin: 2px 0 14px; }
-.dhead b { font-family: Fraunces, Georgia, serif; font-style: italic; font-weight: 600; font-size: 34px; line-height: 1; }
-.dhead span { color: var(--muted); font-size: 15px; }
-.dtenses { display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--bg2); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
-.dtenses button { border: 0; background: none; color: var(--text); border-radius: 9px; padding: 8px 4px; font-size: 14px; font-weight: 600; display:flex; flex-direction: column; align-items:center; gap: 1px; cursor: pointer; }
-.dtenses button small { font-weight: 400; font-style: italic; color: var(--muted); font-size: 12px; }
-.dtenses button.on { background: var(--gold); color: #203a3d; } .dtenses button.on small { color: #203a3d; opacity: .75; }
-.dlines { display:flex; flex-direction: column; gap: 4px; }
-.dline { display:flex; align-items: baseline; gap: 8px; border: 0; background: none; color: var(--text); font-size: 21px; padding: 7px 2px; text-align: left; cursor: pointer; border-radius: 8px; }
-.dline:hover:not([disabled]) { background: var(--bg2); }
-.dline em { font-style: normal; color: var(--muted); }
-.dline .blank { display:inline-block; min-width: 130px; border-bottom: 2px dashed var(--muted); height: 1.2em; text-align: center; }
-.dline .blank.show { color: var(--jade); border-bottom-color: var(--jade); font-weight: 600; height: auto; }
-.dfoot { display:flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
-.dfoot .hint { margin: 0; font-size: 14px; color: var(--muted); flex: 1 1 220px; }
-.dfoot .hint a { color: var(--text); text-decoration: underline; cursor: pointer; }
 
 /* focus screen: the practice card sits next to the timer (below it on a phone) */
 .fx-body { width: 100%; display:flex; flex-direction: column; align-items: center; }
@@ -783,8 +763,6 @@ body.on-welcome .nav-qa { display: none; }
   .overlay.fx-verbs .fx-drill { margin-top: 0; }
 }
 @media (max-width: 560px) {
-  .dtenses { grid-template-columns: repeat(2, 1fr); }
-  .dline { font-size: 19px; }
   .vsec { padding: 18px 16px 20px; }
 }
 /* verbs focus on a phone or small window: a smaller plant and timer, so the practice card is close */
@@ -991,7 +969,6 @@ textarea.dtxt { min-height: 210px; font-size: 17px; line-height: 1.5; }
 .lt-later a { color: var(--muted); font-size: 15px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 /* fill in the blanks (verbs) */
 .verbs3 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.dtenses { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
 .quiz { text-align: left; }
 .qz-top { display:flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--muted); }
 .qz-bar { height: 6px; border-radius: 99px; background: var(--bg2); margin: 8px 0 14px; overflow: hidden; }
@@ -1078,3 +1055,20 @@ details.more > .sub { margin-top: 10px; }
 .lt-re100 { padding: 14px 0; border-top: 1px solid var(--hair); } .lt-re100 .hint { margin: 0 0 10px; text-align: left; }
 .lt-how { border-top: 1px solid var(--hair); padding-top: 14px; } .lt-how summary { cursor: pointer; font-weight: 600; } .lt-how li { margin: 6px 0; font-size: 15px; line-height: 1.5; }
 .lt-hist .row b small { color: var(--muted); font-weight: 500; } .lt-hist > .hint { text-align: left; margin: 10px 0 0; }
+
+/* Quick questions (My 5 verbs) */
+.quick { text-align: left; } .qk-q { font-family: Fraunces, Georgia, serif; font-size: 27px; line-height: 1.3; margin: 16px 0 18px; }
+.qk-bar { height: 6px; border-radius: 99px; background: var(--bg2); overflow: hidden; margin: 0 0 18px; } .qk-bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold); transform-origin: left; animation: qkbar linear forwards; }
+@keyframes qkbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.qk-said { width: 100%; } .quick .hint.center { text-align: center; margin: 14px 0 0; } .quick .hint a { cursor: pointer; text-decoration: underline; }
+.qk-a { background: color-mix(in srgb, var(--jade) 10%, var(--card)); border-radius: 14px; padding: 12px 16px; } .qk-a small { color: var(--muted); font-size: 13px; } .qk-a p { margin: 4px 0 0; font-size: 19px; line-height: 1.45; } .qk-a mark { background: none; padding: 0; color: var(--jade); font-weight: 700; }
+.qk-how { margin: 18px 0 10px; font-weight: 600; } .qk-rate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .qk-rate .btn { padding-left: 6px; padding-right: 6px; text-align: center; justify-content: center; }
+/* Try it first */
+.try3 { margin: 0 0 16px; padding: 0; list-style: none; } .try3 li { margin: 0 0 16px; } .try3 span { display: block; font-weight: 600; margin-bottom: 6px; } .try3 b { display: block; color: var(--jade); font-size: 18px; } .try3 em { display: block; color: var(--muted); font-style: normal; }
+.try3 input { width: 100%; font: inherit; font-size: 17px; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--hair); background: var(--bg); color: var(--text); } .try-sheet { margin-top: 12px; display: inline-block; }
+/* The 24-week grammar plan, and the longer list of cheat sheets */
+.plan { max-width: 760px; margin: 26px auto 0; } .plan summary, .moresheets summary { cursor: pointer; } .plan summary h3 { display: inline; } .plan ol { list-style: none; margin: 12px 0 0; padding: 0; }
+.plan li { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 11px 10px; border-top: 1px solid var(--hair); } .plan li small { color: var(--muted); padding-top: 2px; } .plan li a { color: var(--text); text-decoration: none; } .plan li b { display: block; font-weight: 600; } .plan li span { color: var(--muted); font-size: 14px; }
+.plan li.now { background: color-mix(in srgb, var(--gold) 16%, var(--card)); border-radius: 12px; } .plan li.past { opacity: .6; }
+.moresheets { max-width: 860px; margin: 12px auto 0; text-align: center; } .moresheets summary { font-weight: 600; } .moresheets .pills { margin-top: 12px; }
+.sheetlist.bad b { color: var(--jade); font-weight: 600; } .sheetlist.bad s { color: var(--warn); }

@@ -1,6 +1,6 @@
 // Cheat sheets and break-time "datos". Spanish examples, notes in English and Spanish.
 window.SHEETS = [
-  { id: "serestar", en: "Ser vs estar", es: "Ser vs estar", sections: [
+  { id: "serestar", en: "Ser, estar, tener", es: "Ser, estar, tener", sections: [
     { en: "SER: what something is", es: "SER: lo que algo es", rows: [
       ["Soy de Canadá. Luis es de Guadalajara.", "origin", "origen"],
       ["Es maestra. Somos vecinos.", "job, relationship", "trabajo, relación"],
@@ -15,7 +15,16 @@ window.SHEETS = [
     { en: "Same word, different meaning", es: "Misma palabra, otro significado", rows: [
       ["Es aburrido. / Está aburrido.", "he's boring / he's bored", "es una persona aburrida / se siente aburrido"],
       ["Es listo. / Está listo.", "he's clever / he's ready", "es inteligente / ya está preparado"],
-      ["Es rico. / Está rico.", "he's rich / it's delicious", "tiene dinero / sabe bien"] ] } ] },
+      ["Es rico. / Está rico.", "he's rich / it's delicious", "tiene dinero / sabe bien"] ] },
+    { en: "TENER: where English says “to be”", es: "TENER: donde el inglés usa “to be”", rows: [
+      ["Tengo hambre, sed, sueño, frío, calor.", "hungry, thirsty, sleepy, cold, hot", "lo que sientes en el cuerpo"],
+      ["Tienes razón. Tengo prisa.", "you're right / I'm in a hurry", "tener razón, tener prisa"],
+      ["¡Qué suerte tienes!", "you're so lucky!", "tener suerte"],
+      ["Tengo miedo. Tiene treinta años.", "I'm scared / he's thirty", "tener miedo, tener años"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Tengo mucha hambre.", "Estoy muy hambre."],
+      ["Tienes razón.", "Eres razón."],
+      ["Tengo treinta años.", "Soy treinta años."] ] } ] },
   { id: "porpara", en: "Por vs para", es: "Por vs para", sections: [
     { en: "PARA: goal, destination, deadline", es: "PARA: meta, destino, fecha límite", rows: [
       ["Estudio para hablar con mi familia.", "purpose (in order to)", "propósito"],
@@ -67,7 +76,15 @@ window.SHEETS = [
     { en: "Two together: le becomes se", es: "Dos juntos: le se vuelve se", rows: [
       ["Se lo di. (le + lo → se lo)", "I gave it to him", "se lo di"],
       ["¿Me lo pasas? Te lo mando.", "indirect first, then direct", "primero indirecto, luego directo"],
-      ["Dámelo. / No me lo des.", "attached to commands; before verb when 'no'", "pegado al mandato; antes del verbo con 'no'"] ] } ] },
+      ["Dámelo. / No me lo des.", "attached to commands; before verb when 'no'", "pegado al mandato; antes del verbo con 'no'"] ] },
+    { en: "Where it goes", es: "Dónde va", rows: [
+      ["Siempre lo compro.", "before a conjugated verb", "antes del verbo conjugado"],
+      ["La voy a llamar. / Voy a llamarla.", "with two verbs: before both, or stuck to the end", "con dos verbos: antes o pegado al final"],
+      ["Lo estoy leyendo. / Estoy leyéndolo.", "same with -ando / -iendo", "igual con -ando / -iendo"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Ya lo vi.", "Ya vi lo."],
+      ["Voy a llamarla.", "Voy a llamar ella."],
+      ["Se lo di.", "Le lo di."] ] } ] },
   { id: "gustar", en: "Verbs like gustar", es: "Verbos como gustar", sections: [
     { en: "The thing does the action to you", es: "La cosa te provoca algo", rows: [
       ["Me gusta el café. Me gustan los tacos.", "gusta (one thing) / gustan (several)", "gusta (una cosa) / gustan (varias)"],
@@ -85,6 +102,234 @@ window.SHEETS = [
       ["Se nos acabó el gas.", "we ran out of gas", "se nos acabó"],
       ["Se le descompuso el coche.", "his car broke down", "se le descompuso"] ] } ] },
   // Rows here have a fourth part: an example sentence.
+  { id: "prep", en: "Verbs with prepositions", es: "Verbos con preposición", sections: [
+    { en: "Learn the verb and its little word together", es: "Aprende el verbo con su palabrita", rows: [
+      ["Depende del precio.", "depender de: to depend on", "depender de"],
+      ["Estoy segura de que viene.", "estar seguro/a de (que): to be sure (that)", "estar seguro/a de (que)"],
+      ["Se enamoró de Diego.", "enamorarse de: to fall in love with", "enamorarse de"],
+      ["Me acuerdo de ese día.", "acordarse de: to remember", "acordarse de"],
+      ["Pienso mucho en mi familia.", "pensar en: to think about", "pensar en"],
+      ["Soñé con mi abuela.", "soñar con: to dream about", "soñar con"],
+      ["Se casó con un tapatío.", "casarse con: to marry", "casarse con"],
+      ["Le dedico tiempo a mi jardín.", "dedicarle tiempo a: to spend time on", "dedicarle tiempo a"] ] },
+    { en: "No “for” or “at” in Spanish", es: "Sin preposición de más", rows: [
+      ["Espero el camión. / Espero a mi hermana.", "esperar: to wait for (a before a person)", "esperar (a + persona)"],
+      ["Busco un depa.", "buscar: to look for", "buscar"],
+      ["Mira esa casa.", "mirar: to look at", "mirar"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Estoy seguro de que sí.", "Estoy seguro que sí."],
+      ["Espero a mi amiga.", "Espero para mi amiga."],
+      ["Pienso en ti.", "Pienso sobre ti."],
+      ["Depende del día.", "Depende en el día."] ] } ] },
+  { id: "agree", en: "Gender and articles", es: "Género y artículos", sections: [
+    { en: "Look at the word, not just the ending", es: "Fíjate en la palabra, no solo en la terminación", rows: [
+      ["este viaje, el mensaje, el garaje", "words in -aje: masculine", "palabras en -aje: masculinas"],
+      ["el problema, el tema, el clima, el idioma", "many words in -ma: masculine", "muchas palabras en -ma: masculinas"],
+      ["la canción, la ciudad, la costumbre", "-ción, -dad, -umbre: feminine", "-ción, -dad, -umbre: femeninas"],
+      ["el día, el mapa / la mano, la foto", "learn these by heart", "apréndelas de memoria"],
+      ["el agua fría, las aguas frías", "el agua, but it's feminine", "el agua, pero es femenina"] ] },
+    { en: "el mejor or lo mejor?", es: "¿el mejor o lo mejor?", rows: [
+      ["el mejor año, la mejor semana", "el / la + a thing", "el / la + una cosa"],
+      ["Lo mejor es la comida.", "lo mejor: the best part (no noun)", "lo mejor: la mejor parte (sin sustantivo)"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["este mensaje", "esta mensaje"],
+      ["el mejor día", "lo mejor día"],
+      ["Me gusta el café.", "Me gusta café."],
+      ["La gente es amable.", "La gente son amables."] ] } ] },
+  { id: "prepinf", en: "Preposition + infinitive", es: "Preposición + infinitivo", sections: [
+    { en: "After a preposition, use the infinitive", es: "Después de una preposición, infinitivo", rows: [
+      ["Llámame antes de salir.", "antes de: before doing", "antes de"],
+      ["Después de comer, dormí.", "después de: after doing", "después de"],
+      ["Se fue sin despedirse.", "sin: without doing", "sin"],
+      ["Vine para ayudarte.", "para: in order to", "para"],
+      ["Al llegar, vi las luces.", "al: when / on doing", "al"],
+      ["Estoy emocionado por verte.", "emocionado/a por: excited to", "emocionado/a por"],
+      ["Tengo ganas de viajar.", "tener ganas de: to feel like", "tener ganas de"] ] },
+    { en: "Verbs that need a or de", es: "Verbos que piden a o de", rows: [
+      ["Empecé a correr. Aprendí a manejar.", "empezar a, aprender a, ayudar a", "empezar a, aprender a, ayudar a"],
+      ["Dejé de fumar. Traté de llamarte.", "dejar de, tratar de, terminar de", "dejar de, tratar de, terminar de"],
+      ["Quiero salir. Necesito dormir.", "querer, necesitar, poder: nothing in between", "querer, necesitar, poder: sin nada"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["antes de salir", "antes de saliendo"],
+      ["Gracias por venir.", "Gracias para viniendo."],
+      ["Estoy listo para empezar.", "Estoy listo empezar."] ] } ] },
+  { id: "indsubj", en: "Indicative or subjunctive?", es: "¿Indicativo o subjuntivo?", sections: [
+    { en: "You state it as true: indicative", es: "Lo afirmas: indicativo", rows: [
+      ["Creo que es buena idea.", "creo que, pienso que", "creo que, pienso que"],
+      ["Es verdad que cuesta mucho.", "es verdad que, es obvio que", "es verdad que, es obvio que"],
+      ["Sé que vive aquí.", "sé que, me dijeron que", "sé que, me dijeron que"] ] },
+    { en: "Doubt, opinion, not real yet: subjunctive", es: "Duda, opinión, todavía no es real: subjuntivo", rows: [
+      ["No creo que sea buena idea.", "no creo que, dudo que", "no creo que, dudo que"],
+      ["Es importante que descanses.", "es importante / mejor / raro que", "es importante / mejor / raro que"],
+      ["Puede que llueva.", "puede que, es posible que", "puede que, es posible que"],
+      ["Busco un depa que tenga balcón.", "something you haven't found yet", "algo que todavía no encuentras"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["No creo que tenga tiempo.", "No creo que tiene tiempo."],
+      ["Es mejor que vayas.", "Es mejor que vas."],
+      ["Creo que es fácil.", "Creo que sea fácil."] ] } ] },
+  { id: "reflex", en: "Reflexive verbs", es: "Verbos reflexivos", sections: [
+    { en: "The little word changes the meaning", es: "La palabrita cambia el significado", rows: [
+      ["Me quedé en la casa.", "quedarse: to stay", "quedarse"],
+      ["Me di cuenta de que era tarde.", "darse cuenta de (que): to realize", "darse cuenta de (que)"],
+      ["Me siento bien.", "sentirse: to feel", "sentirse"],
+      ["Ya me voy.", "irse: to leave (ir: to go)", "irse (ir: a un lugar)"],
+      ["Se puso nervioso.", "ponerse: to become (for a while)", "ponerse (por un rato)"],
+      ["Se hizo abogada. Se volvió famoso.", "hacerse, volverse: to become", "hacerse, volverse"],
+      ["Nos llevamos muy bien.", "llevarse bien: to get along", "llevarse bien"] ] },
+    { en: "It happened to me", es: "Me pasó sin querer", rows: [
+      ["Se me olvidó la cita.", "I forgot", "se me olvidó"],
+      ["Se me cayeron los lentes.", "the verb matches what fell", "el verbo va con lo que se cayó"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Me siento cansado.", "Siento cansado."],
+      ["Me lavé las manos.", "Lavé mis manos."],
+      ["Me di cuenta de que no tenía dinero.", "Realicé que no tenía dinero."] ] } ] },
+  { id: "rel", en: "Linking with que", es: "Unir con que", sections: [
+    { en: "que, lo que, el que", es: "que, lo que, el que", rows: [
+      ["La casa que compraron es azul.", "que: that, which, who", "que"],
+      ["Lo que más me gusta es el mar.", "lo que: what, the thing that", "lo que"],
+      ["Es todo lo que tengo.", "todo lo que: everything that", "todo lo que"],
+      ["El amigo con el que trabajo.", "preposition + el / la que", "preposición + el / la que"],
+      ["La razón por la que vine.", "the reason why", "la razón por la que"],
+      ["A los que les gusta madrugar.", "those who like…", "a los que les gusta…"],
+      ["El pueblo donde nací.", "donde: where", "donde"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["La película que vi", "La película vi"],
+      ["Lo que dijiste es cierto.", "Qué dijiste es cierto."],
+      ["La persona con la que hablé", "La persona que hablé con"] ] } ] },
+  { id: "perf", en: "había, he, and the preterite", es: "había, he y el pretérito", sections: [
+    { en: "había + -ado / -ido: before another past moment", es: "había + -ado / -ido: antes de otro momento pasado", rows: [
+      ["Cuando llegué, ya se había ido.", "it happened first", "pasó primero"],
+      ["Nunca había visto la nieve.", "never before then", "nunca antes de ese momento"],
+      ["Me dijo que había comido.", "what someone said they'd done", "lo que alguien dijo que hizo"] ] },
+    { en: "he + -ado / -ido: up to now", es: "he + -ado / -ido: hasta ahora", rows: [
+      ["He ido tres veces a Oaxaca.", "in your life so far", "en tu vida hasta hoy"],
+      ["No ha llegado.", "still true now", "sigue siendo así"] ] },
+    { en: "In Mexico, finished means preterite", es: "En México, si ya terminó, pretérito", rows: [
+      ["Hoy desayuné chilaquiles.", "today, but it's over", "hoy, pero ya pasó"],
+      ["¿Ya comiste?", "did you eat yet?", "ya + pretérito"] ] },
+    { en: "Irregular ones", es: "Irregulares", rows: [
+      ["hecho, dicho, visto, puesto, escrito", "hacer, decir, ver, poner, escribir", "hacer, decir, ver, poner, escribir"],
+      ["vuelto, abierto, roto, muerto", "volver, abrir, romper, morir", "volver, abrir, romper, morir"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Ya había comido.", "Ya tenía comido."],
+      ["Vivo aquí desde 2020.", "He estado viviendo aquí por 2020."],
+      ["Nunca lo he visto.", "He nunca visto lo."] ] } ] },
+  { id: "connsubj", en: "Connectors and the subjunctive", es: "Conectores y subjuntivo", sections: [
+    { en: "Always subjunctive", es: "Siempre subjuntivo", rows: [
+      ["Te lo explico para que entiendas.", "para que: so that", "para que"],
+      ["Salió sin que nadie lo viera.", "sin que: without anyone…", "sin que"],
+      ["No voy a menos que vayas tú.", "a menos que: unless", "a menos que"],
+      ["Come antes de que se enfríe.", "antes de que: before", "antes de que"] ] },
+    { en: "No subjunctive for facts", es: "Con hechos, sin subjuntivo", rows: [
+      ["Llovía, así que nos quedamos.", "así que: so", "así que"],
+      ["Fui a pesar de que estaba cansado.", "a pesar de que: even though", "a pesar de que"],
+      ["Como no llegaste, me fui.", "como: since", "como"],
+      ["Estaba enferma; por eso no fui.", "por eso: that's why", "por eso"] ] },
+    { en: "It depends", es: "Depende", rows: [
+      ["Aunque es caro, lo compro.", "a fact: it is expensive", "un hecho: es caro"],
+      ["Aunque sea caro, lo compro.", "even if it's expensive", "no importa si es caro"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["para que sepas", "para que sabes"],
+      ["Estaba cansado, así que me fui.", "Estaba cansado, tan me fui."] ] } ] },
+  { id: "perfsubj", en: "haya + -ado / -ido", es: "haya + -ado / -ido", sections: [
+    { en: "A wish, feeling or doubt about something already done", es: "Deseo, emoción o duda sobre algo que ya pasó", rows: [
+      ["Espero que hayas comido bien.", "I hope you ate well", "espero que hayas…"],
+      ["Me alegra que hayan venido.", "I'm glad you all came", "me alegra que hayan…"],
+      ["No creo que haya terminado.", "I don't think it's over", "no creo que haya…"],
+      ["Qué raro que no haya llamado.", "how odd that he hasn't called", "qué raro que no haya…"] ] },
+    { en: "The forms", es: "Las formas", rows: [
+      ["haya, hayas, haya, hayamos, hayan", "+ comido, ido, hecho…", "+ comido, ido, hecho…"] ] },
+    { en: "Now or already done?", es: "¿Ahora o ya pasó?", rows: [
+      ["Espero que te vaya bien en el examen.", "it's tomorrow", "es mañana"],
+      ["Espero que te haya ido bien en el examen.", "it was yesterday", "fue ayer"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Espero que hayas llegado bien.", "Espero que llegaste bien."],
+      ["Me alegra que hayas venido.", "Me alegra que has venido."] ] } ] },
+  { id: "imper", en: "Commands", es: "Mandatos", sections: [
+    { en: "tú: do it", es: "tú: hazlo", rows: [
+      ["Come. Habla más despacio. Abre la puerta.", "same as él / ella in the present", "igual que él / ella en presente"],
+      ["di, haz, ve, pon, sal, sé, ten, ven", "the eight short ones", "los ocho cortos"],
+      ["Dime. Pásame la sal. Siéntate.", "pronouns stick to the end", "los pronombres van pegados"] ] },
+    { en: "tú: don't", es: "tú: no lo hagas", rows: [
+      ["No comas eso. No hables tan rápido.", "no + subjunctive", "no + subjuntivo"],
+      ["No me digas. No te preocupes.", "pronouns go before the verb", "los pronombres van antes"] ] },
+    { en: "usted and ustedes", es: "usted y ustedes", rows: [
+      ["Pase. Siéntese, por favor.", "usted: subjunctive form", "usted: forma de subjuntivo"],
+      ["Vengan. No se vayan.", "ustedes", "ustedes"],
+      ["Pásale. Ándale. Córrele.", "Mexican -le: friendlier", "-le mexicano: más amable"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["No me digas.", "No dime."],
+      ["No vayas.", "No ve."],
+      ["Dámelo.", "Da lo a mí."] ] } ] },
+  { id: "si1", en: "If I had… I would…", es: "Si tuviera… haría…", sections: [
+    { en: "Not real, but imagine", es: "No es real, pero imagina", rows: [
+      ["Si tuviera tiempo, iría al gimnasio.", "si + tuviera, then iría", "si + tuviera, luego iría"],
+      ["¿Qué harías si ganaras la lotería?", "the order can switch", "el orden puede cambiar"],
+      ["Yo que tú, le diría la verdad.", "if I were you", "yo que tú"],
+      ["Me gustaría que vinieras.", "a polite wish", "un deseo con cortesía"] ] },
+    { en: "Where the form comes from", es: "De dónde sale la forma", rows: [
+      ["tuvieron → tuviera; fueron → fuera", "they-preterite, take off -ron, add -ra", "ellos en pretérito, quita -ron, pon -ra"],
+      ["hicieron → hiciera; dijeron → dijera", "works for every verb", "sirve con todos los verbos"] ] },
+    { en: "A real possibility is different", es: "Si es posible, es distinto", rows: [
+      ["Si tengo tiempo, voy.", "si + present", "si + presente"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Si tuviera dinero, viajaría.", "Si tendría dinero, viajaría."],
+      ["Si tengo tiempo, te llamo.", "Si tenga tiempo, te llamo."] ] } ] },
+  { id: "si2", en: "Regrets", es: "Lo que pudo ser", sections: [
+    { en: "It's too late, but…", es: "Ya no se puede, pero…", rows: [
+      ["Si hubiera sabido, habría ido.", "if I'd known, I would have gone", "si hubiera…, habría…"],
+      ["Si hubiera sabido, hubiera ido.", "also very common in Mexico", "también muy común en México"],
+      ["Si me hubieras dicho, te habría ayudado.", "if you'd told me…", "si me hubieras dicho…"] ] },
+    { en: "I should have", es: "Debí", rows: [
+      ["Debí haber estudiado más.", "I should have studied more", "debí haber…"],
+      ["Debí haberte llamado.", "pronoun sticks to haber", "el pronombre va pegado a haber"],
+      ["Me hubiera quedado en casa.", "I should have stayed home", "me hubiera…"],
+      ["¡Hubieras visto!", "you should have seen it!", "¡hubieras visto!"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Si hubiera tenido tiempo…", "Si habría tenido tiempo…"],
+      ["Debí haber ido.", "Debería fui."] ] } ] },
+  { id: "report", en: "Saying what someone said", es: "Contar lo que alguien dijo", sections: [
+    { en: "Information: she said that…", es: "Información: dijo que…", rows: [
+      ["Me dijo que venía.", "“vengo” → venía", "“vengo” → venía"],
+      ["Me dijo que ya había comido.", "“ya comí” → había comido", "“ya comí” → había comido"],
+      ["Me dijo que me llamaría.", "“te llamaré” → me llamaría", "“te llamaré” → me llamaría"],
+      ["Me preguntó si tenía hambre.", "yes / no question: si", "pregunta de sí o no: si"] ] },
+    { en: "Orders and requests: she told me to…", es: "Órdenes y peticiones", rows: [
+      ["Me dijo que viniera.", "“¡ven!” → viniera", "“¡ven!” → viniera"],
+      ["Me pidió que la ayudara.", "pedir que + ayudara", "pedir que + ayudara"],
+      ["Nos dijeron que esperáramos.", "they told us to wait", "“¡esperen!” → esperáramos"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Me dijo que me fuera.", "Me dijo a irme."],
+      ["Me dijo que estaba cansada.", "Me dijo estaba cansada."],
+      ["Me pidió que lo ayudara.", "Me preguntó a ayudarlo."] ] } ] },
+  { id: "ongoing", en: "Still, again, just", es: "Seguir, volver a, acabar de", sections: [
+    { en: "Two verbs working together", es: "Dos verbos juntos", rows: [
+      ["Llevo dos años viviendo aquí.", "llevar + time + -ando / -iendo: have been doing", "llevar + tiempo + -ando / -iendo"],
+      ["Sigo trabajando en eso.", "seguir + -ando / -iendo: still doing", "seguir + -ando / -iendo"],
+      ["Volví a leer el libro.", "volver a: to do again", "volver a"],
+      ["Acabo de llegar.", "acabar de: to have just done", "acabar de"],
+      ["Dejé de tomar café.", "dejar de: to stop doing", "dejar de"],
+      ["Ando buscando depa.", "andar + -ando / -iendo: very Mexican", "andar + -ando / -iendo: muy mexicano"],
+      ["Llevo un mes sin fumar.", "llevar + time + sin: haven't done in", "llevar + tiempo + sin"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Llevo tres años estudiando español.", "He sido estudiando español por tres años."],
+      ["Sigo esperando.", "Soy todavía esperando."],
+      ["Acabo de comer.", "Solo comí ahora."] ] } ] },
+  { id: "sepas", en: "“Se” in general", es: "“Se” general y pasiva", sections: [
+    { en: "Nobody in particular does it", es: "Nadie en particular lo hace", rows: [
+      ["Se vende casa.", "house for sale", "se vende"],
+      ["Se venden tortillas.", "the verb matches the thing", "el verbo va con la cosa"],
+      ["¿Cómo se dice “cup”?", "how do you say…?", "¿cómo se dice?"],
+      ["Aquí se come muy bien.", "you eat well here", "aquí se come bien"],
+      ["No se puede fumar.", "you can't smoke here", "no se puede"] ] },
+    { en: "“They” did it, whoever they are", es: "Alguien lo hizo", rows: [
+      ["Me cobraron de más.", "I was overcharged", "me cobraron…"],
+      ["Me robaron el celular.", "my phone was stolen", "me robaron…"],
+      ["El concierto fue cancelado.", "also right, more formal", "también está bien, más formal"] ] },
+    { en: "Watch out: English habits", es: "Ojo: costumbres del inglés", bad: true, rows: [
+      ["Se habla español.", "Español es hablado."],
+      ["Me robaron la bici.", "Mi bici fue robado."],
+      ["Se venden casas.", "Se vende casas."] ] } ] },
   { id: "connectors", en: "Connectors", es: "Conectores", sections: [
     { en: "Start a story", es: "Empezar a contar", rows: [
       ["Resulta que…", "so it turns out…", "para empezar", "Resulta que el restaurante estaba cerrado."],

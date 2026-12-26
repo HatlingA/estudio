@@ -6,25 +6,28 @@ window.Mistakes = (() => {
   let api = null;
   const S = () => api.S(), esc = (s) => api.esc(s);
   const ROUND = 8, DAY = 864e5;
+  // Fix it on two days, then once more about a week later and once more about a month after that.
+  const DONE = 4, WAIT = { 2: 7, 3: 30 };
+  const dueAt = (m) => m.at + (WAIT[m.days] || 0) * DAY - DAY / 2;
 
   const TXT = {
     en: {
-      title: "My mistakes", lede: "Everything Claude has corrected for you, in one place. Fix each one on two different days and it moves to \"Got it\".",
+      title: "My mistakes", lede: "Everything Claude has corrected for you, in one place. Fix each one on two different days. It comes back about a week later, and again a month after that, to make sure it sticks.",
       practice_n: "Practice {n} now", practice_1: "Practice 1 now", to_fix: "Still practicing", got: "Got it", none: "Nothing here yet. When Claude corrects your writing or a conversation, your mistakes show up here.",
-      all_got: "You've fixed them all. ¡Eso!", you_put: "You put", better: "Better", once: "Fixed once · one more day to go", missed: "Missed last time", source_dot: " · ",
+      all_got: "Nothing to fix today. ¡Eso!", later: "Coming back later", back_on: "Comes back around {d}", again_now: "Back to check it stuck", due: "Your own mistakes are the best practice there is. A few are ready now.", you_put: "You put", better: "Better", once: "Fixed once · one more day to go", missed: "Missed last time", source_dot: " · ",
       round: "Fix it", of: "{i} of {n}", your_fix: "Your fix", check: "Check", see: "Show me the answer", next: "Next", finish: "Finish", 
       right: "¡Eso! That's it.", accent: "Yes! Just watch the accents: <b>{a}</b>", no: "Not quite. Try again, or see the answer.", ans: "The answer is <b>{a}</b>", 
       end: "¡Bien hecho!", end_score: "You fixed {n} of {m} on your own.", again: "Practice more", back: "See all my mistakes", stop: "Stop practicing",
-      p_title: "My mistakes", p_sub: "{n} still to practice · {g} got it", p_none: "Claude's corrections will collect here.", p_btn: "Practice my mistakes", see_all: "See my mistakes",
+      p_title: "My mistakes", p_sub: "{n} to practice now · {r} coming back later · {g} got it", p_none: "Claude's corrections will collect here.", p_btn: "Practice my mistakes", see_all: "See my mistakes",
     },
     es: {
-      title: "Mis errores", lede: "Todo lo que Claude te ha corregido, en un solo lugar. Corrige cada uno en dos días distintos y pasa a \"Ya lo domino\".",
+      title: "Mis errores", lede: "Todo lo que Claude te ha corregido, en un solo lugar. Corrige cada uno en dos días distintos. Vuelve como una semana después, y otra vez un mes más tarde, para que de verdad se te quede.",
       practice_n: "Practicar {n} ahora", practice_1: "Practicar 1 ahora", to_fix: "Por practicar", got: "Ya lo domino", none: "Todavía no hay nada. Cuando Claude corrija tu escritura o una conversación, tus errores aparecen aquí.",
-      all_got: "Ya los corregiste todos. ¡Eso!", you_put: "Pusiste", better: "Mejor", once: "Corregido una vez · falta otro día", missed: "Fallaste la última vez", source_dot: " · ",
+      all_got: "Hoy no hay nada que corregir. ¡Eso!", later: "Para después", back_on: "Vuelve como el {d}", again_now: "Vuelve para ver si se te quedó", due: "Tus propios errores son la mejor práctica. Ya hay algunos listos.", you_put: "Pusiste", better: "Mejor", once: "Corregido una vez · falta otro día", missed: "Fallaste la última vez", source_dot: " · ",
       round: "Corrígelo", of: "{i} de {n}", your_fix: "Tu corrección", check: "Revisar", see: "Ver la respuesta", next: "Siguiente", finish: "Terminar",
       right: "¡Eso!", accent: "¡Sí! Solo ojo con los acentos: <b>{a}</b>", no: "No exactamente. Intenta otra vez o mira la respuesta.", ans: "La respuesta es <b>{a}</b>",
       end: "¡Bien hecho!", end_score: "Corregiste {n} de {m} sin ayuda.", again: "Practicar más", back: "Ver todos mis errores", stop: "Dejar de practicar",
-      p_title: "Mis errores", p_sub: "{n} por practicar · {g} ya dominados", p_none: "Aquí se van juntando las correcciones de Claude.", p_btn: "Practicar mis errores", see_all: "Ver mis errores",
+      p_title: "Mis errores", p_sub: "{n} por practicar · {r} para después · {g} ya dominados", p_none: "Aquí se van juntando las correcciones de Claude.", p_btn: "Practicar mis errores", see_all: "Ver mis errores",
     },
   };
   const tr = (k, v = {}) => String((TXT[S().lang === "es" ? "es" : "en"])[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -79,10 +82,10 @@ window.Mistakes = (() => {
     }
     for (const x of S().tests || []) if (x.ai) for (const part of ["writing", "speaking"]) if (x.ai[part]) add(x.ai[part].fixes, "test", x.done || x.started || 0);
     const rec = S().mist || {};
-    for (const m of out) { const r = rec[m.k] || {}; m.days = r.days || 0; m.at = r.at || 0; m.missed = !!r.missed; m.got = m.days >= 2; }
+    for (const m of out) { const r = rec[m.k] || {}; m.days = r.days || 0; m.at = r.at || 0; m.missed = !!r.missed; m.got = m.days >= DONE; m.rest = !m.got && m.days >= 2 && Date.now() < dueAt(m); }
     return out.sort((a, b) => (b.missed - a.missed) || (a.at - b.at) || (b.t - a.t));
   }
-  const open = () => all().filter((m) => !m.got);
+  const open = () => all().filter((m) => !m.got && !m.rest);
   function record(k, ok) {
     const rec = (S().mist = S().mist || {}), r = rec[k] || { days: 0, last: "" }, today = api.dayKey();
     rec[k] = ok ? { days: r.last === today ? r.days : r.days + 1, last: today, at: Date.now(), missed: false } : { days: 0, last: "", at: Date.now(), missed: true };
@@ -128,23 +131,26 @@ window.Mistakes = (() => {
 
   // ---------- the page ----------
   function row(m) {
-    const note = m.got ? "" : m.missed ? tr("missed") : m.days ? tr("once") : "";
+    const note = m.got ? "" : m.missed ? tr("missed") : m.days >= 2 ? (m.rest ? tr("back_on", { d: new Date(dueAt(m) + DAY / 2).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "long", day: "numeric" }) }) : tr("again_now")) : m.days ? tr("once") : "";
     return `<div class="fx"><span class="was"><small>${tr("you_put")}</small><s lang="es">${esc(m.wrong)}</s></span><span class="now" lang="es"><small>${tr("better")}</small>${esc(m.right)}</span>
       ${m.why ? `<p>${esc(m.why)}</p>` : ""}<p class="mi-src">${esc([window.Coach.fromLabel(m.from), note].filter(Boolean).join(" · "))}</p></div>`;
   }
   function renderPage(el, back) {
-    const list = all(), todo = list.filter((m) => !m.got).sort((a, b) => b.t - a.t), got = list.filter((m) => m.got), n = Math.min(ROUND, todo.length);
+    const list = all(), todo = list.filter((m) => !m.got && !m.rest).sort((a, b) => b.t - a.t), rest = list.filter((m) => m.rest).sort((a, b) => dueAt(a) - dueAt(b)), got = list.filter((m) => m.got), n = Math.min(ROUND, todo.length);
     el.innerHTML = `<section class="page narrow mistakes">${back}<h1>${tr("title")}.</h1>
       ${round ? roundHtml() : `<p class="lede">${list.length ? tr("lede") : tr("none")}</p>
       ${n ? `<div class="mi-go"><button class="cta" data-mi="start">${tr(n === 1 ? "practice_1" : "practice_n", { n })}</button></div>` : list.length ? `<p class="banner">${tr("all_got")}</p>` : ""}
       ${todo.length ? `<div class="card"><h3>${tr("to_fix")} <small>${todo.length}</small></h3><div class="lt-fixes">${todo.map(row).join("")}</div></div>` : ""}
+      ${rest.length ? `<details class="card mi-got"><summary><h3>${tr("later")} <small>${rest.length}</small></h3></summary><div class="lt-fixes">${rest.map(row).join("")}</div></details>` : ""}
       ${got.length ? `<details class="card mi-got"><summary><h3>${tr("got")} <small>${got.length}</small></h3></summary><div class="lt-fixes">${got.map(row).join("")}</div></details>` : ""}`}
     </section>`;
   }
   function progressCard() {
-    const list = all(), n = list.filter((m) => !m.got).length;
-    return `<div class="card mi-card"><div><h3>${tr("p_title")}</h3><p class="sub">${list.length ? tr("p_sub", { n, g: list.length - n }) : tr("p_none")}</p></div>${list.length ? `<a class="btn" href="#mistakes">${tr(n ? "p_btn" : "see_all")}</a>` : ""}</div>`;
+    const list = all(), n = open().length, r = list.filter((m) => m.rest).length;
+    return `<div class="card mi-card"><div><h3>${tr("p_title")}</h3><p class="sub">${list.length ? tr("p_sub", { n, r, g: list.length - n - r }) : tr("p_none")}</p></div>${list.length ? `<a class="btn" href="#mistakes">${tr(n ? "p_btn" : "see_all")}</a>` : ""}</div>`;
   }
+  // Friday's practice: the mistakes that are due.
+  function weekSection(wrap) { const n = Math.min(ROUND, open().length); return n ? wrap({ title: tr("title"), html: `<p class="vhow">${tr("due")}</p><a class="btn" href="#mistakes">${tr(n === 1 ? "practice_1" : "practice_n", { n })}</a>` }) : ""; }
   // For "Where to focus" on Progress: mistakes from the last 30 days you haven't got yet.
   function focusRows() {
     const since = Date.now() - 30 * DAY;
@@ -160,5 +166,5 @@ window.Mistakes = (() => {
   document.addEventListener("input", (e) => { if (e.target.id === "mi-in" && round) round.typed = e.target.value; });
   addEventListener("hashchange", () => { round = null; });
 
-  return { init(a) { api = a; }, compare, checkFix, hideAnswer, tryRow, renderPage, progressCard, focusRows, all, title: () => tr("title"), goLabel: () => tr("p_btn") };
+  return { init(a) { api = a; }, compare, checkFix, hideAnswer, tryRow, renderPage, progressCard, weekSection, focusRows, all, title: () => tr("title"), goLabel: () => tr("p_btn") };
 })();
