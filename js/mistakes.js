@@ -152,11 +152,6 @@ window.Mistakes = (() => {
   }
   // Friday's practice: the mistakes that are due.
   function weekSection(wrap) { const n = Math.min(ROUND, open().length); return n ? wrap({ title: tr("title"), html: `<p class="vhow">${tr("due")}</p><a class="btn" href="#mistakes">${tr(n === 1 ? "practice_1" : "practice_n", { n })}</a>` }) : ""; }
-  // For "Where to focus" on Progress: mistakes from the last 30 days you haven't got yet.
-  function focusRows() {
-    const since = Date.now() - 30 * DAY;
-    return open().filter((m) => Math.max(m.t, m.at) >= since).map((m) => ({ n: m.n + (m.missed ? 1 : 0), html: `<b>${esc(m.right)}</b> <span>(<s>${esc(m.wrong)}</s>)</span>` }));
-  }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-mi]"); if (!b || !api) return;
@@ -167,5 +162,5 @@ window.Mistakes = (() => {
   document.addEventListener("input", (e) => { if (e.target.id === "mi-in" && round) round.typed = e.target.value; });
   addEventListener("hashchange", () => { round = null; });
 
-  return { init(a) { api = a; }, compare, checkFix, hideAnswer, tryRow, renderPage, progressCard, weekSection, focusRows, all, title: () => tr("title"), goLabel: () => tr("p_btn") };
+  return { init(a) { api = a; }, compare, checkFix, hideAnswer, tryRow, renderPage, progressCard, weekSection, all, title: () => tr("title"), goLabel: () => tr("p_btn") };
 })();

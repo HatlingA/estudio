@@ -715,13 +715,13 @@
     const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
     const r = route();
-    const nav = { home: "nav_home", today: "nav_today", practice: "nav_practice", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", diario: "nav_diario", patio: "nav_patio" };
+    const nav = { home: "nav_home", today: "nav_today", practice: "nav_practice", review: "nav_review", progress: "nav_progress", diario: "nav_diario" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
-    const page0 = r.page === "cards" ? "review" : r.page === "mistakes" ? "mistakes" : r.page === "week" ? "today" : r.page;
+    const page0 = r.page === "cards" ? "review" : r.page === "mistakes" ? "mistakes" : r.page === "week" ? "today" : r.page === "sheets" ? "practice" : r.page === "patio" ? "progress" : r.page; // where pages that aren't in the menu belong
     const mn = $("#mnav");
     mn.innerHTML = [["welcome", "nav_welcome"], ...Object.entries(nav), ["mistakes", ""], ["settings", "nav_settings"]].map(([r, k]) => `<a href="#${r}" class="${r === page0 ? "on" : ""}">${k ? t(k) : window.Mistakes.title()}</a>`).join("") + `<a class="mnav-qa" data-act="quick-add">+ ${t("quick_add")}</a>`;
-    $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === r.page || (r.page === "cards" && a.dataset.r === "review") || (r.page === "week" && a.dataset.r === "today") || (r.page === "mistakes" && a.dataset.r === "progress")); });
+    $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === (page0 === "mistakes" ? "progress" : page0)); });
     const { cur } = streaks();
     $("#streak").textContent = cur ? t("streak_pill", { n: cur }) : "";
     $("#lang").textContent = t("lang_toggle");
@@ -1596,6 +1596,12 @@
   }
 
   // ----- Progress -----
+  // "Come see my patio": your newest plants, or a first seedling if you haven't grown any yet.
+  function patioCard() {
+    const V = window.PLANT_VARIETIES, mine = V.filter((v) => S.garden[v.id]).sort((a, b) => (S.garden[a.id] < S.garden[b.id] ? 1 : -1)).slice(0, 5);
+    return `<a class="card patiocard" href="#patio"><div class="pc-txt"><h3>${t("patio_card")}</h3><p class="sub">${t(mine.length ? "patio_card_sub" : "patio_card_none")}</p></div>
+      <div class="pc-plants" aria-hidden="true">${(mine.length ? mine : V.slice(0, 1)).map((v) => `<div>${window.drawVariety(v, mine.length ? 1 : 0.15)}</div>`).join("")}</div></a>`;
+  }
   function renderProgress(month) {
     const { cur, best } = streaks();
     const cards = Object.values(S.cards);
@@ -1624,25 +1630,6 @@
       cal += `<div class="d ${st}" title="${esc(t("legend_" + st))}${ms ? " · " + fmtHM(ms) : ""}">${dd}</div>`;
     }
 
-    // where to focus
-    const since = Date.now() - 30 * DAY, tally = {};
-    for (const s of S.struggles.filter((x) => x.t >= since)) {
-      const key = s.kind === "verb" ? `${s.inf}|${s.tense}` : `w|${s.text}`;
-      tally[key] = tally[key] || { n: 0, s, forms: new Set() }; tally[key].n++; if (s.form) tally[key].forms.add(s.form);
-    }
-    const weak = Object.values(tally).map((x) => ({ n: x.n, html: x.s.kind === "verb" ? `${esc(tenseName(x.s.tense))} · <b>${esc(x.s.inf)}</b> <span>(${esc([...x.forms].slice(0, 3).join(", "))})</span>` : `<b>${esc(x.s.text)}</b>` }))
-      .concat(window.LevelTest.focusRows())
-      .concat(window.Mistakes.focusRows())
-      .concat(cards.filter((c) => c.lapses >= 2).map((c) => ({ n: c.lapses, html: `<b>${esc(c.es)}</b> <span>(${t("flashcard")})</span>` })))
-      .sort((a, b) => b.n - a.n).slice(0, 7);
-    const maxN = Math.max(1, ...weak.map((w) => w.n));
-
-    // verbs practiced
-    const vc = {};
-    for (const d of Object.values(S.days)) for (const v of d.verbs || []) if (v) vc[norm(v)] = (vc[norm(v)] || 0) + 1;
-    const verbs = Object.entries(vc).sort((a, b) => b[1] - a[1]);
-
-    const days = weekDays();
     app().innerHTML = `<section class="page"><div class="wrap">
       <div class="center"><h1>${t("progress_title")}</h1><p class="lede">${t("progress_lede")}</p></div>
       ${statTiles()}
@@ -1652,23 +1639,13 @@
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
           <p class="sub">${t("cal_sub")}</p><div class="cal">${cal}</div>
           <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span><span><i class="wkd"></i>${t("legend_wkd")}</span></div></div>
-        <div class="card weak"><h3>${t("where_focus")}</h3><p class="sub">${t("where_focus_sub")}</p>
-          ${weak.length ? weak.map((w) => `<div class="row"><div>${w.html}</div><div class="bar"><i style="width:${Math.round(w.n / maxN * 100)}%"></i></div></div>`).join("") : `<p class="hint">${t("where_focus_none")}</p>`}</div>
-      </div>
-      <div class="cards2">
-        <div class="card studytime"><h3>${t("st_title")}</h3><p class="sub">${t("st_sub")}</p>
+        <div class="pstack"><div class="card studytime"><h3>${t("st_title")}</h3><p class="sub">${t("st_sub")}</p>
           <div class="row"><span>${t("st_today")}</span><b>${fmtHM(studyMs(dayKey()))}</b></div>
-          <div class="row"><span>${t("st_week")}</span><b>${fmtHM(studyBetween(mondayOf().getTime(), mondayOf().getTime() + 7 * DAY))}</b></div>
           <div class="row"><span>${t("st_month")}</span><b>${fmtHM(studyBetween(new Date(now.getFullYear(), now.getMonth(), 1).getTime(), new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()))}</b></div>
           <div class="row"><span>${t("st_best")}</span><b>${best}</b></div>
           <div class="row"><span>${t("cards_learned")}</span><b>${learned} <small>· ${t("new_this_week", { n: newThisWeek })}</small></b></div>
-          <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div>
-          <div><button class="btn" data-act="log-time">${t("log_time")}</button></div></div>
-        <div class="card week"><h3>${t("this_week")}</h3><p class="sub">${t("this_week_sub")}</p>
-          ${days.map((d) => { const k = dayKey(d), st = dayStatus(k), fi = focusInfo(k === dayKey() ? todaysFocusDow(k) : (S.days[k] && S.days[k].focusDay) || d.getDay(), d);
-            return `<a class="row ${k === dayKey() ? "t" : ""}" href="${k === dayKey() ? "#today" : "#week"}"><b>${esc(T().weekday[d.getDay()])}</b><span>${esc(fi.title)}${st === "full" ? " ✓" : k === dayKey() ? " · " + t("today_word") : ""}</span></a>`; }).join("")}</div>
-        <div class="card"><h3>${t("verbs_practiced")}</h3><p class="sub">${t("verbs_practiced_sub")}</p>
-          ${verbs.length ? `<div class="chips">${verbs.map(([v, n]) => `<a class="chip" href="#sheets/verbs/${encodeURIComponent(v)}">${esc(v)}<em>×${n}</em></a>`).join("")}</div>` : `<p class="hint">${t("verbs_none")}</p>`}</div>
+          <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div></div>
+        ${patioCard()}</div>
       </div></div></section>`;
   }
 
@@ -1738,7 +1715,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226f" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226g" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>

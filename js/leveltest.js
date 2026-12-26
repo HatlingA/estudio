@@ -81,7 +81,7 @@ window.LevelTest = (() => {
       retake_h: "Retake one part", retake_sub: "Your other four parts stay as they are. You get an updated level, with new questions.", retake_of: "{part} retake", kept_from: "Kept from {date}", retake_note: "{part} retaken on {date}. Your other parts are kept from earlier results.", retake_busy: "You have a test you haven't finished. Finish or cancel it, then you can retake one part.", card_take: "Take La Brújula", card_take_sub: "About 45 minutes. See your level (A1 to C1) and what to practice.",
       card_cont: "Continue La Brújula", card_cont_sub: "You're on part {n} of 5. Pick up where you left off.",
       card_skills: "Grammar {g} · Reading {r} · Listening {l} · Writing {w} · Speaking {s}",
-      pending: "waiting", from_test: "La Brújula",
+      pending: "waiting",
       leave_q: "Leave La Brújula? Your answers are saved.",
       so_far_h: "Your results so far", so_far_sub: "{n} of 5 parts done.", see_so_far: "See results so far",
       so_far_level: "This level is only from the parts you've finished so far.",
@@ -160,7 +160,7 @@ window.LevelTest = (() => {
       retake_h: "Repetir una parte", retake_sub: "Las otras cuatro partes se quedan igual. Obtienes un nivel actualizado, con preguntas nuevas.", retake_of: "{part} (repetida)", kept_from: "Del {date}", retake_note: "{part} repetida el {date}. Las otras partes vienen de resultados anteriores.", retake_busy: "Tienes una prueba sin terminar. Termínala o cancélala y luego puedes repetir una parte.", card_take: "Haz La Brújula", card_take_sub: "Unos 45 minutos. Descubre tu nivel (A1 a C1) y qué practicar.",
       card_cont: "Sigue con La Brújula", card_cont_sub: "Vas en la parte {n} de 5. Sigue donde te quedaste.",
       card_skills: "Gramática {g} · Lectura {r} · Escuchar {l} · Escritura {w} · Hablar {s}",
-      pending: "pendiente", from_test: "La Brújula",
+      pending: "pendiente",
       leave_q: "¿Salir de La Brújula? Tus respuestas están guardadas.",
       so_far_h: "Tus resultados hasta ahora", so_far_sub: "{n} de 5 partes listas.", see_so_far: "Ver resultados hasta ahora",
       so_far_level: "Este nivel sale solo de las partes que ya terminaste.",
@@ -778,10 +778,6 @@ window.LevelTest = (() => {
       ${finished().length > 1 ? `<p class="hint">${finished().map((t) => `${esc(new Date(t.done).toLocaleDateString(S().lang === "es" ? "es-MX" : "en-US", { month: "short", day: "numeric" }))}: <b>${label(overall(t))}</b>`).join(" → ")}</p>` : ""}
       <a class="btn" href="#test">${tr(x ? "card_cont" : "retake_any")} →</a></div>`;
   }
-  // For "Where to focus": the grammar topics you missed on your latest test.
-  function focusRows() {
-    return weakTopics(latest()).map((w) => ({ n: w.n, html: `<b>${esc(S().lang === "es" ? w.es : w.en)}</b> <span>(${tr("from_test")})</span>` }));
-  }
 
   // ---------- clicks and typing ----------
   document.addEventListener("click", (e) => {
@@ -835,7 +831,7 @@ window.LevelTest = (() => {
 
   return {
     init(a) { api = a; logOld(); },
-    render, isNew, gated: () => isNew() && !S().settings.testLater, homeCard, progressCard, focusRows, missedBefore,
+    render, isNew, gated: () => isNew() && !S().settings.testLater, homeCard, progressCard, missedBefore,
     renderGate(el) { root = el; renderIntro(true); },
     _internals: { skills, overall, label, weakTopics },
   };
