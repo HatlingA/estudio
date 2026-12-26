@@ -78,7 +78,8 @@ window.Mistakes = (() => {
       const t = new Date(k + "T12:00:00").getTime();
       // Today's writing stays out until you've finished fixing it there (it would give the answers away).
       for (const [fld, from] of [["fixS", "sentences"], ["fixW", "writing"], ["fixD", "diario"]]) { const r = d[fld]; if (r && r.res && !(k === today && r.own && !r.shown)) add(r.res.fixes, from, t); }
-      if (d.talk && d.talk.fb) add(d.talk.fb.fixes, d.talk.kind, t);
+      const kept = Object.values(d.talks || {}).filter((x) => x && x.kind !== (d.talk || {}).kind);
+      for (const x of [d.talk, ...kept]) if (x && x.fb) add(x.fb.fixes, x.kind, t);
     }
     for (const x of S().tests || []) if (x.ai) for (const part of ["writing", "speaking"]) if (x.ai[part]) add(x.ai[part].fixes, "test", x.done || x.started || 0);
     const rec = S().mist || {};

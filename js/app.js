@@ -715,7 +715,7 @@
     const nv = $(".nav"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
     setTheme();
     const r = route();
-    const nav = { home: "nav_home", today: "nav_today", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", diario: "nav_diario", patio: "nav_patio" };
+    const nav = { home: "nav_home", today: "nav_today", practice: "nav_practice", review: "nav_review", sheets: "nav_sheets", progress: "nav_progress", diario: "nav_diario", patio: "nav_patio" };
     document.body.classList.toggle("on-welcome", r.page === "welcome");
     $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
     const page0 = r.page === "cards" ? "review" : r.page === "mistakes" ? "mistakes" : r.page === "week" ? "today" : r.page;
@@ -733,6 +733,7 @@
     else if (r.page === "progress") renderProgress(r.a);
     else if (r.page === "patio") renderGarden();
     else if (r.page === "week") renderWeek();
+    else if (r.page === "practice") renderPractice(r.a);
     else if (r.page === "test") window.LevelTest.render(app(), r.a, r.b);
     else if (r.page === "diario") window.Coach.renderDiario(app());
     else if (r.page === "home") renderHome();
@@ -754,7 +755,7 @@
     if (isWeekend(now)) {
       app().innerHTML = `<section class="page center">
         <div class="eyebrow">${esc(dateTxt)}</div><h1>${t("weekend_title")}</h1><p class="lede">${t("weekend_body")}</p>
-        <div class="controls"><a class="cta" href="#review">${t("weekend_review")}</a><a class="ghostbtn" href="#week">${t("see_week")}</a></div></section>`;
+        <div class="controls"><a class="cta" href="#practice">${t("practice_btn")}</a><a class="ghostbtn" href="#week">${t("see_week")}</a></div></section>`;
       return;
     }
     const plants = dayPlants();
@@ -1054,7 +1055,7 @@
         <p class="hint" data-sc>${storyCount(story)}</p>
         <div class="chips">${window.CONTENT.connectors.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>`;
       talk = window.Coach.talkTool("story", { intro: t("story_talk_intro"), start: t("story_talk_start"),
-        prompt: `She wrote a story (today's idea was "${idea}", but she may have picked her own topic) told it out loud three times to practise, and will now tell it to you from memory as her first turn. Open by warmly asking her to tell you her story. Then react to it and talk about it like a friend: details, feelings, what happened next, her opinions. Never correct her during the chat.` });
+        prompt: `She wrote a story (today's idea was "${idea}", but she may have picked her own topic), told it out loud three times to practise, and will now tell it to you from memory as her first turn. Open by warmly asking her to tell you her story. Then react to it and talk about it like a friend: details, feelings, what happened next, her opinions. Never correct her during the chat.` });
     } else if (dow === 3) {
       tool = window.Coach.writeTool("writing", { prompt: C.writing[wk % C.writing.length], ph: t("write_ph") });
     } else if (dow === 4) {
@@ -1065,7 +1066,7 @@
       talk = window.Coach.talkTool("retell", {});
       tool = struggleBox();
     }
-    const swapped = day.focusDay && day.focusDay !== new Date().getDay();
+    const swapped = !fi.free && day.focusDay && day.focusDay !== new Date().getDay();
     // Same layout as My 3 verbs: one card for the task, one for the practice tool, one for the notebook.
     let n = 0;
     const sec = (title, inner) => `<section class="vsec"><h3><span>${++n}</span>${title}</h3>${inner}</section>`;
@@ -1079,7 +1080,7 @@
         ${dow !== 5 && talk ? sec(dow === 2 ? t("fs_story_talk") : t("fs_talk"), talk) : ""}
         ${fi.paper ? sec(t("fs_hand"), `<p class="ptxt">${fi.paper}</p>`) : ""}
       </div>
-      <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#week">${t("other_day")}</a></p>`;
+      <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}<a href="#${fi.free ? "practice" : "week"}">${t(fi.free ? "practice_other" : "other_day")}</a></p>`;
   }
   // ----- the Spanish voice: pick from the ones this device has -----
   function voiceLabel() { const v = window.EstudioVoice.best(S.settings.voice); return v ? v.name + (window.EstudioVoice.quality(v) === "basic" ? " · " + t("voice_basic") : "") : t("voice_none"); }
@@ -1501,6 +1502,7 @@
     const [page, a] = hash.replace("#", "").split("/");
     if (page === "today" && a && STEPS[Number(a) - 1]) { const s = STEPS[Number(a) - 1]; return s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s); }
     if (page === "test") return "La Brújula";
+    if (page === "practice") return a && freeName(a) ? freeName(a) : t("nav_practice");
     const k = { home: "nav_home", today: "nav_today", review: "nav_review", progress: "nav_progress", patio: "nav_patio", week: "nav_today" }[page];
     return k ? t(k) : "";
   }
@@ -1532,6 +1534,47 @@
     if (vs) vs.addEventListener("change", () => { const v = window.VERBS.find(vs.value); if (v) location.hash = `#sheets/verbs/${encodeURIComponent(v.inf)}`; });
   }
 
+  // ----- Practice: a menu of every activity, open any day. On weekdays, today's own four steps open as steps (so
+  // they get checked off); anything else opens here as extra practice. Extra practice never changes the plan or streak. -----
+  const FREE = { 1: "sentences", 2: "story", 3: "writing", 4: "speaking", 5: "retell" };
+  const FREE_KEYS = ["reading", "verbs", ...Object.values(FREE)];
+  const freeName = (a) => FREE_KEYS.includes(a) ? t("pr_" + a) : "";
+  const PRACTICE = [
+    ["pr_g_speak", "jade", ["story", "speaking", "retell"]], ["pr_g_write", "rosa", ["sentences", "writing", "diario"]],
+    ["pr_g_words", "gold", ["cards", "verbs", "reading"]], ["pr_g_check", "blue", ["mistakes", "sheets", "test"]]];
+  function practiceHref(a) {
+    const own = { cards: "#review", diario: "#diario", mistakes: "#mistakes", sheets: "#sheets", test: "#test" }[a]; if (own) return own;
+    const step = isWeekend(new Date()) ? 0 : a === "reading" ? 2 : a === "verbs" ? 3 : FREE[todaysFocusDow()] === a ? 4 : 0;
+    return step ? "#today/" + step : "#practice/" + a;
+  }
+  function renderPractice(a) {
+    if (FREE_KEYS.includes(a)) {
+      const dow = Number(Object.keys(FREE).find((d) => FREE[d] === a)) || 0, id = dow ? "focus" : a;
+      app().innerHTML = `<section class="page center today working">
+        <div class="pageback"><a class="iconbtn" href="#practice" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>
+        <h1><span class="h-${id}">${esc(freeName(a))}.</span></h1>
+        <p class="lede">${t(a === "reading" ? "practice_read" : "practice_counts")}</p>
+        ${a === "reading" ? `<div class="controls"><button class="cta" data-act="log-time">${t("practice_log")}</button></div>` : ""}
+        <div class="panel">${stepPanel(id, dow ? { ...focusInfo(dow), free: true } : null)}</div></section>`;
+      return;
+    }
+    app().innerHTML = `<section class="page"><div class="wrap"><div class="center"><h1>${t("practice_title")}</h1><p class="lede">${t("practice_lede")}</p></div>
+      <div class="prgrid">${PRACTICE.map(([g, col, items]) => `<section style="--c:var(--${col})"><h2>${t(g)}</h2>${items.map((x) => { const h = practiceHref(x);
+        return `<a class="card pritem" href="${h}"><div><b>${t("pr_" + x)}${/^#today/.test(h) ? ` <i>${t("practice_today")}</i>` : ""}</b><span>${t("pr_" + x + "_d")}</span></div><em aria-hidden="true">→</em></a>`; }).join("")}</section>`).join("")}</div></div></section>`;
+  }
+  // Extra practice counts as study time while you're on the page: the time between one tap (or key) and the next, or a
+  // running story timer. More than 5 quiet minutes counts as being away. Reading has its own "log" button instead.
+  let freeAt = 0, freeMs = 0;
+  const onFree = () => { const r = route(); return r.page === "practice" && FREE_KEYS.includes(r.a) && r.a !== "reading"; };
+  function freeSave() { if (freeMs < 1000) return; const ms = freeMs; freeMs = 0; setField(dayKey(), "extraMs", (getDay().extraMs || 0) + ms); save(); }
+  function freeActive() {
+    if (!onFree()) return;
+    const now = Date.now(), gap = now - freeAt; if (freeAt && gap > 0 && gap <= 5 * MIN) freeMs += gap;
+    freeAt = now; if (freeMs >= 20000) freeSave();
+  }
+  function freeStop() { freeSave(); freeAt = 0; }
+  for (const ev of ["pointerdown", "keydown", "input", "touchmove"]) document.addEventListener(ev, freeActive, { capture: true, passive: true });
+
   // ----- Week -----
   function planList() {
     const cur = planWeek(), start = planStart(), from = addWeeks(start, Math.floor(Math.max(0, cur.n) / PLAN.weeks.length) * PLAN.weeks.length);
@@ -1547,7 +1590,7 @@
         const usingToday = todaysFocusDow() === d.getDay();
         return `<div class="card wday ${isToday ? "today" : ""}"><small>${esc(fmtDate(d, { weekday: "long", month: "short", day: "numeric" }))}${st === "full" ? " · ✓" : ""}</small>
           <h3>${esc(fi.title)}</h3><p class="assign">${fi.desc}</p>${paperNote(fi.paper)}
-          ${!isWeekend(new Date()) ? (usingToday ? `<p class="hint">${t("doing_today")}</p>` : `<button class="btn" data-act="swap" data-dow="${d.getDay()}">${t("do_today")}</button>`) : ""}</div>`;
+          ${!isWeekend(new Date()) ? (usingToday ? `<p class="hint">${t("doing_today")}</p>` : `<button class="btn" data-act="swap" data-dow="${d.getDay()}">${t("do_today")}</button>`) : `<a class="btn" href="#practice/${FREE[d.getDay()]}">${t("practice_this")}</a>`}</div>`;
       }).join("")}</div>
       <p class="hint center">${t("week_note")}</p>${planList()}</div></section>`;
   }
@@ -1695,7 +1738,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226e" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261226f" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#sheets">${t("nav_sheets")}</a><a href="#patio">${t("nav_patio")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1788,10 +1831,11 @@
       <div class="eyebrow">${esc(cap(fmtDate(now, { weekday: "long", month: "long", day: "numeric" })))}</div>
       ${(() => { const g = greeting(name); return `<h1 class="hello plan" title="${esc(g.en)}">${esc(g.es)}</h1><p class="greet-en">${esc(g.en)}</p>`; })()}
       <p class="lede plan-lede">${weekend ? t("plan_h_weekend_noname") : t("plan_h_noname")}.${name ? "" : ` <a data-act="set-name">${t("add_name")}</a>`}</p>
-      ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#review">${t("weekend_review")}</a></div></div>`
+      ${weekend ? `<div class="hpanel plan"><h2>${t("weekend_title")}</h2><p class="sub">${t("weekend_body")}</p><div class="begin"><span>${t("weekends_off")}</span><a class="cta" href="#practice">${t("practice_btn")}</a></div></div>`
       : `<div class="hpanel plan"><h2>${t("todays_study")}</h2><p class="sub">${t("study_sub", { day: esc(cap(T().weekday[now.getDay()])), n: totalMins() })}. ${first < 0 ? "" : t("pick_step_hint")}</p>
         <div class="begin top"><span>${first < 0 ? t("all_done_hint") : t("done_around", { time: esc(doneAt) })}<br>${t("weekends_off")}</span>${startBtn}</div>
         <div class="docs">${STEPS.map(doc).join("")}</div></div>`}
+      ${weekend ? "" : `<a class="card dcard" href="#practice"><div><b>${t("practice_title")}</b><span>${t("practice_card")}</span></div><em aria-hidden="true">→</em></a>`}
       ${window.Coach.homeCard()}
       ${statTiles()}
       ${window.LevelTest.homeCard()}
@@ -2093,6 +2137,7 @@
   $("#mnav").addEventListener("click", (e) => { if (e.target.closest("a")) menu(false); });
   $("#lang").addEventListener("click", () => { S.lang = S.lang === "en" ? "es" : "en"; S.langAt = Date.now(); save(); render(); });
   window.addEventListener("hashchange", (e) => {
+    freeStop();
     const old = "#" + ((e.oldURL || "").split("#")[1] || ""), now = route().page;
     if (now !== "sheets") sheetFrom = null;
     else if (!/^#sheets(\/|$)/.test(old) && old !== "#") sheetFrom = old;
@@ -2124,6 +2169,7 @@
   // Leaving the screen (another app or tab, phone locked) pauses the timer. Reading keeps going, since the book
   // may be in another app.
   const leaveScreen = () => {
+    freeActive(); freeStop();
     const run = runningStep(); if (!run || run === "reading") return;
     pauseTimer(run); window.Sound.pause();
     if (AUTO.includes(run)) { awayPaused = run; showTimer(run); }

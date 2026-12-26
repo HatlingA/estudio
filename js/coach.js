@@ -164,12 +164,19 @@ window.Coach = (() => {
   addEventListener("hashchange", stopAll);
 
   // ---------- the conversation (Step 4) ----------
-  const talkOf = (kind) => { const t = api.getDay().talk; return t && t.kind === kind ? t : { kind, msgs: [] }; };
+  // The latest conversation of the day is in "talk"; the day's other kinds are kept in "talks", so none is lost.
+  const talkOf = (kind) => { const d = api.getDay(), t = d.talk; return t && t.kind === kind ? t : (d.talks || {})[kind] || { kind, msgs: [] }; };
   let task = null; // { kind, prompt, topic } of the conversation on screen
   const showEn = new Set();
-  function putTalk(t) { api.setField("talk", t); api.save(); }
+  function putTalk(t) {
+    const d = api.getDay(), was = d.talk;
+    if (was && was.kind !== t.kind && (was.msgs || []).length) api.setField("talks", { ...(d.talks || {}), [was.kind]: was });
+    api.setField("talk", t); api.save();
+  }
 
+  const now = () => task;
   async function claudeTurn() {
+    const task = now(); // the one you were in, even if you open another activity while Claude answers
     const t = talkOf(task.kind);
     busy = "talk"; delete errs.talk; api.render();
     const res = await call({ mode: "chat", task, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
@@ -185,6 +192,7 @@ window.Coach = (() => {
     putTalk(t); claudeTurn();
   }
   async function finishTalk() {
+    const task = now(); // the one you were in, even if you open another activity while Claude answers
     const t = talkOf(task.kind);
     if (t.msgs.filter((m) => m.r === "me").length < 2) { errs.talk = "need_more"; api.render(); return; }
     stopAll();

@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript: no build step. Serve the folder as static files.
 - `js/mistakes.js`: My mistakes (every correction in one place, with practice) and the "fix it yourself first" checking
 - `js/plan.js`: the 24-week grammar plan and its "try it first" sentences
 - `js/quick.js`: the quick questions for My 5 verbs
+- `#practice` (in `js/app.js`): the menu of every activity, open any day; extra practice never changes the plan or streak
 - `js/repeats.js`: warns when a new word looks like a card you already have
 - `js/tidy.js`: one-time card tidy-up (repeats combined, clearer wording)
 - `js/verbs.js`: the 60 verbs and their conjugations

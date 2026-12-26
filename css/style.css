@@ -1072,3 +1072,9 @@ details.more > .sub { margin-top: 10px; }
 .plan li.now { background: color-mix(in srgb, var(--gold) 16%, var(--card)); border-radius: 12px; } .plan li.past { opacity: .6; }
 .moresheets { max-width: 860px; margin: 12px auto 0; text-align: center; } .moresheets summary { font-weight: 600; } .moresheets .pills { margin-top: 12px; }
 .sheetlist.bad b { color: var(--jade); font-weight: 600; } .sheetlist.bad s { color: var(--warn); }
+/* Practice: the menu of every activity */
+.prgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 22px; max-width: 900px; margin: 30px auto 0; } .prgrid h2 { font-size: 20px; margin: 0 0 10px; color: var(--c); }
+.pritem { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 15px 18px; color: var(--text); text-decoration: none; border-left: 4px solid var(--c); } .pritem div { flex: 1; min-width: 0; }
+.pritem b { display: block; font-weight: 600; font-size: 17px; } .pritem b i { font-style: normal; font-weight: 600; font-size: 12px; color: var(--c); margin-left: 6px; white-space: nowrap; } .pritem span { color: var(--muted); font-size: 14.5px; line-height: 1.4; } .pritem em { font-style: normal; color: var(--muted); font-size: 20px; }
+@media (max-width: 760px) { .prgrid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+@media (max-width: 1000px) and (min-width: 761px) { .nav .tabs { gap: 9px; } .nav a.tab { font-size: 13px; } .nav .in { gap: 10px; } }
