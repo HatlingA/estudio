@@ -950,3 +950,7 @@ details.more > .sub { margin-top: 10px; }
 .mline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 14px 0 7px; font-size: 16px; } .mline span { color: var(--muted); font-size: 14.5px; }
 .mbar { height: 8px; border-radius: 4px; background: var(--bg2); overflow: hidden; margin-bottom: 16px; } .mbar i { display: block; height: 100%; border-radius: 4px; background: var(--rosa); }
 .months .mrow { display: block; color: inherit; text-decoration: none; }
+/* home: the greeting and the study box share the page's left edge */
+.hello.plan { max-width: none; margin: 4px 0 0; } .hpanel.plan { max-width: none; margin-left: 0; margin-right: 0; }
+.greet-en { margin-top: 6px; } .plan-lede { margin-top: 6px; }
+.plan-lede ~ .wkend { max-width: none; }
