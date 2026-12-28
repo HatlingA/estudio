@@ -1,5 +1,5 @@
-// Coach: talk with Claude in Spanish (Step 4 on Tue, Thu, Fri), get your writing corrected
-// (Step 4 on Mon and Wed, and the Diario), and save any correction as a flashcard.
+// Coach: one conversation a week with Claude in Spanish (Friday's Step 4), the Diario with its corrections
+// (Tuesday's and Thursday's Step 4), and saving any correction as a flashcard.
 // Claude runs in the "coach" function on Supabase (see supabase/functions/coach).
 window.Coach = (() => {
   "use strict";
@@ -21,25 +21,22 @@ window.Coach = (() => {
       mic_blocked: "The microphone is blocked. Allow it in your browser's settings, or type instead.",
       finish: "I'm done, show my corrections", reading_talk: "Claude is reading your conversation…",
       need_more: "Say a little more first: at least two answers.",
-      again: "Start a new conversation", again_sure: "Start over? This conversation and its corrections will be cleared.",
       nice: "Nice work.", fixes_n: "{n} things to fix", fixes_1: "1 thing to fix", no_fixes: "No mistakes worth fixing. ¡Excelente!", did_well: "What you did well",
       you_said: "You said", you_wrote: "You wrote", better: "Better",
       save: "+ Save as flashcard", saved: "✓ Saved to your flashcards", save_all: "Save all {n} as flashcards", all_saved: "✓ All saved to your flashcards",
-      card_note: "You said «{w}». {why}", card_note_w: "You wrote «{w}». {why}", fix_front: "Fix it: «{w}»",
       toast_saved: "Saved to your flashcards", toast_have: "Already in your flashcards", toast_all: "Saved {n} flashcards",
-      correct_sentences: "Correct my sentences", correct_writing: "Correct my writing", correct_diario: "Correct my diario", correct_again: "Correct again",
+      correct_diario: "Correct my diario", correct_again: "Correct again",
       correcting: "Claude is correcting…", corrected_h: "Your corrections", why_h: "Why",
       try_h: "Your turn to fix it", try_how: "The marked words need a change. Try each one, then see the full corrected text. It may include a few extra small fixes.", try_skip: "Skip this and show me all the answers", try_done: "See my corrected text", try_score: "You fixed {n} of {m} yourself.",
-      sent_ph: "Type your 10 sentences here, one per line (after writing them by hand)…",
-      lines: "{n} sentences", words: "{n} words", empty_text: "Write something first.",
+      words: "{n} words", empty_text: "Write something first.",
       err_offline: "Claude isn't reachable right now. Check your internet connection. (Or the \"coach\" function isn't set up in Supabase yet.)",
       err_missing: "Almost there: the \"coach\" function still needs to be added in Supabase. Your work is saved.",
       err_signin: "Estudio's AI corrections are for paid users only. Everything else is free to try! Already a paid user? Sign in at the top.", err_paid: "Estudio's AI corrections are for paid users only. Everything else is free to try!",
       err_error: "Something went wrong. Try again.",
-      d_title: "Diario", d_lede: "3 to 5 sentences about your day, in Spanish. Claude corrects them right away.",
-      d_card_new: "Write 3 to 5 sentences about your day. Claude corrects them right away.",
-      d_card_done: "You wrote today. Tap to see it again.",
-      d_card_draft: "You started today's entry. Tap to finish it.",
+      wk_pick: "One conversation with Claude a week. What do you feel like today?", pick_story: "Tell a story", pick_story_d: "Something that happened to you, or one you make up.", pick_retell: "Talk about my week", pick_retell_d: "What you did, who you saw, how it went.", pick_other: "Choose the other one",
+      wk_done: "You already talked with Claude this week ({d}). The next conversation opens on Monday.", wk_next: "That's this week's conversation. The next one opens on Monday.",
+      d_hand: "Write it by hand", d_hand_d: "3 to 5 sentences in your notebook, about your day or anything you like.", d_type: "Type it here", d_type_d: "Copy what you wrote. Claude corrects it.",
+      d_title: "Diario", d_lede: "3 to 5 sentences in Spanish. By hand first, then type them here.",
       d_ph: "Hoy…", d_earlier: "Earlier entries", d_none: "Your entry saves by itself as you type. Starting tomorrow, your past entries will be listed here under \"Earlier entries\", with their corrections.", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "From your Tuesday story", grammar: "From your Thursday conversation", retell: "From your Friday chat", sentences: "From your Monday sentences", writing: "From your Wednesday writing", diario: "From your diario", test: "From La Brújula" },
@@ -58,25 +55,22 @@ window.Coach = (() => {
       mic_blocked: "El micrófono está bloqueado. Permítelo en la configuración del navegador, o escribe.",
       finish: "Ya terminé, ver mis correcciones", reading_talk: "Claude está leyendo tu conversación…",
       need_more: "Habla un poco más primero: al menos dos respuestas.",
-      again: "Empezar otra conversación", again_sure: "¿Empezar de nuevo? Se borran esta conversación y sus correcciones.",
       nice: "Muy bien.", fixes_n: "{n} cosas que corregir", fixes_1: "1 cosa que corregir", no_fixes: "Nada importante que corregir. ¡Excelente!", did_well: "Lo que hiciste bien",
       you_said: "Dijiste", you_wrote: "Escribiste", better: "Mejor",
       save: "+ Guardar como tarjeta", saved: "✓ Guardada en tus tarjetas", save_all: "Guardar las {n} como tarjetas", all_saved: "✓ Todas guardadas en tus tarjetas",
-      card_note: "Dijiste «{w}». {why}", card_note_w: "Escribiste «{w}». {why}", fix_front: "Corrígelo: «{w}»",
       toast_saved: "Guardada en tus tarjetas", toast_have: "Ya está en tus tarjetas", toast_all: "{n} tarjetas guardadas",
-      correct_sentences: "Corregir mis oraciones", correct_writing: "Corregir mi texto", correct_diario: "Corregir mi diario", correct_again: "Corregir otra vez",
+      correct_diario: "Corregir mi diario", correct_again: "Corregir otra vez",
       correcting: "Claude está corrigiendo…", corrected_h: "Tus correcciones", why_h: "Por qué",
       try_h: "Te toca corregirlo", try_how: "Las palabras marcadas necesitan un cambio. Intenta corregir cada una y luego mira el texto corregido. Puede incluir otras correcciones pequeñas.", try_skip: "Saltar esto y ver todas las respuestas", try_done: "Ver mi texto corregido", try_score: "Corregiste {n} de {m} por tu cuenta.",
-      sent_ph: "Escribe aquí tus 10 oraciones, una por línea (después de escribirlas a mano)…",
-      lines: "{n} oraciones", words: "{n} palabras", empty_text: "Primero escribe algo.",
+      words: "{n} palabras", empty_text: "Primero escribe algo.",
       err_offline: "No se puede contactar a Claude ahorita. Revisa tu internet. (O la función \"coach\" todavía no está en Supabase.)",
       err_missing: "Ya casi: falta agregar la función \"coach\" en Supabase. Tu trabajo está guardado.",
       err_signin: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar! ¿Ya tienes cuenta de pago? Inicia sesión arriba.", err_paid: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar!",
       err_error: "Algo salió mal. Intenta otra vez.",
-      d_title: "Diario", d_lede: "De 3 a 5 oraciones sobre tu día, en español. Claude las corrige al momento.",
-      d_card_new: "Escribe de 3 a 5 oraciones sobre tu día. Claude las corrige al momento.",
-      d_card_done: "Ya escribiste hoy. Toca para verlo otra vez.",
-      d_card_draft: "Empezaste la entrada de hoy. Toca para terminarla.",
+      wk_pick: "Una plática con Claude a la semana. ¿Qué se te antoja hoy?", pick_story: "Contar una historia", pick_story_d: "Algo que te pasó o una que inventes.", pick_retell: "Platicar de mi semana", pick_retell_d: "Qué hiciste, a quién viste, cómo te fue.", pick_other: "Escoger la otra",
+      wk_done: "Ya platicaste con Claude esta semana ({d}). La próxima plática se abre el lunes.", wk_next: "Esa fue la plática de esta semana. La próxima se abre el lunes.",
+      d_hand: "Escríbelo a mano", d_hand_d: "De 3 a 5 oraciones en tu cuaderno, sobre tu día o lo que quieras.", d_type: "Pásalo aquí", d_type_d: "Copia lo que escribiste. Claude lo corrige.",
+      d_title: "Diario", d_lede: "De 3 a 5 oraciones en español. Primero a mano y luego aquí.",
       d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_none: "Tu entrada se guarda sola mientras escribes. A partir de mañana, tus entradas pasadas aparecen aquí en \"Entradas anteriores\", con sus correcciones.", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "De tu historia del martes", grammar: "De tu conversación del jueves", retell: "De tu plática del viernes", sentences: "De tus oraciones del lunes", writing: "De tu texto del miércoles", diario: "De tu diario", test: "De La Brújula" },
@@ -222,7 +216,7 @@ window.Coach = (() => {
     const live = "";
     const dots = busy === "talk" ? `${last !== "cl" ? `<div class="who">${tr("claude")}</div>` : ""}<div class="msg cl co-dots"><span></span><span></span><span></span></div>` : "";
     let below;
-    if (t.fb) below = feedbackCard(t.fb, kind) + `<p class="hint center"><a data-co="again">${tr("again")}</a></p>`;
+    if (t.fb) below = feedbackCard(t.fb, kind) ;
     else {
       // One answer box: speak into it, type into it, fix words in it, then Send.
       const controls = busy ? "" : `<div class="co-type co-dict"><textarea id="co-input" rows="4" lang="es" placeholder="${tr(SR ? "dict_ph" : "type_ph")}">${esc(draft)}</textarea>
@@ -257,8 +251,7 @@ window.Coach = (() => {
     const r = REG[src]; if (!r || !r.fixes[i]) return "none";
     const f = r.fixes[i];
     return api.addFixCard({
-      en: f.en || tr("fix_front", { w: f.wrong }), es: f.right, from: r.from,
-      note: tr(r.wrote ? "card_note_w" : "card_note", { w: f.wrong, why: f.why || "" }).trim(),
+      en: f.en || window.Mistakes.hideAnswer(f.why, f) || f.right, es: f.right, from: r.from, note: window.Mistakes.cleanWhy(f.why, f.wrong, f.right),
     });
   }
   const fixesTitle = (n) => n === 1 ? tr("fixes_1") : tr("fixes_n", { n });
@@ -295,11 +288,11 @@ window.Coach = (() => {
     return out.join(" ").replace(/ ?<br> ?/g, "<br>");
   }
 
-  // ---------- written work: Mon sentences, Wed writing, the Diario ----------
-  const FIELDS = { sentences: ["sentences", "fixS"], writing: ["writing", "fixW"], diario: ["diario", "fixD"] };
+  // ---------- written work: the Diario ----------
+  const FIELDS = { diario: ["diario", "fixD"] };
   const count = (kind, text) => {
     const s = String(text || "").trim();
-    return kind === "sentences" ? tr("lines", { n: s ? s.split(/\n+/).filter((l) => l.trim()).length : 0 }) : tr("words", { n: s ? s.split(/\s+/).length : 0 });
+    return tr("words", { n: s ? s.split(/\s+/).length : 0 });
   };
   async function correct(kind, opts) {
     const [field, out] = FIELDS[kind];
@@ -342,7 +335,7 @@ window.Coach = (() => {
       <p class="try-how">${tr("try_how")}</p>
       <p class="diff" lang="es">${marked(r.text, fixes)}</p>
       <div class="tries">${fixes.map((f, i) => { const x = tries[i] || {};
-        return window.Mistakes.tryRow(f, { num: i + 1, state: x.st || "", typed: tryDraft[src + "|" + i] ?? x.a ?? f.wrong, id: `try-${src}-${i}`, form: `data-co-try="${kind}" data-i="${i}"`, see: `data-co="trysee" data-kind="${kind}" data-i="${i}"` }); }).join("")}</div>
+        return window.Mistakes.tryRow(f, { num: i + 1, state: x.st || "", typed: tryDraft[src + "|" + i] ?? x.a ?? "", id: `try-${src}-${i}`, form: `data-co-try="${kind}" data-i="${i}"`, see: `data-co="trysee" data-kind="${kind}" data-i="${i}"` }); }).join("")}</div>
       ${left ? `<p class="hint center"><a data-co="tryall" data-kind="${kind}">${tr("try_skip")}</a></p>` : `<button class="cta try-done" data-co="tryall" data-kind="${kind}">${tr("try_done")} →</button>`}</div>`;
   }
   function setTry(kind, i, val) {
@@ -371,28 +364,46 @@ window.Coach = (() => {
     const [field, out] = FIELDS[kind], day = api.getDay(), text = day[field] || "", r = day[out];
     const label = r ? tr("correct_again") : tr("correct_" + kind);
     const stale = !r || r.text.trim() !== text.trim();
-    return `<textarea class="write ${kind === "diario" ? "dtxt" : ""}" data-field="${field}" data-co-count="${kind}" rows="${kind === "sentences" ? 10 : 9}" lang="es"
-        placeholder="${kind === "sentences" ? tr("sent_ph") : kind === "diario" ? tr("d_ph") : esc(opts.ph || "")}">${esc(text)}</textarea>
+    return `<textarea class="write ${kind === "diario" ? "dtxt" : ""}" data-field="${field}" data-co-count="${kind}" rows="9" lang="es"
+        placeholder="${tr("d_ph")}">${esc(text)}</textarea>
       <div class="co-row"><span class="hint" data-co-wc>${count(kind, text)}</span>
         ${busy === out ? `<span class="hint co-wait">${tr("correcting")}</span>` : `<button class="${kind === "diario" ? "cta" : "btn"} co-correct ${!stale ? "quiet" : ""}" data-co="correct" data-kind="${kind}">${label}</button>`}</div>
       ${errBox(out)}${r ? resultCard(kind, r) : ""}`;
   }
 
-  // ---------- the Diario ----------
-  function homeCard() {
-    const d = api.getDay(), done = !!d.fixD, draft = !done && String(d.diario || "").trim();
-    return `<a class="card dcard" href="#diario"><div><b>${tr("d_title")}</b><span>${tr(done ? "d_card_done" : draft ? "d_card_draft" : "d_card_new")}</span></div><em aria-hidden="true">→</em></a>`;
+  // ---------- the week's one conversation ----------
+  // One a week, on any day: tell a story or talk about your week. The next one opens on Monday.
+  let pick = "";
+  const TALKS = ["story", "retell"];
+  function talkWeek() {
+    const days = S().days || {}, today = api.dayKey(), of = (d) => [d.talk, ...Object.values(d.talks || {})].filter((x) => x && (x.msgs || []).length);
+    const mine = of(api.getDay())[0];
+    if (!mine) {
+      const real = (x) => x.fb || x.msgs.filter((m) => m.r === "me").length >= 2;
+      const k = api.week7().find((d) => d !== today && days[d] && of(days[d]).some(real));
+      if (k) { const x = of(days[k]).find(real); return `<p class="assign">${tr("wk_done", { d: esc(api.fmtKey(k)) })}</p>${x.fb ? feedbackCard(x.fb, x.kind) : ""}`; }
+      if (!pick) return `<p class="assign">${tr("wk_pick")}</p><div class="talkpick">${TALKS.map((x) => `<button class="card" data-co="pick" data-kind="${x}"><b>${tr("pick_" + x)}</b><span>${tr("pick_" + x + "_d")}</span></button>`).join("")}</div>`;
+    }
+    const kind = mine ? mine.kind : pick, story = kind === "story";
+    const change = mine ? "" : `<p class="hint center"><a data-co="pick" data-kind="">${tr("pick_other")}</a></p>`;
+    return talkTool(kind, { prompt: story ? "She will tell you a story out loud: something that really happened to her, or one she makes up. Open by warmly asking her to tell it." : "" }) + change + (mine && mine.fb ? `<p class="hint center">${tr("wk_next")}</p>` : "");
   }
-  function renderDiario(el) {
+
+  // ---------- the Diario ----------
+  // By hand first, then typed here for Claude to correct.
+  function diarioSteps(sec) {
+    return sec(1, tr("d_hand"), `<p class="assign">${tr("d_hand_d")}</p><div class="dprompt"><small>${tr("d_ideas")}</small>${L().d_prompts.map((p) => `<span lang="es">${esc(p)}</span>`).join("")}</div>`)
+      + sec(2, tr("d_type"), `<p class="assign">${tr("d_type_d")}</p>${writeTool("diario")}`);
+  }
+  function renderDiario(el, back) {
     const days = S().days || {}, today = api.dayKey();
     const earlier = Object.keys(days).filter((k) => k < today && String(days[k].diario || "").trim()).sort().reverse();
     const fmt = (k) => api.fmtKey(k);
     el.innerHTML = `<section class="page narrow co-diario">
-      <div class="pageback"><a class="iconbtn" href="#home" aria-label="Back" title="Back">${ICON.back}</a></div>
+      <div class="pageback"><a class="iconbtn" href="${esc(back)}" aria-label="Back" title="Back">${ICON.back}</a></div>
       <div class="eyebrow">${esc(fmt(today))}</div>
       <h1>${tr("d_title")}.</h1><p class="lede">${tr("d_lede")}</p>
-      <div class="dprompt"><small>${tr("d_ideas")}</small>${L().d_prompts.map((p) => `<span lang="es">${esc(p)}</span>`).join("")}</div>
-      ${writeTool("diario")}
+      ${location.hash === "#diario/earlier" ? "" : `<div class="vsecs fsecs">${diarioSteps((n, title, inner) => `<section class="vsec"><h3><span>${n}</span>${title}</h3>${inner}</section>`)}</div>`}
       ${earlier.length ? `<h2 class="co-earlier">${tr("d_earlier")}</h2>${earlier.map((k) => {
         const d = days[k], r = d.fixD;
         return `<details class="card co-entry" data-k="${k}" ${openD.has(k) ? "open" : ""}><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
@@ -416,7 +427,7 @@ window.Coach = (() => {
     else if (act === "play") { const m = talkOf(task.kind).msgs[i]; if (m) speak(m.es); }
     else if (act === "en") { showEn.has(i) ? showEn.delete(i) : showEn.add(i); api.render(); }
     else if (act === "finish") finishTalk();
-    else if (act === "again") { if (confirm(tr("again_sure"))) { showEn.clear(); putTalk({ kind: task.kind, msgs: [] }); api.render(); } }
+    else if (act === "pick") { pick = b.dataset.kind; api.render(); }
     else if (act === "correct") correct(b.dataset.kind, writeOpts[b.dataset.kind] || {});
     else if (act === "trysee") setTry(b.dataset.kind, i, { st: "shown", miss: true });
     else if (act === "tryall") { const out = FIELDS[b.dataset.kind][1], r = api.getDay()[out]; if (r) { api.setField(out, { ...r, shown: true }); api.save(); api.render(); const c = document.querySelector(".co-result"); if (c) c.scrollIntoView({ block: "start" }); } }
@@ -443,7 +454,7 @@ window.Coach = (() => {
 
   return {
     init(a) { api = a; },
-    talkTool, writeTool, homeCard, renderDiario, fixRows, saveAllBtn, fromLabel, stopAll,
+    talkWeek, diarioSteps, renderDiario, fixRows, saveAllBtn, fromLabel, stopAll,
     tr,
   };
 })();

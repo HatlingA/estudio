@@ -49,7 +49,6 @@
     out.newSeen = Math.max(a.newSeen || 0, b.newSeen || 0);
     out.extraNew = Math.max(a.extraNew || 0, b.extraNew || 0);
     out.chunks = Math.max(a.chunks || 0, b.chunks || 0);
-    out.plants = a.plants || b.plants;
     out.words = [...new Set([...(a.words || []), ...(b.words || [])])];
     out.before = { ...(b.before || {}), ...(a.before || {}) };
     // fields like verbs, writing, recall, minutes: the most recent change wins
@@ -89,8 +88,6 @@
     out.tests = Object.values(tests).sort((x, y) => x.started - y.started);
 
     out.settings = ((b.settings || {}).at || 0) > ((a.settings || {}).at || 0) ? b.settings : (a.settings || b.settings);
-    out.garden = { ...(b.garden || {}) };
-    for (const [id, d] of Object.entries(a.garden || {})) if (!out.garden[id] || d < out.garden[id]) out.garden[id] = d;
     const sk = new Set(), st = [];
     for (const x of [...(a.struggles || []), ...(b.struggles || [])]) { const k = x.t + "|" + (x.form || x.text); if (sk.has(k)) continue; sk.add(k); st.push(x); }
     out.struggles = st.sort((x, y) => x.t - y.t);
@@ -99,21 +96,19 @@
     out.mist = { ...(a.mist || {}) };
     for (const [k, m] of Object.entries(b.mist || {})) if (!out.mist[k] || (m.at || 0) > (out.mist[k].at || 0)) out.mist[k] = m;
 
-    // Resets: forget answers, struggles and plants from the part of a day that was started over.
+    // Resets: forget answers, struggles from the part of a day that was started over.
     const rk = new Set(), resets = [];
     for (const r of [...(a.resets || []), ...(b.resets || [])]) { const k = r.day + "|" + r.to; if (!rk.has(k)) { rk.add(k); resets.push(r); } }
     out.resets = resets;
     const wiped = (ts) => resets.some((r) => ts >= r.from && ts < r.to);
     out.log = out.log.filter((l) => !wiped(l.t));
     out.struggles = out.struggles.filter((x) => !wiped(x.t));
-    out.gardenAt = { ...(b.gardenAt || {}) };
-    for (const [id, ts] of Object.entries(a.gardenAt || {})) out.gardenAt[id] = Math.max(ts, out.gardenAt[id] || 0);
-    out.plantsGone = { ...(b.plantsGone || {}) };
-    for (const [id, ts] of Object.entries(a.plantsGone || {})) out.plantsGone[id] = Math.max(ts, out.plantsGone[id] || 0);
-    for (const [id, ts] of Object.entries(out.plantsGone)) if (out.garden[id] && (out.gardenAt[id] || 0) < ts) delete out.garden[id];
 
     out.days = {};
     for (const k of new Set([...Object.keys(a.days || {}), ...Object.keys(b.days || {})])) out.days[k] = mergeDay((a.days || {})[k], (b.days || {})[k]);
+    // The plants were retired: an older copy of the site can't bring them back.
+    delete out.garden; delete out.gardenAt; delete out.plantsGone;
+    for (const [k, d] of Object.entries(out.days)) if (d.plants) { out.days[k] = { ...d }; delete out.days[k].plants; }
     return out;
   }
 

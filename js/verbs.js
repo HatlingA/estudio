@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const PERSONS = ["yo", "tú", "él / ella / usted", "nosotros", "ellos / ustedes"];
-  const TENSES = ["pres", "pret", "imp", "fut", "cond", "subj", "perf"];
+  const TENSES = ["pres", "pret", "imp", "fut", "cond", "subj", "perf", "plup", "condp", "isub", "prfs", "psub"];
   const END = {
     ar: { pres: ["o", "as", "a", "amos", "an"], pret: ["é", "aste", "ó", "amos", "aron"], imp: ["aba", "abas", "aba", "ábamos", "aban"], subj: ["e", "es", "e", "emos", "en"] },
     er: { pres: ["o", "es", "e", "emos", "en"], pret: ["í", "iste", "ió", "imos", "ieron"], imp: ["ía", "ías", "ía", "íamos", "ían"], subj: ["a", "as", "a", "amos", "an"] },
@@ -93,6 +93,8 @@
     return stem + end;
   }
 
+  // -ing forms that aren't regular
+  const GER = { ir: "yendo", decir: "diciendo", poder: "pudiendo", venir: "viniendo", dormir: "durmiendo", pedir: "pidiendo", seguir: "siguiendo", sentir: "sintiendo", preferir: "prefiriendo", conseguir: "consiguiendo", leer: "leyendo", creer: "creyendo", "oír": "oyendo", traer: "trayendo" };
   function conjugate([inf, , o]) {
     const type = strip(inf).slice(-2), stem = strip(inf).slice(0, -2) === inf.slice(0, -2) ? inf.slice(0, -2) : strip(inf).slice(0, -2);
     const E = END[type], out = {}, sc = o.sc;
@@ -127,6 +129,16 @@
     Object.assign(out, o.over || {});
     const part = o.part || stem + (type === "ar" ? "ado" : "ido");
     out.perf = HABER.map((h) => `${h} ${part}`);
+    // Built from the forms above: had done, would have done, did (subjunctive), has done (subj.), had done (subj.)
+    const had = (l) => l.map((h) => `${h} ${part}`);
+    out.plup = had(["había", "habías", "había", "habíamos", "habían"]);
+    out.condp = had(["habría", "habrías", "habría", "habríamos", "habrían"]);
+    out.prfs = had(["haya", "hayas", "haya", "hayamos", "hayan"]);
+    out.psub = had(["hubiera", "hubieras", "hubiera", "hubiéramos", "hubieran"]);
+    const ra = out.pret[4].slice(0, -3), acc = { a: "á", e: "é" };
+    out.isub = ["ra", "ras", "ra", "ramos", "ran"].map((e, p) => (p === 3 ? ra.slice(0, -1) + (acc[ra.slice(-1)] || ra.slice(-1)) : ra) + e);
+    out.part = part;
+    out.ger = GER[inf] || (type === "ar" ? stem + "ando" : stem + "iendo");
     return out;
   }
 
@@ -142,25 +154,9 @@
       neg: [sj[1], sj[2], sj[3], sj[4]],
     };
   }
-  // The rest of a practice sentence for each verb: "Ayer yo ___ (comer) tacos." Two versions where the words
-  // change for more than one person.
-  const CTX = {
-    ser: ["muy puntual", "muy puntuales"], estar: "en la oficina", tener: "paciencia", hacer: "la tarea", ir: "al mercado",
-    poder: "salir temprano", decir: "la verdad", querer: "un café", saber: "la respuesta", ver: "la tele", dar: "una vuelta",
-    venir: "a la fiesta", poner: "la mesa", salir: "con amigos", llegar: "tarde", pasar: "el fin de semana en la playa",
-    deber: "dormir más", quedar: "en casa", creer: "la historia", hablar: "con el doctor", llevar: "una chamarra",
-    dejar: "las llaves en la mesa", seguir: "las instrucciones", encontrar: "las llaves", llamar: "a la abuela",
-    pensar: "en el viaje", conocer: "a los vecinos", sentir: "frío", vivir: "cerca del centro", volver: "a casa temprano",
-    tomar: "agua", contar: "un chiste", esperar: "el camión", buscar: "trabajo", entender: "la pregunta",
-    pedir: "tacos al pastor", empezar: "el proyecto", trabajar: "desde casa", comer: "tacos", escribir: "un correo",
-    leer: "el periódico", oír: "música", traer: "el pastel", jugar: "fútbol", dormir: "ocho horas", pagar: "la cuenta",
-    comprar: "tortillas", cocinar: "la cena", limpiar: "la cocina", manejar: "con cuidado", preguntar: "el precio",
-    recordar: "su nombre", olvidar: "las llaves", abrir: "la ventana", cerrar: "la puerta", perder: "el camión",
-    ayudar: "a la vecina", conseguir: "boletos", preferir: "el café", terminar: "la tarea",
-  };
   const VERBS = LIST.map((v) => {
     const forms = conjugate(v);
-    return { inf: v[0], en: v[1], forms, ...commands(v[0], forms), noCmd: NO_CMD.has(v[0]), ctx: CTX[v[0]] || "" };
+    return { inf: v[0], en: v[1], forms, ...commands(v[0], forms), noCmd: NO_CMD.has(v[0]) };
   });
   // look up a typed form: "tuve" → tener, preterite, yo
   const index = new Map();
