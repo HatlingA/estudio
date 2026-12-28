@@ -946,3 +946,7 @@ details.more > .sub { margin-top: 10px; }
 .chforms { margin: -6px 0 0; font-size: 16px; } .chhint { margin: 0 0 8px; text-align: left; } .doc { min-width: 0; }
 @media (max-width: 560px) { .talkpick { grid-template-columns: 1fr; } .wk1 .cta { width: 100%; } .tr-q { font-size: 21px; } }
 .nav-qa { flex: none; } .streakpill { white-space: nowrap; } .fsecs .vsec > h3 span { background: var(--jade); color: #fff; } .co-diario .fsecs { margin-top: 22px; } .co-diario .assign { margin-bottom: 10px; } .fsecs .assign + .write, .fsecs .assign + textarea { margin-top: 12px; }
+/* months */
+.mline { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 14px 0 7px; font-size: 16px; } .mline span { color: var(--muted); font-size: 14.5px; }
+.mbar { height: 8px; border-radius: 4px; background: var(--bg2); overflow: hidden; margin-bottom: 16px; } .mbar i { display: block; height: 100%; border-radius: 4px; background: var(--rosa); }
+.months .mrow { display: block; color: inherit; text-decoration: none; }

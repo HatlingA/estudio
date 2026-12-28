@@ -8,7 +8,6 @@
   const MIN_WORDS = 5;
   const STEPS = ["cards", "reading", "verbs", "focus"];
   const DEFAULT_MINS = { cards: 15, reading: 15, verbs: 10, focus: 20 };
-  const WEEKEND_CARDS = 5; // minutes of flashcards on Saturday and Sunday, plus one activity you pick
   const CREDIT_MS = 5 * 60 * 1000, WEEK_GOAL = 5; // 5 minutes of any study counts as a study day; the goal is 5 days a week
   const PRESETS = { 30: { cards: 10, reading: 10, verbs: 5, focus: 5 }, 60: DEFAULT_MINS, 90: { cards: 20, reading: 25, verbs: 10, focus: 35 }, 120: { cards: 25, reading: 35, verbs: 15, focus: 45 } };
   const CAL_START = "2026-12";
@@ -89,7 +88,7 @@
   function setBlock(id, on) {
     const d = getDay(); d.blocks[id] = on; d.bupd = Date.now(); (d.bat = d.bat || {})[id] = d.bupd;
   }
-  const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || (id === "cards" && isWeekend(fromKey(k)) ? { cards: WEEKEND_CARDS } : S.settings.mins))[id] ?? DEFAULT_MINS[id];
+  const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || S.settings.mins)[id] ?? DEFAULT_MINS[id];
   const totalMins = (k) => STEPS.reduce((n, id) => n + minsOf(id, k), 0);
   function setMins(id, m) {
     const d = getDay(), cur = { ...(d.mins || S.settings.mins) };
@@ -398,6 +397,19 @@
     }
     return { cur, best };
   }
+  // A month: days studied, a goal of 5 days out of every 7 (the first month counts from the day you started), and the time.
+  function monthStats(ym) {
+    const [y, m] = ym.split("-").map(Number), dim = new Date(y, m, 0).getDate(), keys = Array.from({ length: dim }, (_, i) => `${ym}-${pad(i + 1)}`);
+    const open = keys.filter((k) => k >= S.created || studied(k));
+    return { ym, name: T().months[m - 1], y, days: keys.filter(studied).length, goal: Math.max(1, Math.round(open.length * WEEK_GOAL / 7)), ms: studyBetween(new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()) };
+  }
+  const thisMonth = () => dayKey().slice(0, 7);
+  function monthsSoFar() {
+    const out = []; let [y, m] = CAL_START.split("-").map(Number);
+    for (let ym = CAL_START; ym <= thisMonth(); ym = `${y}-${pad(m)}`) { out.push(monthStats(ym)); if (++m > 12) { m = 1; y++; } }
+    return out.reverse();
+  }
+  const bar = (n, of) => `<div class="mbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(n / of * 100))}%"></i></div>`;
   function weekDays(base = new Date()) {
     const mon = new Date(base); mon.setDate(base.getDate() - ((base.getDay() + 6) % 7));
     if (isWeekend(base) && base.getDay() === 6) mon.setDate(mon.getDate() + 7); // Saturday: show next week
@@ -430,14 +442,14 @@
   }
   // The four boxes at the top of Home and Progress.
   function statTiles() {
-    const now = new Date(), { cur } = streaks(), days = weekCount();
+    const now = new Date(), days = weekCount(), mo = monthStats(thisMonth());
     const mon = mondayOf(now).getTime(), weekMs = studyBetween(mon, mon + 7 * DAY);
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
     const savedMonth = Object.values(S.cards).filter((c) => !c.starter && c.created >= monthStart).length;
     const cards = Object.values(S.cards), c = queueCounts();
     return `<div class="tiles">
       <div class="tile" style="--c:var(--blue)"><b>${fmtHM(weekMs)}</b><span>${t("t_time")}</span><a class="tlink" data-act="log-time">${t("log_time")}</a></div>
-      <a class="tile" href="#progress" style="--c:var(--terra)"><b>${days}<small> / ${WEEK_GOAL}</small></b><span>${t(days >= WEEK_GOAL ? "t_days_goal" : "t_days")}</span><div class="weekrow">${week7(now).map((k) => { const st = dayStatus(k); return `<i class="${st === "full" || st === "cards" ? "on" : ""}"></i>`; }).join("")}</div><div class="weeklet" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<i>${T().wd_short[i]}</i>`).join("")}</div></a>
+      <a class="tile" href="#progress" style="--c:var(--terra)"><b>${days}<small> / ${WEEK_GOAL}</small></b><span>${t(days >= WEEK_GOAL ? "t_days_goal" : "t_days")}<br>${t("t_month", { n: mo.days, g: mo.goal, month: esc(mo.name) })}</span><div class="weekrow">${week7(now).map((k) => { const st = dayStatus(k); return `<i class="${st === "full" || st === "cards" ? "on" : ""}"></i>`; }).join("")}</div><div class="weeklet" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<i>${T().wd_short[i]}</i>`).join("")}</div></a>
       <a class="tile" href="#cards" style="--c:var(--rosa)"><b>${savedMonth}</b><span>${t("t_words", { month: esc(T().months[now.getMonth()]) })}</span></a>
       <a class="tile" href="#review" style="--c:var(--jade)"><b>${cards.filter((x) => x.state === "review").length}</b><span>${t("t_cards", { n: c.due + c.new })}</span></a>
     </div>`;
@@ -1249,8 +1261,8 @@
   // Saturday and Sunday: a few flashcards, then one activity you feel like.
   function weekendPlan() {
     const done = !!getDay().blocks.cards, c = queueCounts();
-    return `<div class="wkend"><div class="card wk1 ${done ? "done" : ""}"><div><small>1 · ${WEEKEND_CARDS} ${t("min")}</small><b>${t("step_cards")}${done ? " ✓" : ""}</b><span>${c.due + c.new ? t("cards_counts", c) : t("cards_none")}</span></div>${done ? `<a class="btn" href="#review">${t("wkend_more")}</a>` : `<button class="cta" data-act="begin" data-id="cards">${t("start_cards")}</button>`}</div>
-      <div class="wk2"><small>2 · 15 ${t("min")}</small><h2>${t("wkend_pick")}</h2><p class="sub">${t("wkend_pick_d")}</p></div>${practiceMenu("cards")}</div>`;
+    return `<div class="wkend"><div class="card wk1 ${done ? "done" : ""}"><div><small>1 · ${minsOf("cards")} ${t("min")}</small><b>${t("step_cards")}${done ? " ✓" : ""}</b><span>${c.due + c.new ? t("cards_counts", c) : t("cards_none")}</span></div>${done ? `<a class="btn" href="#review">${t("wkend_more")}</a>` : `<button class="cta" data-act="begin" data-id="cards">${t("start_cards")}</button>`}</div>
+      <div class="wk2"><small>2 · ${t("wkend_any")}</small><h2>${t("wkend_pick")}</h2><p class="sub">${t("wkend_pick_d")}</p></div>${practiceMenu("cards")}</div>`;
   }
   function renderPractice(a) {
     if (FREE_KEYS.includes(a)) {
@@ -1319,6 +1331,7 @@
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${pad(m - 1)}`, next = m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
     const thisYm = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
     let cal = [...T().wd_short.slice(1), T().wd_short[0]].map((d) => `<div class="h">${d}</div>`).join("");
+    const mo = monthStats(ym);
     const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
     cal += `<div class="d blank"></div>`.repeat(lead);
     const dim = new Date(y, m, 0).getDate();
@@ -1335,15 +1348,15 @@
       ${window.Mistakes.progressCard()}
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
-          <p class="sub">${t("cal_sub", { g: WEEK_GOAL })}</p><div class="cal">${cal}</div>
+          <p class="sub">${t("cal_sub", { g: WEEK_GOAL })}</p><p class="mline"><b>${t("mo_line", { n: mo.days, g: mo.goal })}</b><span>${fmtHM(mo.ms)}</span></p>${bar(mo.days, mo.goal)}<div class="cal">${cal}</div>
           <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span></div></div>
         <div class="pstack"><div class="card studytime"><h3>${t("st_title")}</h3><p class="sub">${t("st_sub")}</p>
           <div class="row"><span>${t("st_today")}</span><b>${fmtHM(studyMs(dayKey()))}</b></div>
-          <div class="row"><span>${t("st_month")}</span><b>${fmtHM(studyBetween(new Date(now.getFullYear(), now.getMonth(), 1).getTime(), new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime()))}</b></div>
           <div class="row"><span>${t("st_goal")}</span><b>${wkN} / ${WEEK_GOAL}</b></div>
           <div class="row"><span>${t("st_weeks", { g: WEEK_GOAL })}</span><b>${cur} <small>· ${t("best_so_far", { n: best })}</small></b></div>
           <div class="row"><span>${t("cards_learned")}</span><b>${learned} <small>· ${t("new_this_week", { n: newThisWeek })}</small></b></div>
-          <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div></div></div>
+          <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div></div>
+        <div class="card months"><h3>${t("mo_title")}</h3><p class="sub">${t("mo_sub")}</p>${monthsSoFar().map((x) => `<a class="mrow" href="#progress/${x.ym}"><p class="mline"><b>${esc(x.name)} ${x.y}</b><span>${t("mo_row", { n: x.days, g: x.goal })} · ${fmtHM(x.ms)}</span></p>${bar(x.days, x.goal)}</a>`).join("")}</div></div>
       </div></div></section>`;
   }
 
@@ -1379,7 +1392,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261228a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261228b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>

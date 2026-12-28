@@ -96,7 +96,7 @@ window.Practice = (() => {
 
   // ---------- Translate ----------
   const T = () => window.TRANSLATE;
-  const pair = (k) => { const [id, i] = k.split("|"), [en, es] = T()[id][Number(i)]; return { id, en, es, all: es.split(" / ") }; };
+  const pair = (k) => { const [id, i] = k.split("|"), [en, es] = T()[id][Number(i)]; return { id, en, bare: en.replace(/ \([^)]*\)/g, ""), es, all: es.split(" / ") }; };
   const SET = 12, OLD = 3, TO_EN = [2, 5, 8, 11]; // 12 at a time: 9 on the week's topic, 3 older; every third one goes into English
   function tStart() {
     const { id, older } = api.week(), n = seen("tr"), keys = (x) => (T()[x] || []).map((_, i) => x + "|" + i);
@@ -114,7 +114,7 @@ window.Practice = (() => {
     if (st.i >= st.q.length) { const miss = st.res.filter((x) => x === "no").length;
       return `<div class="quiz"><div class="qz-end"><b>${tr("end")}</b><p>${tr("end_n", { n: st.q.length - miss, m: st.q.length })}</p>${miss ? `<p class="hint">${tr("t_mist", { n: miss })}</p>` : ""}<button class="btn" data-pr="t-more">${tr("t_more", { n: SET })}</button></div></div>`; }
     const k = st.q[st.i], p = pair(k), toEn = TO_EN.includes(st.i), done = tRes && tRes.k === k && tRes.st !== "self", self = tRes && tRes.k === k && tRes.st === "self";
-    const model = toEn ? p.en : p.all[0];
+    const model = toEn ? p.bare : p.all[0];
     let fb = "";
     if (self) fb = `<div class="tr-out"><p>${tr("off")}</p><p class="tr-good">${esc(model)}</p><div class="row"><button type="button" class="btn" data-pr="t-ok">${tr("self_ok")}</button><button type="button" class="btn" data-pr="t-no">${tr("self_no")}</button></div></div>`;
     else if (done) fb = `<div class="tr-out ${tRes.st === "no" ? "no" : "ok"}" role="status"><b>${tRes.st === "no" ? tr("wrong") : tRes.st === "accent" ? tr("accent", { a: esc(tRes.right) }) : tr("right")}</b>
@@ -130,28 +130,28 @@ window.Practice = (() => {
     const p = pair(k), toEn = TO_EN.includes(st.i); tRes = { k, ...res };
     if (res.st !== "self") {
       st.res = [...st.res]; st.res[st.i] = res.st === "no" ? "no" : "ok";
-      if (res.st === "no") st.miss = [...st.miss, toEn ? { k, to: "en", es: p.all[0], en: p.en, at: Date.now() } : { k, to: "es", a: res.a, es: res.right, en: p.en, why: res.why || "", at: Date.now() }];
+      if (res.st === "no") st.miss = [...st.miss, toEn ? { k, to: "en", es: p.all[0], en: p.bare, at: Date.now() } : { k, to: "es", a: res.a, es: res.right, en: p.en, why: res.why || "", at: Date.now() }];
     }
     put("tr", st); redraw("[data-pr=t-next]");
   }
   async function tCheck(a) {
     const st = api.getDay().tr, k = st.q[st.i], p = pair(k), toEn = TO_EN.includes(st.i); a = String(a || "").trim(); if (!a || busy) return;
     // An answer the site already knows is right needs no Claude (and costs nothing).
-    const r = (toEn ? [p.en] : p.all).map((x) => [compare(a, x), x]), hit = r.find((x) => x[0] === "ok") || r.find((x) => x[0] === "accent");
+    const r = (toEn ? [p.bare] : p.all).map((x) => [compare(a, x), x]), hit = r.find((x) => x[0] === "ok") || r.find((x) => x[0] === "accent");
     if (hit) return tDone(k, { a, st: hit[0], right: hit[1] });
     busy = true; draft = a; redraw();
     const res = await askClaude(toEn, p, a);
     busy = false; draft = "";
     if (res.status !== "ok") return tDone(k, { a, st: "self" });
     // Nothing to change means it's right.
-    const fixed = String(res.data.corrected || "").trim() || (toEn ? p.en : p.all[0]);
+    const fixed = String(res.data.corrected || "").trim() || (toEn ? p.bare : p.all[0]);
     tDone(k, { a, st: compare(a, fixed) || "no", right: fixed, why: (res.data.fixes || []).map((f) => f.why).filter(Boolean).slice(0, 2).join(" ") });
   }
 
   // The same "correct" job the Diario uses, with a note about the sentence that was being translated.
   function askClaude(toEn, p, text) {
     const prompt = toEn
-      ? `Translate into English: "${p.all[0]}" Her text is her ENGLISH translation, so write "corrected" and "right" in English too. Judge only the meaning. If it means the same as "${p.en}", in any wording, return it unchanged with no fixes.`
+      ? `Translate into English: "${p.all[0]}" Her text is her ENGLISH translation, so write "corrected" and "right" in English too. Judge only the meaning. If it means the same as "${p.bare}", in any wording, return it unchanged with no fixes.`
       : `Translate into Spanish: "${p.en}" If her translation is natural and means the same, return it unchanged with no fixes, even if you would word it another way (one good answer: "${p.all[0]}"). Otherwise correct it so it does.`;
     return window.EstudioSync.coach({ mode: "correct", kind: "sentences", lang: api.S().lang, prompt, topic: "", text });
   }
@@ -174,8 +174,8 @@ window.Practice = (() => {
     else if (act === "b-more") { bRes = null; bStart(api.getDay().vq.sig.split(",")); api.render(); }
     else if (act === "t-next") { const st = { ...api.getDay().tr }; st.i++; tRes = null; draft = ""; put("tr", st); api.render(); focusIn("#tr-in"); }
     else if (act === "t-more") { tStart(); api.render(); }
-    else if (act === "t-dunno") { const st = api.getDay().tr, p = pair(st.q[st.i]); tDone(st.q[st.i], { a: "", st: "no", right: TO_EN.includes(st.i) ? p.en : p.all[0] }); }
-    else if (act === "t-ok" || act === "t-no") { const st = api.getDay().tr, p = pair(st.q[st.i]); tDone(st.q[st.i], { a: tRes.a, st: act === "t-ok" ? "ok" : "no", right: TO_EN.includes(st.i) ? p.en : p.all[0] }); }
+    else if (act === "t-dunno") { const st = api.getDay().tr, p = pair(st.q[st.i]); tDone(st.q[st.i], { a: "", st: "no", right: TO_EN.includes(st.i) ? p.bare : p.all[0] }); }
+    else if (act === "t-ok" || act === "t-no") { const st = api.getDay().tr, p = pair(st.q[st.i]); tDone(st.q[st.i], { a: tRes.a, st: act === "t-ok" ? "ok" : "no", right: TO_EN.includes(st.i) ? p.bare : p.all[0] }); }
   });
   const has = (inf) => data(inf).length > 0;
   return { init(a) { api = a; }, blanksHtml, transHtml, has, _internals: { parse, plainText } };
