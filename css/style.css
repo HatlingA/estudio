@@ -49,6 +49,7 @@ h1 { font-size: clamp(42px, 7vw, 72px); font-weight: 700; letter-spacing: -.04em
 .cta { display:inline-block; border: 0; background: var(--text); color: var(--bg); border-radius: 999px; padding: 14px 30px; font-size: 17px; font-weight: 500; transition: transform .15s; }
 .cta:active { transform: scale(.97); }
 .cta.wide { width: 100%; max-width: 360px; }
+.ghostbtn { display:inline-block; border: 1px solid var(--hair); background: var(--card); border-radius: 999px; padding: 12px 22px; font-size: 15px; font-weight: 500; } .ghostbtn.rosa { border: 1.5px solid var(--rosa); color: var(--rosa); font-weight: 600; }
 .btn { display:inline-block; border: 1px solid var(--hair); background: var(--card); border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .btn.danger { color: var(--warn); }
 .pill { display:inline-block; border: 1px solid var(--hair); border-radius: 999px; padding: 8px 14px; font-size: 14px; background: var(--card); }
@@ -954,3 +955,5 @@ details.more > .sub { margin-top: 10px; }
 .hello.plan { max-width: none; margin: 4px 0 0; } .hpanel.plan { max-width: none; margin-left: 0; margin-right: 0; }
 .greet-en { margin-top: 6px; } .plan-lede { margin-top: 6px; }
 .plan-lede ~ .wkend { max-width: none; }
+.party-in .ghostbtn { color: #fff; background: transparent; border: 1.5px solid rgba(255,255,255,.7); }
+.sim .ghostbtn { margin-top: 14px; }
