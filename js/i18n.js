@@ -7,7 +7,7 @@ window.I18N = {
     wd_short: ["S", "M", "T", "W", "T", "F", "S"],
     months: ["January","February","March","April","May","June","July","August","September","October","November","December"],
     tenses: { pres: "Present", pret: "Preterite", imp: "Imperfect", fut: "Future", cond: "Conditional", subj: "Subjunctive", perf: "Present perfect", plup: "Past perfect", condp: "Conditional perfect", isub: "Past subjunctive", prfs: "Present perfect subjunctive", psub: "Past perfect subjunctive", ger: "-ing form", cmd: "Command", neg: "Negative command" },
-    qz_title: "Fill in the blanks", qz_how: "Type each verb in the form the sentence needs. Every sentence is different, and some need two verbs.",
+    qz_title: "Fill in the blanks",
     qz_check: "Check", qz_next: "Next", qz_right: "¡Eso! That's it.", qz_accent: "Almost! Watch the accent: <b>{a}</b>", 
     qz_score: "{n} of {m} right", 
     qz_to_cards: "Any you missed twice are now in your flashcards.", 
@@ -20,19 +20,19 @@ window.I18N = {
     voice_get_more: "These all sound basic. Your phone or computer has free, more natural Spanish voices you can download in its settings.",
     step_cards: "Flashcards", step_reading: "Reading", step_verbs: "My 5 verbs", step_focus: "Focus",
     step_n: "Step {n}.", now: "now", min: "min", 
-    lede_cards: "Turn each card and say the Spanish out loud.",
-    lede_reading: "Read your book. Save at least five words or chunks along the way. More is welcome.",
-    lede_verbs: "Pick five verbs, or let me choose for you, then fill in the blanks.",
-    lede_focus: "Today's main practice. Settle in.",
-    of_minutes: "of {n} minutes", 
+   
+   
+   
+   
+    
     start_focus: "Start focus", start_cards: "Start flashcards", resume: "Resume", back_focus: "Back to focus", back_cards: "Back to flashcards",
     mark_done: "Mark as done", undo: "Undo", pause: "Pause", 
     less_time: "5 minutes less", more_time: "5 minutes more",
     next_step: "Next: {name}", finish_day: "Finish the day",
     minutes_today: "{n} minutes today", change: "change", see_week: "See the whole week",
-    by_hand: "By hand:",
-    paper_cards: "Say each answer out loud before you turn the card.",
-    paper_reading: "Copy each chunk, with its sentence from the book, into your notebook.",
+   
+   
+   
     cards_counts: "{due} to review · {new} new", cards_none: "Nothing left for today.", my_cards_link: "My cards", settings_link: "Settings", nav_settings: "Settings", settings_page: "Settings",
     saved_n: "{n} of {m} saved", save_word: "Save a word", save_word_help: "A chunk is best: a few words, the way you found them.",
     added_word: "Saved. That's {n} today.", added_word_known: "Already a flashcard, and it counts. That's {n} today.", reading_need_more: "Time's up. Save {n} more to finish reading.",
@@ -70,7 +70,7 @@ window.I18N = {
     review_done_title: "Done for today.", review_done_body: "No more cards due. Come back tomorrow.",
     review_timer_up: "Your time is up. Finish this card and stop; the rest will wait.",
     back_today: "Back to Today", start_timer: "Start", wk_up: "Time's up", wk_done: "Done for today", wk_show: "Show timer", wk_hide: "Hide timer", wk_plus: "+5 minutes", back_to: "Back to {x}", back_plain: "Back", edit: "Edit", delete: "Delete", save: "Save",
-    keys_hint: "Keys: space = turn · 1 2 3 4 = rate",
+   
     // my cards
     cards_title: "My cards", total_cards: "{n} cards", add_card: "Add a card",
     f_en: "English (front)", f_es: "Spanish chunk (back)", f_ex: "Example sentence (optional)",
@@ -98,13 +98,13 @@ window.I18N = {
     progress_title: "Progress.", progress_lede: "Small steps. Here's what they add up to.",
     day_streak: "day streak", best_so_far: "Best so far: {n}", cards_learned: "cards learned", new_this_week: "+{n} new this week",
     remembered: "remembered in reviews (7 days)", up_from: "up from {n}% the week before", down_from: "{n}% the week before", this_week: "This week", no_reviews_yet: "No reviews yet",
-    cal_sub: "A day counts once you've studied for 5 minutes, any way you like, weekends too. The goal is {g} days a week.",
+   
     legend_full: "All four steps", legend_cards: "Studied", legend_missed: "Missed", legend_today: "Today", legend_future: "", legend_before: "Before you started", legend_off: "Rest day", legend_wkd: "Studied", cards_idle_paused: "Timer paused: no card turned in 2 minutes. Turn a card to keep going.", cards_more: "Start another {n} minutes", review_more: "Your {n} minutes are done. Want to keep going?", cards_more_done: "Another {n} minutes of flashcards done. Nice work.", weekend_time_up: "{n} minutes of flashcards done. Now pick one thing you feel like doing.",
     // dec 2026: welcome, home, quick add
-    fk_translate: "Translate sentences", fk_diario: "Diario", fk_talk: "Talk with Claude", fd_translate: "This week's topic: <b>{topic}</b>. 12 sentences, some into Spanish and some into English, with a few on older topics ({old}). Claude checks each one as you go.", fd_translate_new: "This week's topic: <b>{topic}</b>. 12 sentences, some into Spanish and some into English. Claude checks each one as you go.", fd_diario: "Write 3 to 5 sentences by hand, about your day or anything you like. Then type them in and Claude corrects them.", fd_talk: "Your one conversation with Claude this week: tell a story, or talk about your week.", doc_translate: "12 sentences · {topic}", doc_diario: "By hand first, then typed and corrected.", doc_talk: "Tell a story, or talk about your week.", diario_old: "Earlier entries", t_days: "study days this week", t_days_goal: "study days this week. Goal reached!", st_goal: "Study days this week", st_weeks: "Weeks in a row with {g} days", wkend_any: "5 min or more", mo_line: "{n} of {g} study days", mo_title: "Month by month", mo_sub: "The monthly goal is 5 days out of every 7. Your first month counts from the day you started.", mo_row: "{n} of {g} days", t_month: "{n} of {g} in {month}", wkend_pick: "Then pick one", wkend_pick_d: "Whatever you feel like today. One is plenty.", wkend_more: "A few more", wkend_days: "Saturday and Sunday", wkend_h: "Easy days", wkend_d: "15 minutes of flashcards, then one activity you pick from the menu, for as long as you like.", ch_every: "Everyday tenses", ch_every_d: "What happens, happened, will happen or would happen.", ch_subj: "Subjunctive", ch_subj_d: "After wishes, doubts and feelings (espero que…), and after si for things that aren't true (si tuviera…).", ch_had: "Had and would have", ch_had_d: "Había hecho: I had done. Habría hecho: I would have done. Si hubiera hecho: if I had done.", ch_ger: "-ing: <b>{a}</b>", ch_part: "with haber: <b>{a}</b>", pr_g_read: "Reading", pr_g_vocab: "Vocabulary", pr_g_gram: "Grammar", pr_g_level: "Your level", pr_translate: "Translate sentences", pr_translate_d: "12 sentences with this week's topic, checked as you go.", pr_talk: "Talk with Claude", pr_talk_d: "Once a week: tell a story or talk about your week.",
+    fd_topic: "This week's topic: <b>{topic}</b>.", fk_translate: "Translate sentences", fk_diario: "Diario", fk_talk: "Talk with Claude", fd_translate: "This week's topic: <b>{topic}</b>. 12 sentences, some into Spanish and some into English, with a few on older topics ({old}). Claude checks each one as you go.", fd_translate_new: "This week's topic: <b>{topic}</b>. 12 sentences, some into Spanish and some into English. Claude checks each one as you go.", fd_diario: "Write 3 to 5 sentences by hand, about your day or anything you like. Then type them in and Claude corrects them.", fd_talk: "Your one conversation with Claude this week: tell a story, or talk about your week.", doc_translate: "12 sentences · {topic}", doc_diario: "By hand first, then typed and corrected.", doc_talk: "Tell a story, or talk about your week.", diario_old: "Earlier entries", t_days: "study days this week", t_days_goal: "study days this week. Goal reached!", st_goal: "Study days this week", st_weeks: "Weeks in a row with {g} days", wkend_any: "5 min or more", mo_line: "{n} of {g} study days", mo_title: "Month by month", mo_row: "{n} of {g} days", t_month: "{n} of {g} in {month}", wkend_pick: "Then pick one", wkend_pick_d: "Whatever you feel like today. One is plenty.", wkend_more: "A few more", wkend_days: "Saturday and Sunday", wkend_h: "Easy days", wkend_d: "15 minutes of flashcards, then one activity you pick from the menu, for as long as you like.", ch_every: "Everyday tenses", ch_every_d: "What happens, happened, will happen or would happen.", ch_subj: "Subjunctive", ch_subj_d: "After wishes, doubts and feelings (espero que…), and after si for things that aren't true (si tuviera…).", ch_had: "Had and would have", ch_had_d: "Había hecho: I had done. Habría hecho: I would have done. Si hubiera hecho: if I had done.", ch_ger: "-ing: <b>{a}</b>", ch_part: "with haber: <b>{a}</b>", pr_g_read: "Reading", pr_g_vocab: "Vocabulary", pr_g_gram: "Grammar", pr_g_level: "Your level", pr_translate: "Translate sentences", pr_translate_d: "12 sentences with this week's topic, checked as you go.", pr_talk: "Talk with Claude", pr_talk_d: "Once a week: tell a story or talk about your week.",
     nav_practice: "Practice", practice_title: "Practice anything", practice_this: "Practice this", practice_other: "Choose something else", practice_today: "today's step",
     practice_lede: "Pick whatever you feel like. It's all open, any day of the week.", practice_card: "Extra time? Open any activity.",
-    practice_counts: "Extra practice. Your time here counts as study time.", practice_read: "Read anything you like and save the words you want to keep. When you finish, add your minutes.", practice_log: "Add my reading time",
+    practice_read: "Read anything you like and save the words you want to keep. When you finish, add your minutes.", practice_log: "Add my reading time",
     pr_g_speak: "Speaking", pr_g_write: "Writing", pr_g_words: "Words and reading", pr_g_check: "Fix and check",
     pr_diario: "Diario", pr_diario_d: "Write by hand, type it, get it corrected.",
     pr_cards: "Flashcards", pr_cards_d: "Review your words and phrases.", pr_verbs: "My 5 verbs", pr_verbs_d: "Fill in the blanks, in every tense.", pr_reading: "Reading", pr_reading_d: "Read a book and save new words.",
@@ -123,7 +123,7 @@ window.I18N = {
     t_time: "studied this week (Mon–Sun)", log_time: "+ Log time", log_title: "Log study time", log_help: "Studied outside the timers? Add it here so it counts in your totals.",
     log_mins: "Minutes", log_add: "Add", logged: "Added {n} min.", logged_today: "Logged today", log_remove: "Remove",
     lk_reading: "Reading", lk_cards: "Flashcards", lk_talking: "Conversation", lk_listening: "Listening", lk_writing: "Writing", lk_other: "Other",
-    st_title: "Study time", st_sub: "Your timers, extra flashcards, and time you log.", st_today: "Today", 
+    st_title: "Study time", st_today: "Today", 
     t_streak: "day streak", t_words: "words saved in {month}", t_cards: "cards learned · {n} due today", 
     todays_study: "Today's study", study_sub: "{day} · {n} minutes · four steps, with a 5-minute break between each",
     doc_cards: "{due} reviews and {new} new cards", doc_cards_none: "Nothing due. A short review if you like.", doc_reading: "Your book. Save at least 5 words or chunks.",
@@ -169,7 +169,7 @@ window.I18N = {
     wd_short: ["D", "L", "M", "M", "J", "V", "S"],
     months: ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
     tenses: { pres: "Presente", pret: "Pretérito", imp: "Imperfecto", fut: "Futuro", cond: "Condicional", subj: "Subjuntivo", perf: "Pretérito perfecto", plup: "Pluscuamperfecto", condp: "Condicional perfecto", isub: "Imperfecto de subjuntivo", prfs: "Perfecto de subjuntivo", psub: "Pluscuamperfecto de subjuntivo", ger: "Gerundio", cmd: "Mandato", neg: "Mandato negativo" },
-    qz_title: "Llena los espacios", qz_how: "Escribe cada verbo en la forma que pide la oración. Todas son distintas y algunas llevan dos verbos.",
+    qz_title: "Llena los espacios",
     qz_check: "Revisar", qz_next: "Siguiente", qz_right: "¡Eso!", qz_accent: "¡Casi! Ojo con el acento: <b>{a}</b>", 
     qz_score: "{n} de {m} bien", 
     qz_to_cards: "Las que fallaste dos veces ya están en tus tarjetas.", 
@@ -182,19 +182,19 @@ window.I18N = {
     voice_get_more: "Todas suenan básicas. Tu teléfono o computadora tiene voces en español más naturales y gratis que puedes descargar en su configuración.",
     step_cards: "Tarjetas", step_reading: "Lectura", step_verbs: "Mis 5 verbos", step_focus: "Enfoque",
     step_n: "Paso {n}.", now: "ahora", min: "min", 
-    lede_cards: "Voltea cada tarjeta y di el español en voz alta.",
-    lede_reading: "Lee tu libro. Guarda al menos cinco palabras o frases. Si son más, mejor.",
-    lede_verbs: "Escoge cinco verbos, o deja que yo los escoja, y llena los espacios.",
-    lede_focus: "La práctica principal de hoy. Tómate tu tiempo.",
-    of_minutes: "de {n} minutos", 
+   
+   
+   
+   
+    
     start_focus: "Empezar", start_cards: "Empezar tarjetas", resume: "Seguir", back_focus: "Volver al enfoque", back_cards: "Volver a las tarjetas",
     mark_done: "Marcar como hecho", undo: "Deshacer", pause: "Pausa", 
     less_time: "5 minutos menos", more_time: "5 minutos más",
     next_step: "Sigue: {name}", finish_day: "Terminar el día",
     minutes_today: "{n} minutos hoy", change: "cambiar", see_week: "Ver toda la semana",
-    by_hand: "A mano:",
-    paper_cards: "Di cada respuesta en voz alta antes de voltear la tarjeta.",
-    paper_reading: "Copia cada frase, con su oración del libro, en tu cuaderno.",
+   
+   
+   
     cards_counts: "{due} por repasar · {new} nuevas", cards_none: "No queda nada para hoy.", my_cards_link: "Mis tarjetas", settings_link: "Ajustes", nav_settings: "Ajustes", settings_page: "Ajustes",
     saved_n: "{n} de {m} guardadas", save_word: "Guardar una palabra", save_word_help: "Mejor una frase: unas palabras, tal como las encontraste.",
     added_word: "Guardada. Van {n} hoy.", added_word_known: "Ya era tarjeta, y cuenta. Van {n} hoy.", reading_need_more: "Se acabó el tiempo. Guarda {n} más para terminar la lectura.",
@@ -231,7 +231,7 @@ window.I18N = {
     review_done_title: "Listo por hoy.", review_done_body: "No hay más tarjetas pendientes. Regresa mañana.",
     review_timer_up: "Se acabó tu tiempo. Termina esta tarjeta y para; las demás esperan.",
     back_today: "Volver a Hoy", start_timer: "Empezar", wk_up: "Se acabó el tiempo", wk_done: "Listo por hoy", wk_show: "Mostrar el temporizador", wk_hide: "Ocultar el temporizador", wk_plus: "+5 minutos", back_to: "Volver a {x}", back_plain: "Volver", edit: "Editar", delete: "Borrar", save: "Guardar",
-    keys_hint: "Teclas: espacio = voltear · 1 2 3 4 = calificar",
+   
     cards_title: "Mis tarjetas", total_cards: "{n} tarjetas", add_card: "Agregar una tarjeta",
     f_en: "Inglés (frente)", f_es: "Frase en español (reverso)", f_ex: "Oración de ejemplo (opcional)",
     add: "Agregar", added: "Listo. Aparecerá como tarjeta nueva.", exists: "Ya tienes esa tarjeta.", need_fields: "Se necesitan el inglés y el español.",
@@ -255,12 +255,12 @@ window.I18N = {
     progress_title: "Progreso.", progress_lede: "Pasos pequeños. Esto es lo que suman.",
     day_streak: "días seguidos", best_so_far: "Mejor: {n}", cards_learned: "tarjetas aprendidas", new_this_week: "+{n} nuevas esta semana",
     remembered: "recordadas en repasos (7 días)", up_from: "subió desde {n}% la semana anterior", down_from: "{n}% la semana anterior", this_week: "Esta semana", no_reviews_yet: "Todavía no hay repasos",
-    cal_sub: "Un día cuenta con 5 minutos de estudio, de lo que sea, también en fin de semana. La meta es {g} días por semana.",
+   
     legend_full: "Los cuatro pasos", legend_cards: "Estudié", legend_missed: "No estudié", legend_today: "Hoy", legend_future: "", legend_before: "Antes de empezar", legend_off: "Día de descanso", legend_wkd: "Estudié", cards_idle_paused: "Temporizador en pausa: 2 minutos sin voltear una tarjeta. Voltea una para seguir.", cards_more: "Empezar otros {n} minutos", review_more: "Listos tus {n} minutos. ¿Quieres seguir?", cards_more_done: "Otros {n} minutos de tarjetas listos. ¡Bien hecho!", weekend_time_up: "Listos tus {n} minutos de tarjetas. Ahora escoge una cosa que se te antoje.",
-    fk_translate: "Traducir oraciones", fk_diario: "Diario", fk_talk: "Platicar con Claude", fd_translate: "Tema de la semana: <b>{topic}</b>. 12 oraciones, unas al español y otras al inglés, con algunas de temas anteriores ({old}). Claude revisa cada una sobre la marcha.", fd_translate_new: "Tema de la semana: <b>{topic}</b>. 12 oraciones, unas al español y otras al inglés. Claude revisa cada una sobre la marcha.", fd_diario: "Escribe a mano de 3 a 5 oraciones, sobre tu día o lo que quieras. Luego pásalas aquí y Claude las corrige.", fd_talk: "Tu plática de la semana con Claude: cuenta una historia o platica de tu semana.", doc_translate: "12 oraciones · {topic}", doc_diario: "Primero a mano, luego aquí con correcciones.", doc_talk: "Cuenta una historia o platica de tu semana.", diario_old: "Entradas anteriores", t_days: "días de estudio esta semana", t_days_goal: "días de estudio esta semana. ¡Meta cumplida!", st_goal: "Días de estudio esta semana", st_weeks: "Semanas seguidas con {g} días", wkend_any: "5 min o más", mo_line: "{n} de {g} días de estudio", mo_title: "Mes por mes", mo_sub: "La meta del mes es 5 de cada 7 días. Tu primer mes cuenta desde el día en que empezaste.", mo_row: "{n} de {g} días", t_month: "{n} de {g} en {month}", wkend_pick: "Luego escoge una cosa", wkend_pick_d: "Lo que se te antoje hoy. Con una basta.", wkend_more: "Unas más", wkend_days: "Sábado y domingo", wkend_h: "Días tranquilos", wkend_d: "15 minutos de tarjetas y luego una actividad que escojas del menú, el tiempo que quieras.", ch_every: "Tiempos de todos los días", ch_every_d: "Lo que pasa, pasó, pasará o pasaría.", ch_subj: "Subjuntivo", ch_subj_d: "Después de deseos, dudas y emociones (espero que…), y después de si para lo que no es cierto (si tuviera…).", ch_had: "Había, habría, hubiera", ch_had_d: "Lo que ya había pasado y lo que habría sido distinto (si hubiera sabido, habría ido).", ch_ger: "gerundio: <b>{a}</b>", ch_part: "participio: <b>{a}</b>", pr_g_read: "Lectura", pr_g_vocab: "Vocabulario", pr_g_gram: "Gramática", pr_g_level: "Tu nivel", pr_translate: "Traducir oraciones", pr_translate_d: "12 oraciones con el tema de la semana, revisadas sobre la marcha.", pr_talk: "Platicar con Claude", pr_talk_d: "Una vez por semana: cuenta una historia o platica de tu semana.",
+    fd_topic: "Tema de la semana: <b>{topic}</b>.", fk_translate: "Traducir oraciones", fk_diario: "Diario", fk_talk: "Platicar con Claude", fd_translate: "Tema de la semana: <b>{topic}</b>. 12 oraciones, unas al español y otras al inglés, con algunas de temas anteriores ({old}). Claude revisa cada una sobre la marcha.", fd_translate_new: "Tema de la semana: <b>{topic}</b>. 12 oraciones, unas al español y otras al inglés. Claude revisa cada una sobre la marcha.", fd_diario: "Escribe a mano de 3 a 5 oraciones, sobre tu día o lo que quieras. Luego pásalas aquí y Claude las corrige.", fd_talk: "Tu plática de la semana con Claude: cuenta una historia o platica de tu semana.", doc_translate: "12 oraciones · {topic}", doc_diario: "Primero a mano, luego aquí con correcciones.", doc_talk: "Cuenta una historia o platica de tu semana.", diario_old: "Entradas anteriores", t_days: "días de estudio esta semana", t_days_goal: "días de estudio esta semana. ¡Meta cumplida!", st_goal: "Días de estudio esta semana", st_weeks: "Semanas seguidas con {g} días", wkend_any: "5 min o más", mo_line: "{n} de {g} días de estudio", mo_title: "Mes por mes", mo_row: "{n} de {g} días", t_month: "{n} de {g} en {month}", wkend_pick: "Luego escoge una cosa", wkend_pick_d: "Lo que se te antoje hoy. Con una basta.", wkend_more: "Unas más", wkend_days: "Sábado y domingo", wkend_h: "Días tranquilos", wkend_d: "15 minutos de tarjetas y luego una actividad que escojas del menú, el tiempo que quieras.", ch_every: "Tiempos de todos los días", ch_every_d: "Lo que pasa, pasó, pasará o pasaría.", ch_subj: "Subjuntivo", ch_subj_d: "Después de deseos, dudas y emociones (espero que…), y después de si para lo que no es cierto (si tuviera…).", ch_had: "Había, habría, hubiera", ch_had_d: "Lo que ya había pasado y lo que habría sido distinto (si hubiera sabido, habría ido).", ch_ger: "gerundio: <b>{a}</b>", ch_part: "participio: <b>{a}</b>", pr_g_read: "Lectura", pr_g_vocab: "Vocabulario", pr_g_gram: "Gramática", pr_g_level: "Tu nivel", pr_translate: "Traducir oraciones", pr_translate_d: "12 oraciones con el tema de la semana, revisadas sobre la marcha.", pr_talk: "Platicar con Claude", pr_talk_d: "Una vez por semana: cuenta una historia o platica de tu semana.",
     nav_practice: "Práctica", practice_title: "Practica lo que quieras", practice_this: "Practicar esto", practice_other: "Elegir otra cosa", practice_today: "paso de hoy",
     practice_lede: "Escoge lo que se te antoje. Todo está abierto, cualquier día de la semana.", practice_card: "¿Tienes tiempo extra? Abre cualquier actividad.",
-    practice_counts: "Práctica extra. El tiempo que pases aquí cuenta como tiempo de estudio.", practice_read: "Lee lo que quieras y guarda las palabras que te interesen. Al terminar, agrega tus minutos.", practice_log: "Agregar mi tiempo de lectura",
+    practice_read: "Lee lo que quieras y guarda las palabras que te interesen. Al terminar, agrega tus minutos.", practice_log: "Agregar mi tiempo de lectura",
     pr_g_speak: "Hablar", pr_g_write: "Escritura", pr_g_words: "Palabras y lectura", pr_g_check: "Corregir y revisar",
     pr_diario: "Diario", pr_diario_d: "Escribe a mano, pásalo aquí y recibe correcciones.",
     pr_cards: "Tarjetas", pr_cards_d: "Repasa tus palabras y frases.", pr_verbs: "Mis 5 verbos", pr_verbs_d: "Llena los espacios, en todos los tiempos.", pr_reading: "Lectura", pr_reading_d: "Lee un libro y guarda palabras nuevas.",
@@ -279,7 +279,7 @@ window.I18N = {
     t_time: "de estudio esta semana (lun–dom)", log_time: "+ Registrar tiempo", log_title: "Registrar tiempo de estudio", log_help: "¿Estudiaste fuera de los temporizadores? Agrégalo aquí para que cuente en tus totales.",
     log_mins: "Minutos", log_add: "Agregar", logged: "Se agregaron {n} min.", logged_today: "Registrado hoy", log_remove: "Quitar",
     lk_reading: "Lectura", lk_cards: "Tarjetas", lk_talking: "Conversación", lk_listening: "Escuchar", lk_writing: "Escritura", lk_other: "Otro",
-    st_title: "Tiempo de estudio", st_sub: "Tus temporizadores, tarjetas extra y el tiempo que registras.", st_today: "Hoy", 
+    st_title: "Tiempo de estudio", st_today: "Hoy", 
     t_streak: "días seguidos", t_words: "palabras guardadas en {month}", t_cards: "tarjetas aprendidas · {n} para hoy", 
     todays_study: "El estudio de hoy", study_sub: "{day} · {n} minutos · cuatro pasos, con 5 minutos de descanso entre cada uno",
     doc_cards: "{due} repasos y {new} tarjetas nuevas", doc_cards_none: "Nada pendiente. Un repaso corto si quieres.", doc_reading: "Tu libro. Guarda al menos 5 palabras o frases.",

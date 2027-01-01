@@ -8,7 +8,7 @@ window.Coach = (() => {
 
   const TXT = {
     en: {
-      talk_intro: "Claude starts. Answer out loud, like you're talking to a friend. When you're ready, tap \"I'm done\" to see your corrections.",
+      
       talk_start: "Start talking with Claude",
       claude: "Claude", you: "You",
       play: "Play again", show_en: "Show English", hide_en: "Hide English",
@@ -33,16 +33,16 @@ window.Coach = (() => {
       err_missing: "Almost there: the \"coach\" function still needs to be added in Supabase. Your work is saved.",
       err_signin: "Estudio's AI corrections are for paid users only. Everything else is free to try! Already a paid user? Sign in at the top.", err_paid: "Estudio's AI corrections are for paid users only. Everything else is free to try!",
       err_error: "Something went wrong. Try again.",
-      wk_pick: "One conversation with Claude a week. What do you feel like today?", pick_story: "Tell a story", pick_story_d: "Something that happened to you, or one you make up.", pick_retell: "Talk about my week", pick_retell_d: "What you did, who you saw, how it went.", pick_other: "Choose the other one",
+      wk_pick: "What do you feel like today?", pick_story: "Tell a story", pick_story_d: "Something that happened to you, or one you make up.", pick_retell: "Talk about my week", pick_retell_d: "What you did, who you saw, how it went.", pick_other: "Choose the other one",
       wk_done: "You already talked with Claude this week ({d}). The next conversation opens on Monday.", wk_next: "That's this week's conversation. The next one opens on Monday.",
-      d_hand: "Write it by hand", d_hand_d: "3 to 5 sentences in your notebook, about your day or anything you like.", d_type: "Type it here", d_type_d: "Copy what you wrote. Claude corrects it.",
-      d_title: "Diario", d_lede: "3 to 5 sentences in Spanish. By hand first, then type them here.",
-      d_ph: "Hoy…", d_earlier: "Earlier entries", d_none: "Your entry saves by itself as you type. Starting tomorrow, your past entries will be listed here under \"Earlier entries\", with their corrections.", d_ideas: "Ideas",
+      d_hand: "Write it by hand", d_type: "Type it here", 
+      d_title: "Diario", 
+      d_ph: "Hoy…", d_earlier: "Earlier entries", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "From your Tuesday story", grammar: "From your Thursday conversation", retell: "From your Friday chat", sentences: "From your Monday sentences", writing: "From your Wednesday writing", diario: "From your diario", test: "From La Brújula" },
     },
     es: {
-      talk_intro: "Claude empieza. Contesta en voz alta, como si hablaras con un amigo. Cuando quieras, toca \"Ya terminé\" para ver tus correcciones.",
+      
       talk_start: "Empezar a hablar con Claude",
       claude: "Claude", you: "Tú",
       play: "Escuchar otra vez", show_en: "Ver en inglés", hide_en: "Ocultar inglés",
@@ -67,11 +67,11 @@ window.Coach = (() => {
       err_missing: "Ya casi: falta agregar la función \"coach\" en Supabase. Tu trabajo está guardado.",
       err_signin: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar! ¿Ya tienes cuenta de pago? Inicia sesión arriba.", err_paid: "Las correcciones con IA de estudio son solo para usuarios de pago. ¡Todo lo demás es gratis para probar!",
       err_error: "Algo salió mal. Intenta otra vez.",
-      wk_pick: "Una plática con Claude a la semana. ¿Qué se te antoja hoy?", pick_story: "Contar una historia", pick_story_d: "Algo que te pasó o una que inventes.", pick_retell: "Platicar de mi semana", pick_retell_d: "Qué hiciste, a quién viste, cómo te fue.", pick_other: "Escoger la otra",
+      wk_pick: "¿Qué se te antoja hoy?", pick_story: "Contar una historia", pick_story_d: "Algo que te pasó o una que inventes.", pick_retell: "Platicar de mi semana", pick_retell_d: "Qué hiciste, a quién viste, cómo te fue.", pick_other: "Escoger la otra",
       wk_done: "Ya platicaste con Claude esta semana ({d}). La próxima plática se abre el lunes.", wk_next: "Esa fue la plática de esta semana. La próxima se abre el lunes.",
-      d_hand: "Escríbelo a mano", d_hand_d: "De 3 a 5 oraciones en tu cuaderno, sobre tu día o lo que quieras.", d_type: "Pásalo aquí", d_type_d: "Copia lo que escribiste. Claude lo corrige.",
-      d_title: "Diario", d_lede: "De 3 a 5 oraciones en español. Primero a mano y luego aquí.",
-      d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_none: "Tu entrada se guarda sola mientras escribes. A partir de mañana, tus entradas pasadas aparecen aquí en \"Entradas anteriores\", con sus correcciones.", d_ideas: "Ideas",
+      d_hand: "Escríbelo a mano", d_type: "Pásalo aquí", 
+      d_title: "Diario", 
+      d_ph: "Hoy…", d_earlier: "Entradas anteriores", d_ideas: "Ideas",
       d_prompts: ["¿Qué hiciste hoy?", "¿Qué comiste?", "¿Con quién hablaste?", "¿Qué te hizo reír?", "¿Qué te costó trabajo?", "¿Qué planes tienes para mañana?"],
       from: { story: "De tu historia del martes", grammar: "De tu conversación del jueves", retell: "De tu plática del viernes", sentences: "De tus oraciones del lunes", writing: "De tu texto del miércoles", diario: "De tu diario", test: "De La Brújula" },
     },
@@ -199,10 +199,10 @@ window.Coach = (() => {
 
   function talkTool(kind, opts = {}) {
     task = { kind, prompt: opts.prompt || "", topic: opts.topic || "" };
-    const intro = opts.intro || tr("talk_intro"), startLbl = opts.start || tr("talk_start");
+    const startLbl = opts.start || tr("talk_start");
     const t = talkOf(kind), msgs = t.msgs;
     if (!msgs.length && busy !== "talk") {
-      return `<div class="co-talk"><p class="hint">${intro}</p>
+      return `<div class="co-talk">
         <button class="cta co-start" data-co="start">${startLbl}</button>${errBox("talk")}</div>`;
     }
     let last = "";
@@ -392,8 +392,8 @@ window.Coach = (() => {
   // ---------- the Diario ----------
   // By hand first, then typed here for Claude to correct.
   function diarioSteps(sec) {
-    return sec(1, tr("d_hand"), `<p class="assign">${tr("d_hand_d")}</p><div class="dprompt"><small>${tr("d_ideas")}</small>${L().d_prompts.map((p) => `<span lang="es">${esc(p)}</span>`).join("")}</div>`)
-      + sec(2, tr("d_type"), `<p class="assign">${tr("d_type_d")}</p>${writeTool("diario")}`);
+    return sec(1, tr("d_hand"), `<div class="dprompt"><small>${tr("d_ideas")}</small>${L().d_prompts.map((p) => `<span lang="es">${esc(p)}</span>`).join("")}</div>`)
+      + sec(2, tr("d_type"), `${writeTool("diario")}`);
   }
   function renderDiario(el, back) {
     const days = S().days || {}, today = api.dayKey();
@@ -402,14 +402,14 @@ window.Coach = (() => {
     el.innerHTML = `<section class="page narrow co-diario">
       <div class="pageback"><a class="iconbtn" href="${esc(back)}" aria-label="Back" title="Back">${ICON.back}</a></div>
       <div class="eyebrow">${esc(fmt(today))}</div>
-      <h1>${tr("d_title")}.</h1><p class="lede">${tr("d_lede")}</p>
+      <h1>${tr("d_title")}.</h1>
       ${location.hash === "#diario/earlier" ? "" : `<div class="vsecs fsecs">${diarioSteps((n, title, inner) => `<section class="vsec"><h3><span>${n}</span>${title}</h3>${inner}</section>`)}</div>`}
       ${earlier.length ? `<h2 class="co-earlier">${tr("d_earlier")}</h2>${earlier.map((k) => {
         const d = days[k], r = d.fixD;
         return `<details class="card co-entry" data-k="${k}" ${openD.has(k) ? "open" : ""}><summary><b>${esc(fmt(k))}</b><span>${esc(String(d.diario).trim().slice(0, 80))}${String(d.diario).trim().length > 80 ? "…" : ""}</span></summary>
           <p class="diff" lang="es">${r ? diff(r.text, r.res.corrected) : esc(d.diario).replace(/\n/g, "<br>")}</p>
           ${r && (r.res.fixes || []).length ? `<h4 class="co-why">${tr("why_h")}</h4>${fixRows(r.res.fixes, "fixD-" + k, "diario", true)}` : ""}</details>`;
-      }).join("")}` : `<p class="hint co-none">${tr("d_none")}</p>`}
+      }).join("")}` : ""}
     </section>`;
   }
 

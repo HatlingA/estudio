@@ -13,7 +13,7 @@ window.Mistakes = (() => {
 
   const TXT = {
     en: {
-      title: "My mistakes", lede: "Everything you've missed, collected for you: Claude's corrections, your 5 verbs and your translations. You only ever see the right way to say it. Get each one right on two different days, then it comes back about a week later and again after a month, to make sure it sticks.",
+      title: "My mistakes",
       practice_n: "Practice {n} now", practice_1: "Practice 1 now", to_fix: "Still practicing", got: "Got it", none: "Nothing here yet. What you miss in your verbs, your translations and your writing shows up here by itself.",
       all_got: "Nothing to practice today. ¡Eso!", later: "Coming back later", back_on: "Comes back around {d}", back_tmw: "Comes back tomorrow", again_now: "Back to check it stuck", once: "Right once · one more day to go", missed: "Missed last time",
       r_blank: "Fill in the blank", r_es: "Say it in Spanish", r_en: "Say it in English", of: "{i} of {n}", your_fix: "Your answer", check: "Check", see: "Show me the answer", next: "Next", finish: "Finish",
@@ -24,7 +24,7 @@ window.Mistakes = (() => {
       s_verbs: "From My 5 verbs", s_trans: "From your translations",
     },
     es: {
-      title: "Mis errores", lede: "Todo lo que has fallado, ya juntado para ti: las correcciones de Claude, tus 5 verbos y tus traducciones. Siempre ves solo la forma correcta. Contéstalo bien en dos días distintos; luego vuelve como una semana después, y otra vez al mes, para que de verdad se te quede.",
+      title: "Mis errores",
       practice_n: "Practicar {n} ahora", practice_1: "Practicar 1 ahora", to_fix: "Por practicar", got: "Ya lo domino", none: "Todavía no hay nada. Lo que falles en tus verbos, tus traducciones y tu escritura aparece aquí solito.",
       all_got: "Hoy no hay nada que practicar. ¡Eso!", later: "Para después", back_on: "Vuelve como el {d}", back_tmw: "Vuelve mañana", again_now: "Vuelve para ver si se te quedó", once: "Bien una vez · falta otro día", missed: "Fallaste la última vez",
       r_blank: "Llena el espacio", r_es: "Dilo en español", r_en: "Dilo en inglés", of: "{i} de {n}", your_fix: "Tu respuesta", check: "Revisar", see: "Ver la respuesta", next: "Siguiente", finish: "Terminar",
@@ -202,7 +202,7 @@ window.Mistakes = (() => {
     const list = all(), todo = list.filter((m) => !m.got && !m.rest).sort((a, b) => b.t - a.t), rest = list.filter((m) => m.rest).sort((a, b) => b.fresh - a.fresh || dueAt(a) - dueAt(b)), got = list.filter((m) => m.got), n = Math.min(ROUND, todo.length);
     const fold = (k, l) => (l.length ? `<details class="card mi-got"><summary><h3>${tr(k)} <small>${l.length}</small></h3></summary><div class="lt-fixes">${l.map(row).join("")}</div></details>` : "");
     el.innerHTML = `<section class="page narrow mistakes">${back}<h1>${tr("title")}.</h1>
-      ${round ? roundHtml() : `<p class="lede">${list.length ? tr("lede") : tr("none")}</p>
+      ${round ? roundHtml() : `${list.length ? "" : `<p class="lede">${tr("none")}</p>`}
       ${n ? `<div class="mi-go"><button class="cta" data-mi="start">${tr(n === 1 ? "practice_1" : "practice_n", { n })}</button></div>` : list.length ? `<p class="banner">${tr("all_got")}</p>` : ""}
       ${fold("to_fix", todo)}${fold("later", rest)}${fold("got", got)}`}
     </section>`;

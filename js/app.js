@@ -499,7 +499,7 @@
     const kind = FREE[dow] || "translate", pw = planWeek(d), old = olderTopics(d).map((id) => `<b>${esc(shortEs(id))}</b>`);
     const why = pw.review && kind === "translate" ? ` ${t(pw.missed ? "review_missed" : "review_week")}` : "";
     const key = kind === "translate" && !old.length ? "fd_translate_new" : "fd_" + kind;
-    return { dow, kind, title: t("fk_" + kind), desc: t(key, { topic: esc(topicEs(pw.id)), old: old.join(` ${t("and")} `) }) + why, sheet: kind === "translate" ? pw.id : null };
+    return { dow, kind, title: t("fk_" + kind), topic: t("fd_topic", { topic: esc(topicEs(pw.id)) }) + why, desc: t(key, { topic: esc(topicEs(pw.id)), old: old.join(` ${t("and")} `) }) + why, sheet: kind === "translate" ? pw.id : null };
   }
   const todaysFocusDow = (k = dayKey()) => (S.days[k] && S.days[k].focusDay) || fromKey(k).getDay();
 
@@ -640,6 +640,7 @@
     document.body.classList.remove("afternoon");
     const m = $('meta[name="theme-color"]'); if (m) m.content = night ? "#142b36" : "#fff8ec";
   }
+  let helpKey = null; // which directions the "?" opens on this page (see js/help.js); none = no "?"
   function render() {
     keepAwake();
     document.documentElement.lang = S.lang;
@@ -655,6 +656,7 @@
     $$(".nav a.tab").forEach((a) => { a.textContent = t(nav[a.dataset.r]); a.classList.toggle("on", a.dataset.r === (page0 === "mistakes" ? "progress" : page0)); });
     $("#streak").textContent = t("streak_pill", { n: weekCount(), g: WEEK_GOAL });
     $("#lang").textContent = t("lang_toggle");
+    helpKey = { review: "cards", mistakes: "mistakes", progress: "progress", diario: "diario" }[r.page] || null;
     if (r.page === "review") renderReview();
     else if (r.page === "settings") renderSettings();
     else if (r.page === "mistakes") window.Mistakes.renderPage(app(), `<div class="pageback"><a class="iconbtn" href="${esc(backTo.mistakes || "#progress")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>`);
@@ -668,6 +670,7 @@
     else if (r.page === "home") renderHome();
     else if (r.page === "welcome") renderWelcome();
     else renderToday(r.a);
+    const hb = $("#helpbtn"); hb.hidden = !helpKey; hb.setAttribute("aria-label", window.Help.label(S.lang)); hb.title = window.Help.label(S.lang);
     window.Sound.setMuted(!!S.settings.mute);
     // Finished all four on another device (or before this page was open): celebrate once when you come to Home or Today.
     if ((r.page === "home" || r.page === "today") && !partyOn && allDone() && !getDay().party) setTimeout(celebrate, 300);
@@ -721,7 +724,7 @@
     const id = STEPS[idx], tm = timer(id), el = elapsedOf(tm), done = !!day.blocks[id];
     const running = !!tm.since, fi = focusInfo(todaysFocusDow());
     const heading = id === "focus" ? fi.title : stepName(id);
-    const lede = id === "focus" ? t("lede_focus") : t("lede_" + id);
+    helpKey = id === "focus" ? fi.kind : id;
     let cta;
     if (done) {
       const nxt = STEPS.findIndex((s) => !day.blocks[s]);
@@ -745,9 +748,8 @@
     app().innerHTML = `<section class="page center today">
       <div class="eyebrow">${esc(dateTxt)}</div>
       <h1>${t("step_n", { n: idx + 1 })} <span class="h-${id}">${esc(heading)}.</span></h1>
-      <p class="lede">${lede}</p>
       <div class="timer" ${done ? "" : `data-timer="${id}"`}>${done ? "✓" : fmtTime(blockDur(id) - el)}</div>
-      <div class="of ${paused ? "paused" : ""}">${done ? t("wk_done") : paused ? t("paused") : t("of_minutes", { n: minsOf(id) })}</div>
+      ${done || paused ? `<div class="of ${paused ? "paused" : ""}">${t(done ? "wk_done" : "paused")}</div>` : ""}
       <div class="controls">${done || el > 0 ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
       ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
       ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id === "reading" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
@@ -769,15 +771,14 @@
       <p class="hint">${t("recall_note")}</p></div>`;
   }
 
-  function paperNote(txt) { return txt ? `<p class="paper"><b>${t("by_hand")}</b> ${txt}</p>` : ""; }
   function stepPanel(id, fi) {
     const day = getDay();
     if (id === "cards") {
       const c = queueCounts();
-      return `<p class="big">${c.due + c.new > 0 ? t("cards_counts", c) : t("cards_none")}</p>${paperNote(t("paper_cards"))}
+      return `<p class="big">${c.due + c.new > 0 ? t("cards_counts", c) : t("cards_none")}</p>
         <p class="hint"><a href="#cards">${t("my_cards_link")}</a> · <a href="#settings">${t("settings_link")}</a></p>`;
     }
-    if (id === "reading") return readingBits() + paperNote(t("paper_reading"));
+    if (id === "reading") return readingBits();
     if (id === "verbs") {
       const vs = day.verbs || [];
       return `<div class="vsecs">
@@ -785,14 +786,14 @@
           <form class="verbs3" data-form="verbs">${[0, 1, 2, 3, 4].map((i) => `<div class="vin"><input name="v${i}" list="verb-list" value="${esc(vs[i] || "")}" placeholder="${t("verb_n", { n: i + 1 })}" autocomplete="off" autocapitalize="off">${verbNote(vs[i])}</div>`).join("")}</form>
           <datalist id="verb-list">${window.VERBS.list.map((v) => `<option value="${v.inf}">${esc(v.en)}</option>`).join("")}</datalist>
           <div class="vacts"><button class="pill" data-act="choose-verbs">${t("choose_for_me")}</button><a class="pill" href="#sheets/verbs${vs[0] ? "/" + encodeURIComponent(vs[0]) : ""}">${t("open_charts")}</a></div></section>
-        <section class="vsec"><h3><span>2</span>${t("qz_title")}</h3><p class="vhow">${t("qz_how")}</p>${window.Practice.blanksHtml()}</section>
+        <section class="vsec"><h3><span>2</span>${t("qz_title")}</h3>${window.Practice.blanksHtml()}</section>
       </div>`;
     }
     // focus: one thing each day
     const swapped = !fi.free && day.focusDay && day.focusDay !== new Date().getDay();
     const sec = (n, title, inner) => `<section class="vsec"><h3>${n ? `<span>${n}</span>` : ""}${title}</h3>${inner}</section>`;
     const sheet = fi.sheet ? `<div class="vacts"><a class="pill" href="#sheets/${fi.sheet}">${t("open_sheet")}</a></div>` : "";
-    const body = fi.kind === "translate" ? sec(0, t("fk_translate"), `<p class="assign">${fi.desc}</p>${sheet}${window.Practice.transHtml()}`)
+    const body = fi.kind === "translate" ? sec(0, t("fk_translate"), `<p class="assign">${fi.topic}</p>${sheet}${window.Practice.transHtml()}`)
       : fi.kind === "diario" ? window.Coach.diarioSteps(sec) : sec(0, t("fk_talk"), window.Coach.talkWeek());
     return `<div class="vsecs fsecs">${body}</div>
       <p class="hint flinks">${swapped ? `<a data-act="unswap">${t("unswap")}</a> · ` : ""}${fi.kind === "diario" ? `<a href="#diario/earlier">${t("diario_old")}</a> · ` : ""}<a href="#${fi.free ? "practice" : "week"}">${t(fi.free ? "practice_other" : "other_day")}</a></p>`;
@@ -1020,7 +1021,7 @@
                 : typeIt ? `<form class="typeform" data-form="typecard"><input name="a" lang="es" value="${esc(typedDraft)}" placeholder="${t("type_ph")}" aria-label="${t("type_hint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="cta">${t("type_check")}</button>
                   <p class="hint center"><a data-act="type-say">${t("type_say")}</a> · <a data-act="flip">${t("show_answer")}</a></p></form>`
                 : `<div class="controls"><button class="cta wide" data-act="flip">${t("show_answer")}</button></div>`}
-      <div class="row between foot"><span class="hint hide-mobile">${t("keys_hint")}</span><span class="hint"><a data-act="edit-current">${t("edit")}</a> · <a href="#cards">${t("my_cards_link")}</a> · <a href="#settings">${t("settings_link")}</a></span></div>
+      <div class="row between foot"><span></span><span class="hint"><a data-act="edit-current">${t("edit")}</a> · <a href="#cards">${t("my_cards_link")}</a> · <a href="#settings">${t("settings_link")}</a></span></div>
     </section>`;
   }
   // Older cards made from corrections start with what you got wrong: that part isn't shown any more.
@@ -1262,11 +1263,12 @@
   }
   function renderPractice(a) {
     if (FREE_KEYS.includes(a)) {
+      helpKey = a;
       const dow = Number(Object.keys(FREE).find((d) => FREE[d] === a)) || 0, id = dow ? "focus" : a;
       app().innerHTML = `<section class="page center today working">
         <div class="pageback"><a class="iconbtn" href="#practice" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>
         <h1><span class="h-${id}">${esc(freeName(a))}.</span></h1>
-        <p class="lede">${t(a === "reading" ? "practice_read" : "practice_counts")}</p>
+        ${a === "reading" ? `<p class="lede">${t("practice_read")}</p>` : ""}
         ${a === "reading" ? `<div class="controls"><button class="cta" data-act="log-time">${t("practice_log")}</button></div>` : ""}
         <div class="panel">${stepPanel(id, dow ? { ...focusInfo(dow), free: true } : { free: true })}</div></section>`;
       return;
@@ -1344,15 +1346,15 @@
       ${window.Mistakes.progressCard()}
       <div class="cards2">
         <div class="card"><div class="calhead"><h3>${esc(T().months[m - 1])} ${y}</h3><span>${ym > CAL_START ? `<a href="#progress/${prev}">‹</a>` : ""}${ym < thisYm ? `<a href="#progress/${next}">›</a>` : ""}</span></div>
-          <p class="sub">${t("cal_sub", { g: WEEK_GOAL })}</p><p class="mline"><b>${t("mo_line", { n: mo.days, g: mo.goal })}</b><span>${fmtHM(mo.ms)}</span></p>${bar(mo.days, mo.goal)}<div class="cal">${cal}</div>
+          <p class="mline"><b>${t("mo_line", { n: mo.days, g: mo.goal })}</b><span>${fmtHM(mo.ms)}</span></p>${bar(mo.days, mo.goal)}<div class="cal">${cal}</div>
           <div class="legend"><span><i class="full"></i>${t("legend_full")}</span><span><i class="cards"></i>${t("legend_cards")}</span><span><i class="missed"></i>${t("legend_missed")}</span></div></div>
-        <div class="pstack"><div class="card studytime"><h3>${t("st_title")}</h3><p class="sub">${t("st_sub")}</p>
+        <div class="pstack"><div class="card studytime"><h3>${t("st_title")}</h3>
           <div class="row"><span>${t("st_today")}</span><b>${fmtHM(studyMs(dayKey()))}</b></div>
           <div class="row"><span>${t("st_goal")}</span><b>${wkN} / ${WEEK_GOAL}</b></div>
           <div class="row"><span>${t("st_weeks", { g: WEEK_GOAL })}</span><b>${cur} <small>· ${t("best_so_far", { n: best })}</small></b></div>
           <div class="row"><span>${t("cards_learned")}</span><b>${learned} <small>· ${t("new_this_week", { n: newThisWeek })}</small></b></div>
           <div class="row"><span>${t("remembered")}</span><b>${thisRate == null ? "–" : thisRate + "%"} <small>· ${rateTrend}</small></b></div></div>
-        <div class="card months"><h3>${t("mo_title")}</h3><p class="sub">${t("mo_sub")}</p>${monthsSoFar().map((x) => `<a class="mrow" href="#progress/${x.ym}"><p class="mline"><b>${esc(x.name)} ${x.y}</b><span>${t("mo_row", { n: x.days, g: x.goal })} · ${fmtHM(x.ms)}</span></p>${bar(x.days, x.goal)}</a>`).join("")}</div></div>
+        <div class="card months"><h3>${t("mo_title")}</h3>${monthsSoFar().map((x) => `<a class="mrow" href="#progress/${x.ym}"><p class="mline"><b>${esc(x.name)} ${x.y}</b><span>${t("mo_row", { n: x.days, g: x.goal })} · ${fmtHM(x.ms)}</span></p>${bar(x.days, x.goal)}</a>`).join("")}</div></div>
       </div></div></section>`;
   }
 
@@ -1388,7 +1390,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101b" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1621,6 +1623,7 @@
     else if (act === "qa-pick") { const inp = $("#qa-in"); if (inp) inp.value = el.dataset.w; qaLookup(el.dataset.w, true); }
     else if (act === "qa-keep") qaManual(el.dataset.w);
     else if (act === "qa-add") qaAdd();
+    else if (act === "help" && helpKey) openModal(window.Help.html(helpKey, S.lang, { m: MIN_WORDS, g: WEEK_GOAL }), null, "help-card");
     else if (act === "vamos") vamos();
     else if (act === "signin") signInModal();
     else if (act === "save-frase") saveFrase();
@@ -1751,7 +1754,7 @@
   });
   // My 5 verbs and the focus of the day: working on the page (tapping, typing) starts the timer, or starts it again.
   // After a pause that came from leaving, just scrolling is enough. Buttons that aren't practice don't count.
-  const NOT_WORK = ["pause", "resume", "begin", "done", "undo", "minus", "plus", "timer-min", "timer-max", "mute", "sound", "stop-alarm", "skip-break", "party-close", "times", "unswap"]
+  const NOT_WORK = ["pause", "resume", "begin", "done", "undo", "minus", "plus", "timer-min", "timer-max", "mute", "sound", "stop-alarm", "skip-break", "party-close", "times", "help", "unswap"]
     .map((a) => `[data-act="${a}"]`).join(",") + ', a[href]:not([href^="#sheets"]), [data-close]';
   function autoStart(e) {
     if (document.hidden || breakState || partyOn || focusOn || runningStep()) return;
