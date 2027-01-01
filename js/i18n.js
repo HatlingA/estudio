@@ -26,7 +26,7 @@ window.I18N = {
    
     
     start_focus: "Start focus", start_cards: "Start flashcards", resume: "Resume", back_focus: "Back to focus", back_cards: "Back to flashcards",
-    mark_done: "Mark as done", undo: "Undo", pause: "Pause", 
+    mark_done: "Mark as done", pause: "Pause", 
     less_time: "5 minutes less", more_time: "5 minutes more",
     next_step: "Next: {name}", finish_day: "Finish the day",
     minutes_today: "{n} minutes today", change: "change", see_week: "See the whole week",
@@ -188,7 +188,7 @@ window.I18N = {
    
     
     start_focus: "Empezar", start_cards: "Empezar tarjetas", resume: "Seguir", back_focus: "Volver al enfoque", back_cards: "Volver a las tarjetas",
-    mark_done: "Marcar como hecho", undo: "Deshacer", pause: "Pausa", 
+    mark_done: "Marcar como hecho", pause: "Pausa", 
     less_time: "5 minutos menos", more_time: "5 minutos más",
     next_step: "Sigue: {name}", finish_day: "Terminar el día",
     minutes_today: "{n} minutos hoy", change: "cambiar", see_week: "Ver toda la semana",

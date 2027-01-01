@@ -756,7 +756,7 @@
       ${done || paused ? `<div class="of ${paused ? "paused" : ""}">${t(done ? "wk_done" : "paused")}</div>` : ""}
       <div class="controls">${done || el > 0 ? "" : `<button class="round" data-act="minus" data-id="${id}" aria-label="${t("less_time")}">−5</button>`}${cta}${done ? "" : `<button class="round" data-act="plus" data-id="${id}" aria-label="${t("more_time")}">+5</button>`}</div>
       ${done ? "" : `<div class="today-mute">${muteBtn("small")}</div>`}
-      ${done ? `<p class="hint"><a data-act="undo" data-id="${id}">${t("undo")}</a></p>` : running && id === "reading" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
+      ${running && !done && id === "reading" ? `<p class="hint"><a data-act="enter-focus">${t("back_focus")}</a></p>` : ""}
       <div class="panel">${stepPanel(id, fi)}</div>
       ${stepsRow}
     </section>`;
@@ -1398,7 +1398,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101e" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101f" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1623,7 +1623,6 @@
     else if (act === "minus" || act === "plus") { setMins(id, minsOf(id) + (act === "plus" ? 5 : -5)); save(); checkTimers(false); render(); }
     else if (act === "done") { if (elapsedOf(timer(id)) < blockDur(id)) return; setBlock(id, true); pauseTimer(id); save(); finishLive(id); }
     else if (act === "party-close") { partyOn = false; renderParty(); renderOverlays(); if (el.tagName !== "A") render(); }
-    else if (act === "undo") { setBlock(id, false); save(); render(); }
     else if (act === "skip-break") { breakState = null; window.Sound.alarmStop(); render(); }
     else if (act === "times") timesModal();
     else if (act === "save-word") quickAdd({ reading: true });
@@ -1762,7 +1761,7 @@
   });
   // My 5 verbs and the focus of the day: working on the page (tapping, typing) starts the timer, or starts it again.
   // After a pause that came from leaving, just scrolling is enough. Buttons that aren't practice don't count.
-  const NOT_WORK = ["pause", "resume", "begin", "done", "undo", "minus", "plus", "timer-min", "timer-max", "mute", "sound", "stop-alarm", "skip-break", "party-close", "times", "help", "unswap"]
+  const NOT_WORK = ["pause", "resume", "begin", "done", "minus", "plus", "timer-min", "timer-max", "mute", "sound", "stop-alarm", "skip-break", "party-close", "times", "help", "unswap"]
     .map((a) => `[data-act="${a}"]`).join(",") + ', a[href]:not([href^="#sheets"]), [data-close]';
   function autoStart(e) {
     if (document.hidden || breakState || partyOn || focusOn || runningStep()) return;
