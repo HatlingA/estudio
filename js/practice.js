@@ -6,20 +6,20 @@ window.Practice = (() => {
   const TXT = {
     en: {
       of: "{i} of {n}", check: "Check", next: "Next", finish: "Finish", ans: "Answer", your: "Your translation",
-      right: "¡Eso! That's it.", accent: "Yes! Just watch the accent: <b>{a}</b>", wrong: "Not quite.", wrong_is: "Not quite. It's <b>{a}</b>.", saved: "Saved in My mistakes, so it comes back later.",
+      right: "¡Eso! That's it.", accent: "Yes! Just watch the accent: <b>{a}</b>", wrong: "Correction:", saved: "Saved in <a class=\"mi-link\" href=\"#mistakes\">My Mistakes</a>, so it comes back later.",
       dunno: "I don't know, show me", b_none: "Pick your verbs above and the sentences show up here.", b_nodata: "These verbs don't have sentences yet. Try \"Choose for me\".",
-      b_extra: "One more with {v}, since you missed one", end: "¡Bien hecho!", end_n: "{n} of {m} right the first time.", b_more: "More sentences", b_seen: "You've now seen every sentence for these verbs, so some will repeat.",
+      end: "¡Bien hecho!", end_n: "{n} of {m} right the first time.", b_more: "More sentences", b_seen: "You've now seen every sentence for these verbs, so some will repeat.",
       to_es: "Say it in Spanish", to_en: "Say it in English", topic: "This week", older: "From an earlier week", checking: "Claude is checking…",
-      better: "A better way to say it", also: "Another good way", t_more: "Translate {n} more", t_mist: "{n} went to My mistakes. They'll come back later as practice.",
+      also: "Another good way", t_more: "Translate {n} more", t_mist: "{n} went to <a class=\"mi-link\" href=\"#mistakes\">My Mistakes</a>. They'll come back later as practice.",
       off: "Claude can't check this right now. Compare it with this answer:", self_ok: "Mine is right", self_no: "Mine is wrong", sheet: "Open the cheat sheet", ph_es: "En español…", ph_en: "In English…",
     },
     es: {
       of: "{i} de {n}", check: "Revisar", next: "Siguiente", finish: "Terminar", ans: "Respuesta", your: "Tu traducción",
-      right: "¡Eso!", accent: "¡Sí! Solo ojo con el acento: <b>{a}</b>", wrong: "No exactamente.", wrong_is: "No exactamente. Es <b>{a}</b>.", saved: "Queda en Mis errores y vuelve más adelante.",
+      right: "¡Eso!", accent: "¡Sí! Solo ojo con el acento: <b>{a}</b>", wrong: "Corrección:", saved: "Queda en <a class=\"mi-link\" href=\"#mistakes\">Mis errores</a> y vuelve más adelante.",
       dunno: "No sé, muéstrame", b_none: "Escoge tus verbos arriba y aquí aparecen las oraciones.", b_nodata: "Estos verbos todavía no tienen oraciones. Prueba \"Escoge por mí\".",
-      b_extra: "Otra con {v}, porque fallaste una", end: "¡Bien hecho!", end_n: "{n} de {m} bien a la primera.", b_more: "Más oraciones", b_seen: "Ya viste todas las oraciones de estos verbos, así que algunas se repiten.",
+      end: "¡Bien hecho!", end_n: "{n} de {m} bien a la primera.", b_more: "Más oraciones", b_seen: "Ya viste todas las oraciones de estos verbos, así que algunas se repiten.",
       to_es: "Dilo en español", to_en: "Dilo en inglés", topic: "Esta semana", older: "De una semana anterior", checking: "Claude está revisando…",
-      better: "Una mejor forma de decirlo", also: "Otra buena forma", t_more: "Traducir {n} más", t_mist: "{n} quedaron en Mis errores. Vuelven más adelante como práctica.",
+      also: "Otra buena forma", t_more: "Traducir {n} más", t_mist: "{n} quedaron en <a class=\"mi-link\" href=\"#mistakes\">Mis errores</a>. Vuelven más adelante como práctica.",
       off: "Claude no puede revisar esto ahorita. Compáralo con esta respuesta:", self_ok: "La mía está bien", self_no: "La mía está mal", sheet: "Abrir el acordeón", ph_es: "En español…", ph_en: "En inglés…",
     },
   };
@@ -71,10 +71,13 @@ window.Practice = (() => {
       ${st.res.includes("no") ? `<p class="hint">${tr("saved")}</p>` : ""}<button class="btn" data-pr="b-more">${tr("b_more")}</button></div></div>`;
     const q = parse(st.q[st.i]), done = bRes && bRes.k === st.q[st.i];
     const bad = done && bRes.st.includes("no"), acc = done && !bad && bRes.st.includes("accent");
-    const box = (b, i) => done ? `<b class="bl ${bRes.st[i]}">${esc(b.a)}</b>` : `<span class="blw"><input class="qz-in" name="b${i}" lang="es" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${esc(b.inf)}"><small>${esc(b.inf)}${b.tk === "ger" ? "" : ` (${esc(who(b))})`} · ${esc(api.tenseName(b.tk))}</small></span>`;
-    return `<div class="quiz">${bar(st.i, st.q.length)}${st.i >= st.n ? `<p class="qz-tag">${tr("b_extra", { v: esc(q.inf) })}</p>` : ""}
+    const tag = (b) => `${esc(b.inf)}${b.tk === "ger" ? "" : ` (${esc(who(b))})`} · ${esc(api.tenseName(b.tk))}`;
+    // what you typed stays in the sentence; what was right, its tense and why go underneath
+    const fix = (b) => `<div class="bl-fix"><p>${tr("wrong")} <b lang="es">${esc(b.a)}</b></p><small>${tag(b)}</small><p class="why">${esc(window.VERBS.explain(b.inf, b.tk, b.p, api.S().lang))}</p></div>`;
+    const box = (b, i) => done ? `<b class="bl ${bRes.st[i]}">${esc(bRes.a[i]) || "&nbsp;".repeat(7)}</b>` : `<span class="blw"><input class="qz-in" name="b${i}" lang="es" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="${esc(b.inf)}"><small>${tag(b)}</small></span>`;
+    return `<div class="quiz">${bar(st.i, st.q.length)}
       <form class="qz-q" data-pr-form="blanks"><p class="qz-s bl-s" lang="es">${fill(q, box)}</p>
-      ${done ? `<p class="bl-en">${esc(q.en)}</p>${bad ? `<p class="qz-fb no" role="status">${tr("wrong_is", { a: esc(q.blanks.filter((_, i) => bRes.st[i] === "no").map((b) => b.a).join(", ")) })}</p>`
+      ${done ? `<p class="bl-en">${esc(q.en)}</p>${bad ? `<div class="bl-fixes" role="status">${q.blanks.filter((_, i) => bRes.st[i] === "no").map(fix).join("")}</div>`
         : `<p class="qz-fb ${acc ? "almost" : "ok"}" role="status">${acc ? tr("accent", { a: esc(q.blanks.filter((_, i) => bRes.st[i] === "accent").map((b) => b.a).join(", ")) }) : tr("right")}</p>`}` : ""}
       <div class="row">${done ? `<button type="button" class="cta" data-pr="b-next">${tr(st.i + 1 < st.q.length ? "next" : "finish")} →</button>` : `<button class="cta">${tr("check")}</button><a class="hint" data-pr="b-dunno">${tr("dunno")}</a>`}</div></form></div>`;
   }
@@ -118,7 +121,7 @@ window.Practice = (() => {
     let fb = "";
     if (self) fb = `<div class="tr-out"><p>${tr("off")}</p><p class="tr-good">${esc(model)}</p><div class="row"><button type="button" class="btn" data-pr="t-ok">${tr("self_ok")}</button><button type="button" class="btn" data-pr="t-no">${tr("self_no")}</button></div></div>`;
     else if (done) fb = `<div class="tr-out ${tRes.st === "no" ? "no" : "ok"}" role="status"><b>${tRes.st === "no" ? tr("wrong") : tRes.st === "accent" ? tr("accent", { a: esc(tRes.right) }) : tr("right")}</b>
-        ${tRes.st === "no" ? `<small>${tr("better")}</small><p class="tr-good">${esc(tRes.right)}</p>${tRes.why ? `<p class="tr-why">${esc(tRes.why)}</p>` : ""}` : compare(tRes.a, model) === "no" ? `<small>${tr("also")}</small><p class="tr-good">${esc(model)}</p>` : ""}</div>
+        ${tRes.st === "no" ? `<p class="tr-good">${esc(tRes.right)}</p>${tRes.why ? `<p class="tr-why">${esc(tRes.why)}</p>` : ""}` : compare(tRes.a, model) === "no" ? `<small>${tr("also")}</small><p class="tr-good">${esc(model)}</p>` : ""}</div>
       <button type="button" class="cta" data-pr="t-next">${tr(st.i + 1 < st.q.length ? "next" : "finish")} →</button>`;
     return `<div class="quiz trans">${bar(st.i, st.q.length)}<p class="qz-tag">${tr(toEn ? "to_en" : "to_es")} · ${tr(p.id === id ? "topic" : "older")}</p>
       <p class="tr-q" lang="${toEn ? "es" : "en"}">${esc(toEn ? p.all[0] : p.en)}</p>

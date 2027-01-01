@@ -17,13 +17,13 @@
       verbs: ["My 5 verbs", [
         ["Pick five verbs,", "or tap Choose for me."],
         ["Fill in the blanks.", "Under each one you'll see the verb, the person and the tense. Some sentences need two verbs."],
-        ["If you miss one,", "you get an extra sentence with that verb, and it goes into My mistakes."],
+        ["If you miss one,", "you get an extra sentence with that verb, and it goes into {mm}."],
         ["The timer", "runs while you work. It pauses when you leave and starts again when you tap or type."]]],
       translate: ["Translate sentences", [
         ["12 sentences:", "most go into Spanish and a few into English. Check the label above each one."],
         ["Mostly this week's topic,", "with a few from earlier weeks so you don't forget them."],
         ["Claude checks each one", "as you go. There's often more than one right answer."],
-        ["What you miss", "goes into My mistakes by itself."],
+        ["What you miss", "goes into {mm} by itself."],
         ["The timer", "runs while you work. It pauses when you leave and starts again when you tap or type."]]],
       diario: ["Diario", [
         ["First, by hand.", "Write 3 to 5 sentences in your notebook, about your day or anything you like."],
@@ -33,7 +33,7 @@
         ["One conversation a week:", "tell a story, or talk about your week. A new one opens every Monday."],
         ["Claude starts.", "Answer out loud, like you're talking to a friend. You can type too."],
         ["When you're ready,", "tap \u201cI'm done\u201d to see your corrections. The button shows up after two answers."]]],
-      mistakes: ["My mistakes", [
+      mistakes: ["My Mistakes", [
         ["It fills itself in", "with what you miss in your verbs, your translations and your writing."],
         ["You only see the right way", "to say it, never the wrong one."],
         ["Get each one right on two different days.", "It comes back about a week later, and again after a month, to make sure it sticks."]]],
@@ -58,13 +58,13 @@
       verbs: ["Mis 5 verbos", [
         ["Escoge cinco verbos,", "o toca Escoge por mí."],
         ["Llena los espacios.", "Debajo de cada uno ves el verbo, la persona y el tiempo. Algunas oraciones llevan dos verbos."],
-        ["Si fallas una,", "te toca una oración extra con ese verbo, y se guarda en Mis errores."],
+        ["Si fallas una,", "te toca una oración extra con ese verbo, y se guarda en {mm}."],
         ["El temporizador", "corre mientras trabajas. Se pausa si sales y sigue cuando tocas o escribes."]]],
       translate: ["Traducir oraciones", [
         ["12 oraciones:", "la mayoría al español y unas cuantas al inglés. Fíjate en la etiqueta de arriba."],
         ["Casi todas son del tema de la semana,", "con algunas de semanas anteriores para que no se te olviden."],
         ["Claude revisa cada una", "sobre la marcha. Muchas veces hay más de una respuesta correcta."],
-        ["Lo que fallas", "se guarda solo en Mis errores."],
+        ["Lo que fallas", "se guarda solo en {mm}."],
         ["El temporizador", "corre mientras trabajas. Se pausa si sales y sigue cuando tocas o escribes."]]],
       diario: ["Diario", [
         ["Primero, a mano.", "Escribe de 3 a 5 oraciones en tu cuaderno, sobre tu día o lo que quieras."],
@@ -90,7 +90,7 @@
     has: (k) => !!H.en[k],
     label: (lang) => L(lang).open,
     html(k, lang, vars) {
-      const [title, lines] = L(lang)[k], fill = (s) => s.replace(/\{(\w+)\}/g, (_, v) => vars[v]);
+      const [title, lines] = L(lang)[k], fill = (s) => s.replace(/\{(\w+)\}/g, (_, v) => v === "mm" ? `<a class="mi-link" href="#mistakes" data-close>${L(lang).mistakes[0]}</a>` : vars[v]);
       return `<h2>${title}</h2><ul class="help-list">${lines.map(([b, x]) => `<li><b>${b}</b> ${fill(x)}</li>`).join("")}</ul><button class="cta help-ok" data-close>${L(lang).got}</button>`;
     },
   };

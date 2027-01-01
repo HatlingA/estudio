@@ -156,8 +156,50 @@
   }
   const VERBS = LIST.map((v) => {
     const forms = conjugate(v);
-    return { inf: v[0], en: v[1], forms, ...commands(v[0], forms), noCmd: NO_CMD.has(v[0]) };
+    return { inf: v[0], en: v[1], forms, o: v[2], ...commands(v[0], forms), noCmd: NO_CMD.has(v[0]) };
   });
+  // Why a form is what it is, in one short line, for corrections: regular or irregular, and how it's built.
+  // Irregular = different from what the plain rule gives.
+  const WHY = {
+    en: {
+      reg: "Regular: {st}- + -{e}.", whole: "Regular: {v} + -{e}.", list: "Irregular: {l}.", yo: "Irregular with yo. It's one to memorize.", sub1: "Regular: -{t} verbs switch to {w}, so {st}- + -{e}.", stem: "Irregular: the stem is {st}-.",
+      chg: "Irregular: the {x} changes to {y}.", nos: "Regular with nosotros: the {x} doesn't change.", fromyo: "Irregular: it comes from yo {y}.", spell: "Spelling change: {x} becomes {y}.",
+      isub: "Regular: take {r}, drop -ron, add -{e}.", isubx: "Irregular, because it comes from {r}: drop -ron, add -{e}.", part: "{h} (haber) + {p}.", partx: "{h} (haber) + {p}, an irregular participle.", parta: "{h} (haber) + {p}, with an accent.",
+      tu: "Irregular with tú. It's one to memorize.", mem: "Irregular. It's one to memorize.", el: "Same as the él / ella form of the present.", sub: "Same as the present subjunctive.", ger: "Irregular: the {x} changes to {y}.",
+    },
+    es: {
+      reg: "Regular: {st}- + -{e}.", whole: "Regular: {v} + -{e}.", list: "Irregular: {l}.", yo: "Irregular con yo. Hay que memorizarla.", sub1: "Regular: los verbos en -{t} cambian a la {w}, así que {st}- + -{e}.", stem: "Irregular: la raíz es {st}-.",
+      chg: "Irregular: la {x} cambia a {y}.", nos: "Regular con nosotros: la {x} no cambia.", fromyo: "Irregular: viene de yo {y}.", spell: "Cambio de ortografía: {x} pasa a {y}.",
+      isub: "Regular: toma {r}, quita -ron y agrega -{e}.", isubx: "Irregular, porque viene de {r}: quita -ron y agrega -{e}.", part: "{h} (haber) + {p}.", partx: "{h} (haber) + {p}, un participio irregular.", parta: "{h} (haber) + {p}, con acento.",
+      tu: "Irregular con tú. Hay que memorizarla.", mem: "Irregular. Hay que memorizarla.", el: "Igual que la forma de él / ella en presente.", sub: "Igual que el presente de subjuntivo.", ger: "Irregular: la {x} cambia a {y}.",
+    },
+  };
+  function explain(inf, tk, p, lang) {
+    const V = VERBS.find((v) => v.inf === inf), o = V.o, f = V.forms, reg = conjugate([inf, "", {}]), type = strip(inf).slice(-2), stem = inf.slice(0, -2);
+    const say = (k, v = {}) => WHY[lang === "es" ? "es" : "en"][k].replace(/\{(\w+)\}/g, (_, x) => v[x]);
+    const from = o.sc === "ue" ? (inf === "jugar" ? "u" : "o") : "e";
+    const turned = (form) => (form.startsWith(change(stem, o.sc).slice(0, -1)) ? o.sc : from === "e" ? "i" : "u"); // what the vowel became in this form
+    const spelled = (form) => { const q = stem.slice(-1), now = { c: "qu", g: "gu", z: "c" }[q]; return now && type === "ar" && /[eé]/.test(form.slice(stem.length - 1).replace(/^.*?(?=qu|gu|c)/, "").slice(now.length, now.length + 1)) ? " " + say("spell", { x: q, y: now }) : ""; };
+    const list = (t) => say("list", { l: f[t].join(", ") });
+    const simple = (t) => {
+      const a = f[t][p], e = (END[type][t] || (t === "fut" ? FUT : COND))[p];
+      if (t === "fut" || t === "cond") return o.fut ? say("stem", { st: o.fut }) : say("whole", { v: strip(inf), e });
+      if (a === reg[t][p]) { const nos = p === 3 && o.sc && type !== "ir" && (t === "pres" || t === "subj") || (p === 3 && o.sc && t === "pres"); return (nos ? say("nos", { x: from }) : t === "subj" ? say("sub1", { t: type, w: type === "ar" ? "e" : "a", st: stem, e }) : say("reg", { st: stem, e })) + ((t === "pret" && p === 0) || t === "subj" ? spelled(a) : ""); }
+      if (o.over && o.over[t]) return list(t);
+      if (t === "pres" && p === 0 && o.yo) return inf.endsWith("seguir") ? say("chg", { x: "e", y: "i" }) : say("yo");
+      if (t === "pret" && o.pret) return say("stem", { st: o.pret });
+      if (t === "subj" && o.yo) return say("fromyo", { y: o.yo });
+      return say("chg", { x: from, y: turned(a) }) + (t === "subj" ? spelled(a) : "");
+    };
+    if (["pres", "pret", "imp", "fut", "cond", "subj"].includes(tk)) return simple(tk);
+    if (tk === "isub") return say(f.isub[p] === reg.isub[p] ? "isub" : "isubx", { r: f.pret[4], e: ["ra", "ras", "ra", "ramos", "ran"][p] });
+    if (tk === "ger") return f.ger === stem + (type === "ar" ? "ando" : "iendo") ? say("reg", { st: stem, e: type === "ar" ? "ando" : "iendo" }) : inf === "ir" ? say("mem") : /yendo$/.test(f.ger) ? say("ger", { x: "i", y: "y" }) : say("ger", { x: from, y: from === "e" ? "i" : "u" });
+    if (tk === "cmd" && p === 0) { if (TU_CMD[inf]) return say("tu"); p = 2; return say("el") + (f.pres[2] !== reg.pres[2] ? " " + simple("pres") : ""); }
+    if (tk === "cmd" && p === 2 && inf === "ir") return say("mem");
+    if (tk === "cmd" || tk === "neg") { p = [1, 2, 3, 4][p]; return say("sub") + (f.subj[p] !== reg.subj[p] ? " " + simple("subj") : ""); }
+    const [h] = f[tk][p].split(" "); // he comido, había comido…
+    return say(f.part === reg.part ? "part" : strip(f.part) === strip(reg.part) ? "parta" : "partx", { h, p: f.part });
+  }
   // look up a typed form: "tuve" → tener, preterite, yo
   const index = new Map();
   for (const v of VERBS) for (const t of TENSES) v.forms[t].forEach((f, p) => {
@@ -167,5 +209,5 @@
     const k = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
     return index.get(k) || index.get(strip(k)) || [];
   }
-  window.VERBS = { list: VERBS, PERSONS, TENSES, CMD_PERSONS, lookup, find: (inf) => VERBS.find((v) => strip(v.inf) === strip(String(inf || "").trim().toLowerCase())) };
+  window.VERBS = { list: VERBS, PERSONS, TENSES, CMD_PERSONS, lookup, explain, find: (inf) => VERBS.find((v) => strip(v.inf) === strip(String(inf || "").trim().toLowerCase())) };
 })();

@@ -13,14 +13,14 @@ window.Mistakes = (() => {
 
   const TXT = {
     en: {
-      title: "My mistakes",
+      title: "My Mistakes",
       practice_n: "Practice {n} now", practice_1: "Practice 1 now", to_fix: "Still practicing", got: "Got it", none: "Nothing here yet. What you miss in your verbs, your translations and your writing shows up here by itself.",
       all_got: "Nothing to practice today. ¡Eso!", later: "Coming back later", back_on: "Comes back around {d}", back_tmw: "Comes back tomorrow", again_now: "Back to check it stuck", once: "Right once · one more day to go", missed: "Missed last time",
       r_blank: "Fill in the blank", r_es: "Say it in Spanish", r_en: "Say it in English", of: "{i} of {n}", your_fix: "Your answer", check: "Check", see: "Show me the answer", next: "Next", finish: "Finish",
       right: "¡Eso! That's it.", accent: "Yes! Just watch the accents: <b>{a}</b>", no: "Not quite. Try again, or see the answer.", ans: "The answer is <b>{a}</b>", mine_ok: "Mine means the same, count it as right",
       proof: "You used to miss this one. You've now gotten it right on {n} different days.",
       end: "¡Bien hecho!", end_score: "You got {n} of {m} right on your own.", again: "Practice more", back: "See the whole list", stop: "Stop practicing",
-      p_title: "My mistakes", p_sub: "{n} to practice now · {r} coming back later · {g} got it", p_none: "What you miss will collect here by itself.", p_btn: "Practice my mistakes", see_all: "See my mistakes",
+      p_title: "My Mistakes", p_sub: "{n} to practice now · {r} coming back later · {g} got it", p_none: "What you miss will collect here by itself.", p_btn: "Practice My Mistakes", see_all: "See My Mistakes",
       s_verbs: "From My 5 verbs", s_trans: "From your translations",
     },
     es: {
