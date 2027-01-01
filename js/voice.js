@@ -26,9 +26,11 @@
   let speaking = null; // kept here so the browser doesn't drop it halfway through
   function say(text, saved) {
     const v = window.speechSynthesis && best(saved); if (!v) return false;
-    speechSynthesis.cancel();
+    const busy = speechSynthesis.speaking || speechSynthesis.pending; if (busy) speechSynthesis.cancel();
     speaking = new SpeechSynthesisUtterance(text); speaking.voice = v; speaking.lang = v.lang; speaking.rate = 0.95;
-    speechSynthesis.speak(speaking); return true;
+    const go = () => { speechSynthesis.resume(); speechSynthesis.speak(speaking); };
+    if (busy) setTimeout(go, 80); else go(); // some browsers drop a sentence that starts right after another is cut off
+    return true;
   }
   const hush = () => { if (window.speechSynthesis) speechSynthesis.cancel(); };
   window.EstudioVoice = { list, best, quality, say, hush };

@@ -7,9 +7,9 @@
   const NEW_PER_DAY = 10, MORE_NEW = 5;
   const MIN_WORDS = 5;
   const STEPS = ["cards", "reading", "verbs", "focus"];
-  const DEFAULT_MINS = { cards: 15, reading: 15, verbs: 10, focus: 20 };
+  const DEFAULT_MINS = { cards: 20, reading: 15, verbs: 10, focus: 20, talk: 15 }; // talk: step 4 on the day you talk (Friday)
   const CREDIT_MS = 5 * 60 * 1000, WEEK_GOAL = 5; // 5 minutes of any study counts as a study day; the goal is 5 days a week
-  const PRESETS = { 30: { cards: 10, reading: 10, verbs: 5, focus: 5 }, 60: DEFAULT_MINS, 90: { cards: 20, reading: 25, verbs: 10, focus: 35 }, 120: { cards: 25, reading: 35, verbs: 15, focus: 45 } };
+  const PRESETS = { 30: { cards: 10, reading: 10, verbs: 5, focus: 5 }, 60: { cards: 15, reading: 15, verbs: 10, focus: 20 }, 90: { cards: 20, reading: 25, verbs: 10, focus: 35 }, 120: { cards: 25, reading: 35, verbs: 15, focus: 45 } };
   const CAL_START = "2026-12";
   const BREAK_MS = 5 * 60 * 1000;
   const $ = (sel, el = document) => el.querySelector(sel);
@@ -42,7 +42,7 @@
     return upgrade(s);
   }
   function upgrade(s) {
-    s.settings = s.settings || { mins: { ...DEFAULT_MINS }, m60: true, sound: "stream", at: 0 };
+    s.settings = s.settings || { mins: { ...DEFAULT_MINS }, m60: true, m65: true, sound: "stream", at: 0 };
     // Rain, white and green noise were retired: they become the stream.
     if (["rain", "white", "green"].includes(s.settings.sound)) s.settings.sound = "stream";
     // The plants were retired in December 2026: nothing about them is kept.
@@ -88,10 +88,13 @@
   function setBlock(id, on) {
     const d = getDay(); d.blocks[id] = on; d.bupd = Date.now(); (d.bat = d.bat || {})[id] = d.bupd;
   }
-  const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || S.settings.mins)[id] ?? DEFAULT_MINS[id];
+  const usualMins = (id) => S.settings.mins[id] ?? DEFAULT_MINS[id];
+  const talkDay = (k = dayKey()) => FREE[todaysFocusDow(k)] === "talk";
+  const minsOf = (id, k = dayKey()) => ((S.days[k] && S.days[k].mins) || {})[id] ?? usualMins(id === "focus" && talkDay(k) ? "talk" : id);
+  const dayMins = () => Object.fromEntries(STEPS.map((s) => [s, minsOf(s)]));
   const totalMins = (k) => STEPS.reduce((n, id) => n + minsOf(id, k), 0);
   function setMins(id, m) {
-    const d = getDay(), cur = { ...(d.mins || S.settings.mins) };
+    const cur = dayMins();
     cur[id] = Math.max(5, Math.min(120, m));
     setField(dayKey(), "mins", cur);
   }
@@ -560,7 +563,8 @@
   // Cards without an example sentence get one from Claude (the "lookup" function), a few at a time,
   // in the background. Each card is asked about once; if something goes wrong it tries again a day later.
   let filling = false, fillTimer = null;
-  const needsExample = (c) => !c.starter && !(c.examples || []).length && !c.exSkip && !(c.exTry && Date.now() - c.exTry < DAY);
+  const isFix = (c) => c.tag === "fixes" && !!noWrong(c.note).trim();
+  const needsExample = (c) => !c.starter && !isFix(c) && !(c.examples || []).length && !c.exSkip && !(c.exTry && Date.now() - c.exTry < DAY);
   function scheduleExamples(ms = 3000) { clearTimeout(fillTimer); fillTimer = setTimeout(fillExamples, ms); }
   async function fillExamples() {
     if (filling || !window.EstudioSync || !window.EstudioSync.lookup) return;
@@ -951,7 +955,7 @@
       <input name="ex" placeholder="${t("f_ex")}" autocomplete="off"><div class="row"><button class="cta">${t("save")}</button><span class="hint">${t("saved_n", { n: getDay().chunks || 0, m: MIN_WORDS })}</span></div></form>`);
   }
   function timesModal() {
-    const cur = { ...(getDay().mins || S.settings.mins) };
+    const cur = dayMins();
     const body = () => `<h3>${t("times_title")}</h3><p class="sub">${t("times_help")}</p>
       <div class="presets">${Object.keys(PRESETS).map((p) => `<button class="pill ${STEPS.every((s) => PRESETS[p][s] === cur[s]) ? "on" : ""}" data-preset="${p}">${p} ${t("min")}</button>`).join("")}</div>
       <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(s === "focus" ? focusInfo(todaysFocusDow()).title : stepName(s))}</span><span class="stepper"><button data-adj="${s}" data-d="-5">−</button><b>${cur[s]}</b><button data-adj="${s}" data-d="5">+</button></span></div>`).join("")}</div>
@@ -965,7 +969,7 @@
         if (a) cur[a.dataset.adj] = Math.max(5, Math.min(120, cur[a.dataset.adj] + Number(a.dataset.d)));
         if (sv) {
           setField(dayKey(), "mins", { ...cur });
-          if ($("#make-usual").checked) { S.settings.mins = { ...cur }; S.settings.at = Date.now(); }
+          if ($("#make-usual").checked) { const { focus, ...rest } = cur; S.settings.mins = { ...S.settings.mins, ...rest, [talkDay() ? "talk" : "focus"]: focus }; S.settings.at = Date.now(); }
           save(); closeModal(); render(); return;
         }
         if (p || a) { const usual = $("#make-usual").checked; m.querySelector(".sheet").innerHTML = `<button class="x" data-close>×</button>` + body(); $("#make-usual").checked = usual; }
@@ -1015,7 +1019,7 @@
       <div class="flash ${flipped ? "flipped" : typeIt ? "typing" : ""}" ${flipped || typeIt ? "" : `data-act="flip"`}>
         <p class="tag">${esc(c.from ? window.Coach.fromLabel(c.from) || topicName(c.tag) : topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
         <p class="front">${esc(c.en)}</p>
-        ${flipped ? `<div class="back">${typedRes ? `<p class="typed ${typedRes.st}">${typedRes.st === "ok" ? t("type_ok") : typedRes.st === "accent" ? t("qz_accent", { a: esc(c.es) }) : t("type_no", { w: esc(typedRes.a) })}</p>` : ""}<p class="es" lang="es">${esc(c.es)} ${listen("word")}</p>${shownExample ? `<p class="example" lang="es">${esc(shownExample)} ${listen("ex")}</p>` : ""}${c.note || c.where ? `<p class="hint">${esc([noWrong(c.note), c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t(typeIt ? "type_hint" : "say_it")}</p>`}
+        ${flipped ? `<div class="back">${typedRes ? `<p class="typed ${typedRes.st}">${typedRes.st === "ok" ? t("type_ok") : typedRes.st === "accent" ? t("qz_accent", { a: esc(c.es) }) : t("type_no", { w: esc(typedRes.a) })}</p>` : ""}<p class="es" lang="es">${esc(c.es)} ${listen("word")}</p>${shownExample ? `<p class="example" lang="es">${esc(shownExample)} ${listen("ex")}</p>` : isFix(c) ? `<p class="example tip">${esc(noWrong(c.note))}</p>` : ""}${(c.note && !isFix(c)) || c.where ? `<p class="hint">${esc([isFix(c) ? "" : noWrong(c.note), c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t(typeIt ? "type_hint" : "say_it")}</p>`}
       </div>
       ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}${practice ? "" : `<small>${comesBack(planFor(c)[i + 1])}</small>`}</button>`).join("")}</div>`
                 : typeIt ? `<form class="typeform" data-form="typecard"><input name="a" lang="es" value="${esc(typedDraft)}" placeholder="${t("type_ph")}" aria-label="${t("type_hint")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="cta">${t("type_check")}</button>
@@ -1030,7 +1034,7 @@
   function pickExample() {
     cardShownAt = Date.now(); typedDraft = ""; typedRes = null; plan = null;
     typeIt = !!current && canType(current) && Math.random() < TYPE_ODDS;
-    if (!current) { shownExample = ""; return; }
+    if (!current || isFix(current)) { shownExample = ""; return; } // a correction shows its tip instead of an example
     const ex = current.examples || [];
     shownExample = ex.length ? ex[Math.floor(Math.random() * ex.length)] : "";
   }
@@ -1123,7 +1127,7 @@
       <div class="pageback"><a class="iconbtn" href="${esc(settingsFrom || "#home")}" aria-label="${t("back_plain")}" title="${t("back_plain")}">${ICON.back}</a></div>
       <div class="center"><h1>${t("settings_page")}</h1></div>
       <div class="card"><h3>${t("settings_title")}</h3><p class="sub">${t("settings_help")}</p>
-        <div class="tlist">${STEPS.map((s) => `<div class="trow"><span>${esc(stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${S.settings.mins[s]}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
+        <div class="tlist">${[...STEPS, "talk"].map((s) => `<div class="trow"><span>${esc(s === "talk" ? t("fk_talk") : stepName(s))}</span><span class="stepper"><button data-act="usual" data-id="${s}" data-d="-5">−</button><b>${usualMins(s)}</b><button data-act="usual" data-id="${s}" data-d="5">+</button></span></div>`).join("")}</div>
         <div class="trow"><span>${t("your_name")}</span><a data-act="set-name">${esc(S.settings.name || t("add_name"))}</a></div>
         <div class="trow"><span>${t("voice_row")}</span><a data-act="voice">${esc(voiceLabel())}</a></div>
         <div class="trow"><span>${t("sound_default")}</span><select id="snd">${window.Sound.KINDS.map((k) => `<option value="${k}" ${S.settings.sound === k ? "selected" : ""}>${t("snd_" + k)}</option>`).join("")}</select></div>
@@ -1362,8 +1366,12 @@
   const tidyCards = () => window.Tidy.run(S, cardKey);
   // December 2026: the weekday goes to 60 minutes. Applied once, after a sync, so it can't overwrite newer settings.
   function shorterDays() {
-    if (S.settings.m60) return false;
-    S.settings.mins = { ...DEFAULT_MINS }; S.settings.m60 = true; S.settings.at = Date.now(); return true;
+    if (S.settings.m65) return false;
+    // January 2027: flashcards 20 and the conversation 15. A day you've already started keeps the times it started with.
+    const d = S.days[dayKey()], old = S.settings.mins;
+    if (d && !d.mins && (Object.values(d.blocks || {}).some(Boolean) || Object.values(d.timers || {}).some((x) => x && (x.since || x.elapsed)))) setField(dayKey(), "mins", Object.fromEntries(STEPS.map((s) => [s, old[s] ?? DEFAULT_MINS[s]])));
+    S.settings.mins = S.settings.m60 ? { ...old, cards: 20, talk: 15 } : { ...DEFAULT_MINS };
+    S.settings.m60 = S.settings.m65 = true; S.settings.at = Date.now(); return true;
   }
   // At opening, wait for a fresh sync first, so an old copy on this device can't overwrite newer progress.
   function tidyAfterSync() {
@@ -1390,7 +1398,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101c" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101d" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1636,7 +1644,7 @@
     else if (act === "chart") chartModal(el.dataset.v);
     else if (act === "swap") { setField(dayKey(), "focusDay", Number(el.dataset.dow)); save(); location.hash = "#today/4"; }
     else if (act === "unswap") { setField(dayKey(), "focusDay", 0); save(); render(); }
-    else if (act === "usual") { S.settings.mins[id] = Math.max(5, Math.min(120, S.settings.mins[id] + Number(el.dataset.d))); S.settings.at = Date.now(); save(); render(); }
+    else if (act === "usual") { S.settings.mins[id] = Math.max(5, Math.min(120, usualMins(id) + Number(el.dataset.d))); S.settings.at = Date.now(); save(); render(); }
     else if (act === "flip") flip();
     else if (act === "type-say") { typeIt = false; render(); }
     else if (act === "listen") { if (current && !window.EstudioVoice.say(sayable(el.dataset.w === "ex" ? shownExample : current.es), S.settings.voice)) toast(t("voice_none")); }

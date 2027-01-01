@@ -11,7 +11,7 @@ window.Coach = (() => {
       
       talk_start: "Start talking with Claude",
       claude: "Claude", you: "You",
-      play: "Play again", show_en: "Show English", hide_en: "Hide English",
+      play: "Play", no_voice: "This device doesn't have a Spanish voice yet. You can add one in your device's settings.", show_en: "Show English", hide_en: "Hide English",
       mic_tap: "Tap and speak", mic_on: "Listening… tap when you're done", type_link: "Type instead", speak_link: "Speak instead",
       dict_ph: "Tap Talk and speak, or type here…", mic_talk: "Talk", mic_pause: "Stop mic",
       dict_hint: "Tap Talk and speak. Your words appear in the box, and you can tap in to fix or type anything. Nothing sends until you tap Send.",
@@ -21,7 +21,7 @@ window.Coach = (() => {
       mic_blocked: "The microphone is blocked. Allow it in your browser's settings, or type instead.",
       finish: "I'm done, show my corrections", reading_talk: "Claude is reading your conversation…",
       need_more: "Say a little more first: at least two answers.",
-      nice: "Nice work.", fixes_n: "{n} things to fix", fixes_1: "1 thing to fix", no_fixes: "No mistakes worth fixing. ¡Excelente!", did_well: "What you did well",
+      nice: "Nice work.", fixes_n: "{n} things to fix", fixes_1: "1 thing to fix", no_fixes: "No mistakes worth fixing. ¡Excelente!", did_well: "What you did well", areas_h: "What to work on", areas_btn: "Show what to work on", areas_none: "That didn't come through. Try again in a moment.",
       you_said: "You said", you_wrote: "You wrote", better: "Better",
       save: "+ Save as flashcard", saved: "✓ Saved to your flashcards", save_all: "Save all {n} as flashcards", all_saved: "✓ All saved to your flashcards",
       toast_saved: "Saved to your flashcards", toast_have: "Already in your flashcards", toast_all: "Saved {n} flashcards",
@@ -45,7 +45,7 @@ window.Coach = (() => {
       
       talk_start: "Empezar a hablar con Claude",
       claude: "Claude", you: "Tú",
-      play: "Escuchar otra vez", show_en: "Ver en inglés", hide_en: "Ocultar inglés",
+      play: "Escuchar", no_voice: "Este dispositivo todavía no tiene voz en español. Puedes agregarla en su configuración.", show_en: "Ver en inglés", hide_en: "Ocultar inglés",
       mic_tap: "Toca y habla", mic_on: "Escuchando… toca cuando termines", type_link: "Mejor escribir", speak_link: "Mejor hablar",
       dict_ph: "Toca Hablar y habla, o escribe aquí…", mic_talk: "Hablar", mic_pause: "Parar mic",
       dict_hint: "Toca Hablar y habla. Tus palabras aparecen en el cuadro y puedes tocarlo para corregir o escribir lo que quieras. No se envía nada hasta que toques Enviar.",
@@ -55,7 +55,7 @@ window.Coach = (() => {
       mic_blocked: "El micrófono está bloqueado. Permítelo en la configuración del navegador, o escribe.",
       finish: "Ya terminé, ver mis correcciones", reading_talk: "Claude está leyendo tu conversación…",
       need_more: "Habla un poco más primero: al menos dos respuestas.",
-      nice: "Muy bien.", fixes_n: "{n} cosas que corregir", fixes_1: "1 cosa que corregir", no_fixes: "Nada importante que corregir. ¡Excelente!", did_well: "Lo que hiciste bien",
+      nice: "Muy bien.", fixes_n: "{n} cosas que corregir", fixes_1: "1 cosa que corregir", no_fixes: "Nada importante que corregir. ¡Excelente!", did_well: "Lo que hiciste bien", areas_h: "En qué trabajar", areas_btn: "Ver en qué trabajar", areas_none: "No llegó la lista. Inténtalo otra vez en un momento.",
       you_said: "Dijiste", you_wrote: "Escribiste", better: "Mejor",
       save: "+ Guardar como tarjeta", saved: "✓ Guardada en tus tarjetas", save_all: "Guardar las {n} como tarjetas", all_saved: "✓ Todas guardadas en tus tarjetas",
       toast_saved: "Guardada en tus tarjetas", toast_have: "Ya está en tus tarjetas", toast_all: "{n} tarjetas guardadas",
@@ -101,8 +101,10 @@ window.Coach = (() => {
 
   // ---------- voice ----------
   if (window.speechSynthesis) speechSynthesis.getVoices();
+  // Only when you tap Play, so it works even when the site's sounds are muted.
   function speak(text) {
-    if (!S().settings.mute) window.EstudioVoice.say(text, S().settings.voice);
+    if (recOn) recStop(true);
+    if (!window.EstudioVoice.say(text, S().settings.voice)) api.toast(tr("no_voice"));
   }
 
   // ---------- listening: the browser writes down what you say ----------
@@ -178,12 +180,30 @@ window.Coach = (() => {
     if (res.status !== "ok") { errs.talk = errKey(res); api.render(); return; }
     const t2 = talkOf(task.kind);
     t2.msgs = [...t2.msgs, { r: "cl", es: res.data.es, en: res.data.en }];
-    putTalk(t2); api.render(); speak(res.data.es);
+    putTalk(t2); api.render();
   }
   function sendTurn(text, typed) {
     const t = talkOf(task.kind);
     t.msgs = [...t.msgs, { r: "me", es: text, typed }];
     putTalk(t); claudeTurn();
+  }
+  // The review also lists the areas to work on. It comes back inside "summary" (one line each), so the function in
+  // Supabase doesn't need to change; splitAreas() takes it apart.
+  const REVIEW = 'The chat is over: review ALL her turns. "fixes": 5 to 8. "summary": one warm sentence, then a new line for each area she most needs to work on, 3 to 6, biggest first, counting mistakes you left out of "fixes" too. Each line: "- Area: short tip, with one correct example from her topic". Name areas precisely: gender agreement, prepositions (por/para), preterite vs. imperfect, a specific verb form, ser/estar, word order, vocabulary. Never quote the wrong version there.';
+  function splitAreas(fb) {
+    const lines = String(fb.summary || "").split(/\n+|\s+(?=[-•] \p{Lu}[^:\n]{2,60}: )/u).map((x) => x.trim()).filter(Boolean), areas = [], rest = [];
+    for (const l of lines) { const m = l.match(/^(?:[-•*]|\d+[.)])\s*(.+)$/); if (!m) { rest.push(l); continue; } const x = m[1].replace(/\*\*/g, ""), i = x.indexOf(":"); areas.push(i > 0 && i < 70 ? { a: x.slice(0, i).trim(), tip: x.slice(i + 1).trim() } : { a: "", tip: x }); }
+    return { ...fb, summary: rest.join(" "), areas: areas.slice(0, 6) };
+  }
+  // A conversation reviewed before this existed (or whose list didn't come through) can ask for it. Its corrections stay as they are.
+  async function moreAreas() {
+    const task = now(), t = talkOf(task.kind); if (busy || !t.fb) return;
+    busy = "areas"; delete errs.areas; api.render();
+    const res = await call({ mode: "feedback", task: { kind: task.kind, prompt: REVIEW }, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
+    busy = null;
+    const areas = res.status === "ok" ? splitAreas(res.data).areas : [];
+    if (areas.length) { const t2 = talkOf(task.kind); t2.fb = { ...t2.fb, areas }; putTalk(t2); } else errs.areas = res.status === "ok" ? "areas_none" : errKey(res);
+    api.render();
   }
   async function finishTalk() {
     const task = now(); // the one you were in, even if you open another activity while Claude answers
@@ -191,10 +211,10 @@ window.Coach = (() => {
     if (t.msgs.filter((m) => m.r === "me").length < 2) { errs.talk = "need_more"; api.render(); return; }
     stopAll();
     busy = "finish"; delete errs.talk; api.render();
-    const res = await call({ mode: "feedback", task, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
+    const res = await call({ mode: "feedback", task: { kind: task.kind, prompt: REVIEW }, history: t.msgs.map((m) => ({ role: m.r, text: m.es })) });
     busy = null;
     if (res.status !== "ok") { errs.talk = errKey(res); api.render(); return; }
-    const t2 = talkOf(task.kind); t2.fb = res.data; putTalk(t2); api.render();
+    const t2 = talkOf(task.kind); t2.fb = splitAreas(res.data); putTalk(t2); api.render();
   }
 
   function talkTool(kind, opts = {}) {
@@ -216,7 +236,7 @@ window.Coach = (() => {
     const live = "";
     const dots = busy === "talk" ? `${last !== "cl" ? `<div class="who">${tr("claude")}</div>` : ""}<div class="msg cl co-dots"><span></span><span></span><span></span></div>` : "";
     let below;
-    if (t.fb) below = feedbackCard(t.fb, kind) ;
+    if (t.fb) below = feedbackCard(t.fb, kind, true);
     else {
       // One answer box: speak into it, type into it, fix words in it, then Send.
       const controls = busy ? "" : `<div class="co-type co-dict"><textarea id="co-input" rows="4" lang="es" placeholder="${tr(SR ? "dict_ph" : "type_ph")}">${esc(draft)}</textarea>
@@ -256,9 +276,11 @@ window.Coach = (() => {
   }
   const fixesTitle = (n) => n === 1 ? tr("fixes_1") : tr("fixes_n", { n });
 
-  function feedbackCard(fb, kind) {
-    const fixes = fb.fixes || [];
-    return `<div class="co-fb"><h3>${tr("nice")}</h3><p>${esc(fb.summary || "")}</p>
+  function feedbackCard(fb, kind, live) {
+    const fixes = fb.fixes || [], areas = fb.areas || [];
+    const work = areas.length ? `<h4>${tr("areas_h")}</h4><ul class="co-areas">${areas.map((x) => `<li>${x.a ? `<b>${esc(x.a)}</b>` : ""}<span>${esc(x.tip.charAt(0).toUpperCase() + x.tip.slice(1))}</span></li>`).join("")}</ul>`
+      : live ? `<p class="co-more">${busy === "areas" ? `<span class="hint co-wait">${tr("reading_talk")}</span>` : `<button class="btn" data-co="areas">${tr("areas_btn")}</button>`}</p>${errBox("areas")}` : "";
+    return `<div class="co-fb"><h3>${tr("nice")}</h3><p>${esc(fb.summary || "")}</p>${work}
       <h4>${fixes.length ? fixesTitle(fixes.length) : tr("no_fixes")}</h4>
       ${fixes.length ? fixRows(fixes, "talk", kind, false) + saveAllBtn(fixes, "talk") : ""}
       ${(fb.strengths || []).length ? `<h4>${tr("did_well")}</h4><ul class="co-well">${fb.strengths.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}</div>`;
@@ -424,6 +446,7 @@ window.Coach = (() => {
     if (act === "start") { if (task) claudeTurn(); }
     else if (act === "mic") { const el = box(); if (el) draft = el.value; if (recOn) { recStop(); api.render(); } else recStart(); }
     else if (act === "send") { if (task) sendDraft(); }
+    else if (act === "areas") { if (task) moreAreas(); }
     else if (act === "play") { const m = talkOf(task.kind).msgs[i]; if (m) speak(m.es); }
     else if (act === "en") { showEn.has(i) ? showEn.delete(i) : showEn.add(i); api.render(); }
     else if (act === "finish") finishTalk();
