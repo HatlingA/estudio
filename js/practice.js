@@ -9,18 +9,18 @@ window.Practice = (() => {
       right: "¡Eso! That's it.", accent: "Yes! Just watch the accent: <b>{a}</b>", wrong: "Correction:", saved: "Saved in <a class=\"mi-link\" href=\"#mistakes\">My Mistakes</a>, so it comes back later.",
       dunno: "I don't know, show me", b_none: "Pick your verbs above and the sentences show up here.", b_nodata: "These verbs don't have sentences yet. Try \"Choose for me\".",
       end: "¡Bien hecho!", end_n: "{n} of {m} right the first time.", b_more: "More sentences", b_seen: "You've now seen every sentence for these verbs, so some will repeat.",
-      to_es: "Say it in Spanish", to_en: "Say it in English", topic: "This week", older: "From an earlier week", checking: "Claude is checking…",
+      to_es: "Say it in Spanish", to_en: "Say it in English", topic: "This week", older: "From an earlier week", checking: "Amigo is checking…",
       also: "Another good way", t_more: "Translate {n} more", t_mist: "{n} went to <a class=\"mi-link\" href=\"#mistakes\">My Mistakes</a>. They'll come back later as practice.",
-      off: "Claude can't check this right now. Compare it with this answer:", self_ok: "Mine is right", self_no: "Mine is wrong", sheet: "Open the cheat sheet", ph_es: "En español…", ph_en: "In English…",
+      off: "Amigo can't check this right now. Compare it with this answer:", self_ok: "Mine is right", self_no: "Mine is wrong", sheet: "Open the cheat sheet", ph_es: "En español…", ph_en: "In English…",
     },
     es: {
       of: "{i} de {n}", check: "Revisar", next: "Siguiente", finish: "Terminar", ans: "Respuesta", your: "Tu traducción",
       right: "¡Eso!", accent: "¡Sí! Solo ojo con el acento: <b>{a}</b>", wrong: "Corrección:", saved: "Queda en <a class=\"mi-link\" href=\"#mistakes\">Mis errores</a> y vuelve más adelante.",
       dunno: "No sé, muéstrame", b_none: "Escoge tus verbos arriba y aquí aparecen las oraciones.", b_nodata: "Estos verbos todavía no tienen oraciones. Prueba \"Escoge por mí\".",
       end: "¡Bien hecho!", end_n: "{n} de {m} bien a la primera.", b_more: "Más oraciones", b_seen: "Ya viste todas las oraciones de estos verbos, así que algunas se repiten.",
-      to_es: "Dilo en español", to_en: "Dilo en inglés", topic: "Esta semana", older: "De una semana anterior", checking: "Claude está revisando…",
+      to_es: "Dilo en español", to_en: "Dilo en inglés", topic: "Esta semana", older: "De una semana anterior", checking: "Amigo está revisando…",
       also: "Otra buena forma", t_more: "Traducir {n} más", t_mist: "{n} quedaron en <a class=\"mi-link\" href=\"#mistakes\">Mis errores</a>. Vuelven más adelante como práctica.",
-      off: "Claude no puede revisar esto ahorita. Compáralo con esta respuesta:", self_ok: "La mía está bien", self_no: "La mía está mal", sheet: "Abrir el acordeón", ph_es: "En español…", ph_en: "En inglés…",
+      off: "Amigo no puede revisar esto ahorita. Compáralo con esta respuesta:", self_ok: "La mía está bien", self_no: "La mía está mal", sheet: "Abrir el acordeón", ph_es: "En español…", ph_en: "En inglés…",
     },
   };
   const tr = (k, v = {}) => String(TXT[api.S().lang === "es" ? "es" : "en"][k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");

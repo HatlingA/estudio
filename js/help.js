@@ -22,16 +22,16 @@
       translate: ["Translate sentences", [
         ["12 sentences:", "most go into Spanish and a few into English. Check the label above each one."],
         ["Mostly this week's topic,", "with a few from earlier weeks so you don't forget them."],
-        ["Claude checks each one", "as you go. There's often more than one right answer."],
+        ["Amigo checks each one", "as you go. There's often more than one right answer."],
         ["What you miss", "goes into {mm} by itself."],
         ["The timer", "runs while you work. It pauses when you leave and starts again when you tap or type."]]],
       diario: ["Diario", [
         ["First, by hand.", "Write 3 to 5 sentences in your notebook, about your day or anything you like."],
-        ["Then type it here", "and Claude corrects it. You get to try each fix yourself first."],
+        ["Then type it here", "and Amigo corrects it. You get to try each fix yourself first."],
         ["It saves by itself", "as you type. Starting tomorrow you'll find it under Earlier entries, with its corrections."]]],
-      talk: ["Talk with Claude", [
+      talk: ["Talk with Amigo", [
         ["One conversation a week:", "tell a story, or talk about your week. A new one opens every Monday."],
-        ["Claude starts.", "Answer out loud, like you're talking to a friend. You can type too."],
+        ["Amigo starts.", "Answer out loud, like you're talking to a friend. You can type too."],
         ["When you're ready,", "tap \u201cI'm done\u201d to see your corrections. The button shows up after two answers."]]],
       mistakes: ["My Mistakes", [
         ["It fills itself in", "with what you miss in your verbs, your translations and your writing."],
@@ -63,16 +63,16 @@
       translate: ["Traducir oraciones", [
         ["12 oraciones:", "la mayoría al español y unas cuantas al inglés. Fíjate en la etiqueta de arriba."],
         ["Casi todas son del tema de la semana,", "con algunas de semanas anteriores para que no se te olviden."],
-        ["Claude revisa cada una", "sobre la marcha. Muchas veces hay más de una respuesta correcta."],
+        ["Amigo revisa cada una", "sobre la marcha. Muchas veces hay más de una respuesta correcta."],
         ["Lo que fallas", "se guarda solo en {mm}."],
         ["El temporizador", "corre mientras trabajas. Se pausa si sales y sigue cuando tocas o escribes."]]],
       diario: ["Diario", [
         ["Primero, a mano.", "Escribe de 3 a 5 oraciones en tu cuaderno, sobre tu día o lo que quieras."],
-        ["Luego pásalo aquí", "y Claude lo corrige. Primero intentas cada corrección por tu cuenta."],
+        ["Luego pásalo aquí", "y Amigo lo corrige. Primero intentas cada corrección por tu cuenta."],
         ["Se guarda solo", "mientras escribes. A partir de mañana lo encuentras en Entradas anteriores, con sus correcciones."]]],
-      talk: ["Platicar con Claude", [
+      talk: ["Platicar con Amigo", [
         ["Una plática por semana:", "cuenta una historia o platica de tu semana. Cada lunes se abre una nueva."],
-        ["Claude empieza.", "Contesta en voz alta, como si hablaras con un amigo. También puedes escribir."],
+        ["Amigo empieza.", "Contesta en voz alta, como si hablaras con un amigo. También puedes escribir."],
         ["Cuando quieras,", "toca \u201cYa terminé\u201d para ver tus correcciones. El botón aparece después de dos respuestas."]]],
       mistakes: ["Mis errores", [
         ["Se llena solo", "con lo que fallas en tus verbos, tus traducciones y tu escritura."],
