@@ -676,7 +676,7 @@ svg.ic { width: .72em; height: .86em; display:inline-block; vertical-align: -.05
 /* ----- The work timer: a card at the top left on a computer, a slim bar pinned to the top on a phone ----- */
 .wk { position: sticky; top: calc(var(--navh, 56px) + 8px); z-index: 15; margin: 18px 0 22px; text-align: left; }
 .wk-full { position: relative; display:flex; align-items:center; gap: 10px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); border-left: 5px solid var(--c); }
-.wk-head, .wk-of, .wk-plus, .wk-leave { display: none; }
+.wk-head, .wk-plus { display: none; }
 .wk-timebox { flex: 1; min-width: 0; display:flex; flex-direction: column; }
 .wk-time { font-size: 30px; font-weight: 300; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--text); }
 .wk-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -706,13 +706,11 @@ svg.ic { width: .72em; height: .86em; display:inline-block; vertical-align: -.05
   .page.has-wk { padding-left: max(22px, calc(300px - (100vw - 1024px) / 2)); }
   .wk-time { font-size: 54px; margin-top: 6px; }
   .wk-sub { display: none; }
-  .wk-of { display:block; color: var(--muted); font-size: 13px; margin-top: 6px; line-height: 1.5; }
   .wk-gorow { margin-top: 14px; } .wk-go { padding: 11px 26px; font-size: 16px; }
   .wk-btns { justify-content: center; flex-wrap: wrap; margin-top: 12px; } .wk-btns .iconbtn { white-space: nowrap; }
   .wk-btns .iconbtn { padding: 7px 12px; font-size: 13px; } .wk-btns .iconbtn span { display: inline; }
   .wk-plus { display:inline-block; margin-top: 12px; font-size: 13px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--hair); text-underline-offset: 3px; cursor: pointer; }
   .wk-plus:hover { color: var(--text); }
-  .wk-leave { display:block; margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
   .wk-hide { position: absolute; top: 10px; right: 10px; }
   .wk.min { justify-content: flex-start; }
   .wk-show { margin-left: 0; }

@@ -853,31 +853,27 @@
     return `<button class="iconbtn ${cls}" data-act="mute" aria-pressed="${m}" title="${t(m ? "unmute" : "mute")}">${m ? ICON.mute : ICON.bell}<span>${t(m ? "muted" : "sound_on")}</span></button>`;
   }
   // The timer while you work on a step's own page: a card at the top left on a computer,
-  // a slim bar pinned to the top on a phone. "Hide timer" tucks it into a small button.
+  // a slim bar pinned to the top on a phone. "Hide timer" tucks it into a small button. Just the timer: no directions here.
   function workCard(id) {
     const day = getDay(), tm = timer(id), el = elapsedOf(tm), running = !!tm.since, dur = blockDur(id), done = !!day.blocks[id] && !(id === "cards" && day.cardsRound);
     const name = id === "focus" ? focusInfo(todaysFocusDow()).title : stepName(id);
     const col = { cards: "blue", reading: "rosa", verbs: "gold", focus: "jade" }[id];
     let status, go = "";
     if (done) { status = id === "cards" ? t("cards_done_today") : t("wk_done"); }
-    else if (running) { status = t("wk_working"); go = `<button class="wk-go" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`; }
+    else if (running) { status = ""; go = `<button class="wk-go" data-act="pause" data-id="${id}">${ICON.pauseIc}${t("pause")}</button>`; }
     else if (el >= dur) { status = t("wk_up"); if (id !== "cards") go = `<button class="wk-go" data-act="done" data-id="${id}">${t("mark_done")}</button>`; }
-    else if (el > 0) { status = t("wk_paused"); go = `<button class="wk-go" data-act="${id === "cards" ? "resume-cards" : "resume"}" data-id="${id}">${ICON.playIc}${t("resume")}</button>`; }
-    else status = t("cards_timer_hint", { n: minsOf("cards") });
+    else if (el > 0) { status = ""; go = `<button class="wk-go" data-act="${id === "cards" ? "resume-cards" : "resume"}" data-id="${id}">${ICON.playIc}${t("resume")}</button>`; }
+    else status = "";
     const time = done ? "✓" : running ? `<span data-timer="${id}">${fmtTime(remaining(id))}</span>` : fmtTime(Math.max(0, dur - el));
-    let sub = running ? t("wk_working_short") : status;
-    if (id === "cards" && !done) { const c = queueCounts(); sub = t("wk_cards_left", { n: c.due + c.new }); }
     const snd = `<button class="iconbtn" data-act="sound" title="${t("sound")}">${ICON.note}<span>${t("snd_" + S.settings.sound)}</span></button>`;
     return `<div class="wk ${S.settings.timerMin ? "min" : ""} ${running ? "on" : ""}" style="--c:var(--${col})">
       <button class="wk-show" data-act="timer-max">${ICON.clock}<span>${t("wk_show")}</span>${running ? `<i class="wk-dot"></i>` : ""}</button>
       <div class="wk-full">
-        <div class="wk-head"><small>${esc(status)}</small><b>${esc(name)}</b></div>
-        <div class="wk-timebox"><div class="wk-time">${time}</div><small class="wk-sub">${esc(sub)}</small></div>
-        <div class="wk-of">${done ? "" : t("of_minutes", { n: minsOf(id) })}${id === "cards" && !done ? `<br>${esc(sub)}` : ""}</div>
+        <div class="wk-head">${status ? `<small>${esc(status)}</small>` : ""}<b>${esc(name)}</b></div>
+        <div class="wk-timebox"><div class="wk-time">${time}</div>${status ? `<small class="wk-sub">${esc(status)}</small>` : ""}</div>
         ${go ? `<div class="wk-gorow">${go}</div>` : ""}
         <div class="wk-btns">${snd}${muteBtn()}</div>
         ${done ? "" : `<a class="wk-plus" data-act="plus" data-id="${id}">${t("wk_plus")}</a>`}
-        <p class="wk-leave">${t(AUTO.includes(id) ? "wk_auto" : "wk_leave")}</p>
         <button class="wk-hide" data-act="timer-min" title="${t("wk_hide")}" aria-label="${t("wk_hide")}">${ICON.minimize}</button>
       </div></div>`;
   }
@@ -1392,7 +1388,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20261231a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
