@@ -107,6 +107,10 @@
     return s;
   }
   const topicName = (tag) => T().topics[tag] || tag;
+  // The categories you can choose for your own cards, and the one a file means when it says "Prepositions" or "Familia".
+  const TAGS = ["mine", "preposiciones", "conectores", "expresiones", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"];
+  const tagOptions = () => TAGS.map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("");
+  const tagFrom = (x) => { const w = norm(x); return Object.keys(I18N.en.topics).find((k) => k === w || norm(I18N.en.topics[k]) === w || norm(I18N.es.topics[k]) === w) || String(x || "").trim(); };
   const stepName = (id) => t("step_" + id);
   const tenseName = (tn) => T().tenses[tn];
   const fmtDate = (d, opts) => d.toLocaleDateString(S.lang === "es" ? "es-MX" : "en-US", opts);
@@ -156,7 +160,12 @@
   }
   function newQueue() {
     // Your own cards (from reading, struggles or added) come before the starter deck.
-    return Object.values(S.cards).filter((c) => c.state === "new").sort((a, b) => (a.starter - b.starter) || (a.order - b.order));
+    const q = Object.values(S.cards).filter((c) => c.state === "new").sort((a, b) => (a.starter - b.starter) || (a.order - b.order));
+    // Prepositions came as one big set, so they take turns with everything else: words you save still show up soon.
+    const P = q.filter((c) => c.tag === "preposiciones"), O = q.filter((c) => c.tag !== "preposiciones"); if (!P.length || !O.length) return q;
+    const out = [], turn = (getDay().newSeen || 0) % 2;
+    for (let i = 0; i < Math.max(P.length, O.length); i++) out.push(...(turn ? [P[i], O[i]] : [O[i], P[i]]).filter(Boolean));
+    return out;
   }
   function queueCounts() {
     const now = Date.now(), eod = endOfDay();
@@ -1018,7 +1027,7 @@
         : timeUp ? `<p class="banner">${t("review_timer_up")}</p>` : practice ? `<p class="banner">${t("practice_banner")}</p>` : ""}
       <div class="flash ${flipped ? "flipped" : typeIt ? "typing" : ""}" ${flipped || typeIt ? "" : `data-act="flip"`}>
         <p class="tag">${esc(c.from ? window.Coach.fromLabel(c.from) || topicName(c.tag) : topicName(c.tag))}${c.state === "new" ? ` · <span class="new">${t("st_new")}</span>` : ""}</p>
-        <p class="front">${esc(c.en)}</p>
+        <p class="front">${frontHtml(c)}</p>
         ${flipped ? `<div class="back">${typedRes ? `<p class="typed ${typedRes.st}">${typedRes.st === "ok" ? t("type_ok") : typedRes.st === "accent" ? t("qz_accent", { a: esc(c.es) }) : t("type_no", { w: esc(typedRes.a) })}</p>` : ""}<p class="es" lang="es">${esc(c.es)} ${listen("word")}</p>${shownExample ? `<p class="example" lang="es">${esc(shownExample)} ${listen("ex")}</p>` : isFix(c) ? `<p class="example tip">${esc(noWrong(c.note))}</p>` : ""}${(c.note && !isFix(c)) || c.where ? `<p class="hint">${esc([isFix(c) ? "" : noWrong(c.note), c.where].filter(Boolean).join(" · "))}</p>` : ""}</div>` : `<p class="hint">${t(typeIt ? "type_hint" : "say_it")}</p>`}
       </div>
       ${flipped ? `<div class="grades">${["forgot", "hard", "gotit", "easy"].map((k, i) => `<button class="g g${i + 1}" data-act="grade" data-g="${i + 1}">${t(k)}${practice ? "" : `<small>${comesBack(planFor(c)[i + 1])}</small>`}</button>`).join("")}</div>`
@@ -1029,6 +1038,8 @@
     </section>`;
   }
   // Older cards made from corrections start with what you got wrong: that part isn't shown any more.
+  // "To be allergic to — ser alérgico ___": the meaning, with the phrase to complete on its own line.
+  const frontHtml = (c) => { const i = c.tag === "preposiciones" ? c.en.indexOf(" — ") : -1; return i < 0 ? esc(c.en) : `${esc(c.en.slice(0, i))}<small lang="es">${esc(c.en.slice(i + 3))}</small>`; };
   const noWrong = (n) => String(n || "").replace(/^(You said|You wrote|Dijiste|Escribiste) «[^»]*»\.\s*/, "");
   const listen = (what) => `<button class="listen" data-act="listen" data-w="${what}" aria-label="${t("listen_" + what)}">${ICON.speaker}</button>`;
   function pickExample() {
@@ -1080,10 +1091,11 @@
       <div class="card addcard"><a class="x" href="${esc(cardsFrom || "#review")}" aria-label="${t("close")}" title="${t("close")}">×</a><h3>${t("add_card")}</h3>
         <form class="stack" data-form="add">
           <input name="en" placeholder="${t("f_en")}" required autocomplete="off"><input name="es" placeholder="${t("f_es")}" required autocomplete="off"><input name="ex" placeholder="${t("f_ex")}" autocomplete="off">
-          <select name="tag">${["mine", "conectores", "expresiones", "casa", "familia", "opiniones", "historias", "diario", "lectura", "verbos"].map((k) => `<option value="${k}">${esc(topicName(k))}</option>`).join("")}</select>
+          <select name="tag">${tagOptions()}</select>
           <div><button class="cta">${t("add")}</button></div></form></div>
       <details class="card more"><summary><h3>${t("import_title")}</h3></summary><p class="sub">${t("import_help")}</p>
         <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv"><textarea id="csv-text" rows="4" placeholder="${t("import_paste")}"></textarea>
+        <label class="hint" for="csv-tag">${t("import_tag")}</label><select id="csv-tag">${tagOptions()}</select>
         <div><button class="btn" data-act="import-csv">${t("import_btn")}</button> <button class="btn" data-act="export-csv">${t("export_csv")}</button></div></details>
       <details class="card more"><summary><h3>${t("rev_title")}</h3></summary><p class="sub">${t("rev_help")}</p>
         <div><label class="btn">${t("rev_pick")}<input type="file" id="review-file" accept=".json,application/json" hidden></label></div></details>
@@ -1172,15 +1184,16 @@
     if (field || row.length) { row.push(field); rows.push(row); }
     return rows.filter((r) => r.some((f) => f.trim()) && !String(r[0]).startsWith("#"));
   }
-  function importCSV(text) {
-    const rows = parseCSV(text); let n = 0, s = 0;
+  function importCSV(text, tag = "mine") {
+    const rows = parseCSV(text); let n = 0, m = 0, s = 0;
     if (rows.length && /^(english|ingl[eé]s|front|frente)$/i.test(String(rows[0][0]).trim())) rows.shift();
     for (const r of rows) {
       const strip = (x) => String(x || "").replace(/<[^>]+>/g, "").trim();
-      const res = addCard({ en: strip(r[0]), es: strip(r[1]), ex: strip(r[2]), tag: strip(r[3]) || "mine" });
-      if (res === "ok") n++; else s++;
+      const res = addCard({ en: strip(r[0]), es: strip(r[1]), ex: strip(r[2]), tag: tagFrom(strip(r[3])) || tag });
+      if (res === "ok") n++; else if (res === "merged") m++; else s++;
     }
-    toast(t("imported", { n, s })); renderCards();
+    renderCards();
+    openModal(`<h3>${t("imported", { n })}</h3>${m ? `<p>${t("imported_m", { n: m })}</p>` : ""}${s ? `<p>${t("imported_s", { n: s })}</p>` : ""}<button class="cta" data-close>${t("close")}</button>`);
   }
   function download(name, content, type) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content], { type }));
@@ -1398,7 +1411,7 @@
     app().innerHTML = `<section class="page welcome-page"><div class="land" style="--sky:${P.sky}">
       <svg class="flags" viewBox="0 0 ${flagsW()} 230" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${SC.flagsSVG(flagsW())}</svg>
       <svg class="lscene" viewBox="0 0 1440 900" preserveAspectRatio="${innerWidth <= 760 ? "xMaxYMax" : "xMidYMax"} slice" aria-hidden="true">${SC.sceneSVG(k)}</svg>
-      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270101f" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
+      <div class="top"><a class="word" href="#welcome"><img class="dalia" src="icons/dahlia.svg?v=20270102a" alt="">estudio</a><a href="#home">${t("nav_home")}</a><a href="#today">${t("nav_today")}</a><a href="#review">${t("nav_review")}</a><a href="#practice">${t("nav_practice")}</a><a class="qa-link" data-act="quick-add">+ ${t("quick_add")}</a></div>
       <div class="copy">
         <div class="eyebrow">${esc(eyebrow)}</div>
         <h1 class="hi">${P.hi}</h1>
@@ -1657,7 +1670,7 @@
     else if (act === "sim-use") simChoose(Number(el.dataset.i));
     else if (act === "sim-new") simChoose(null);
     else if (act === "review-go") applyReview();
-    else if (act === "import-csv") { const file = $("#csv-file").files[0], pasted = $("#csv-text").value; if (file) file.text().then(importCSV); else if (pasted.trim()) importCSV(pasted); }
+    else if (act === "import-csv") { const file = $("#csv-file").files[0], pasted = $("#csv-text").value; const tag = $("#csv-tag").value; if (file) file.text().then((x) => importCSV(x, tag)); else if (pasted.trim()) importCSV(pasted, tag); }
     else if (act === "export-csv") download(`estudio-cards-${dayKey()}.csv`, ["english,spanish,example,topic", ...Object.values(S.cards).map((c) => [c.en, c.es, c.examples[0] || "", c.tag].map(csvField).join(","))].join("\n"), "text/csv");
     else if (act === "export-json") download(`estudio-backup-${dayKey()}.json`, JSON.stringify(S), "application/json");
   });
